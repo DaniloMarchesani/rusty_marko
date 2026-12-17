@@ -153,7 +153,7 @@ Branch: `feat/focus`
 
 **Done when:** typing `##Title` immediately shows a level-2 heading with no `#` visible, and the window has no top bar.
 
-### F20 · Our palette — 🟨
+### F20 · Our palette — ✅
 Branch: `feat/palette`
 
 - [x] **20.1** `palette/colors` — Neutral grays as before; frozen azure replaces the violet accent, frozen mint for quote bars and text selection
@@ -298,3 +298,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `focus/docs` | Project structure without the header; syntax-hiding and heading auto-space rules in markdown-support |
 | 2026-12-17 | `feat/focus` | F19 merged: no header bar, syntax hidden as soon as the cursor leaves it, space inserted after # while typing |
 | 2026-12-17 | `palette/colors` | Grays unchanged; accent is frozen azure (#1C72AE light, #6CC4F2 dark); new accent_soft frozen mint (#5CCB9F / #7FE0BE) for quote bars and text selection |
+| 2026-12-17 | `feat/palette` | F20 merged: azure accent and mint details on the neutral grays |
