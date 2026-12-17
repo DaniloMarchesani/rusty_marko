@@ -49,3 +49,4 @@ Each one is added when the matching [roadmap](roadmap.md) feature is developed.
 | 2026-12-17 | Added `rfd` 0.18 and `anyhow` 1.0 for file management; saves are atomic (temporary file + rename) |
 | 2026-12-17 | Moved to a Cargo workspace (`core`, `storage`, `desktop`); replaced `anyhow` with typed `thiserror` errors |
 | 2026-12-17 | Added `egui-phosphor` for icons and `egui_kittest` (dev) for off-screen screenshots of the UI |
+| 2026-12-17 | Dependencies are built with `opt-level = 2` in the dev profile: unoptimized egui made `cargo run` lag on large documents |

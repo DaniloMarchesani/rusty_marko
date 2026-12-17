@@ -21,3 +21,9 @@ thiserror = "2.0.21"
 # Workspace crates.
 rusty-marko-core = { path = "crates/core" }
 rusty-marko-storage = { path = "crates/storage" }
+
+# egui lays out and paints every frame: unoptimized, it makes `cargo run` feel sluggish on large
+# documents. Dependencies are built optimized even in development; our own crates stay in debug
+# so they still compile fast and debug well.
+[profile.dev.package."*"]
+opt-level = 2

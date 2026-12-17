@@ -59,3 +59,18 @@ SCREENSHOT_DIR=/some/folder cargo test -p rusty-marko-desktop screenshots -- --i
 ```
 
 Look at these images before merging any visual change.
+
+## Performance on large documents
+
+egui lays out and paints every frame, so any work proportional to the document must not run on frames where
+nothing changed. The editor keeps its parsed spans, laid-out text and decorations (`EditorCache`) and redoes
+them only when the text, theme, syntax mode, cursor or width changes. Positions in the laid-out text are
+found in a single pass (`Locator`), never one search from the start per item.
+
+The ignored `perf` test times frames on a ~250 KB document, idle and around a theme switch:
+
+```sh
+cargo test --release -p rusty-marko-desktop perf -- --ignored --nocapture
+```
+
+Run it after touching the editor or rendering; idle frames should stay around 10 ms in release.

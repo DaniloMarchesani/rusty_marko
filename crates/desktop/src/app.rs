@@ -3,7 +3,7 @@
 use std::{borrow::Cow, path::PathBuf};
 
 use eframe::egui;
-use rusty_marko_core::services::{self as core_services, HighlightCache, OutlineItem};
+use rusty_marko_core::services::{self as core_services, OutlineItem};
 
 use crate::{
     platform::{
@@ -33,7 +33,7 @@ pub struct App {
     /// The folder listed in the sidebar.
     explorer: Explorer,
     /// Parsed Markdown of the document, reused across frames.
-    highlight_cache: HighlightCache,
+    editor_cache: views::editor::EditorCache,
     status: StatusTracker,
     /// Headings of the document, and where each starts as a character index; recomputed
     /// when the text changes.
@@ -47,6 +47,8 @@ pub struct App {
     view: ViewOptions,
     /// Title currently shown by the window, so it is only sent again when it changes.
     shown_title: String,
+    /// Fade played when the theme changes.
+    theme_fade: views::transition::ThemeFade,
 }
 
 impl App {
@@ -71,8 +73,9 @@ impl App {
             outline: Vec::new(),
             outline_starts: Vec::new(),
             shown_title: document.title(),
+            theme_fade: views::transition::ThemeFade::default(),
             document,
-            highlight_cache: HighlightCache::new(),
+            editor_cache: views::editor::EditorCache::new(),
             status,
             focus_editor: true,
             pending_cursor: None,
@@ -332,7 +335,7 @@ impl eframe::App for App {
         };
         let buffer = &mut self.document.buffer;
         let length_before = buffer.text().len();
-        let output = views::editor::show(ui, buffer, &mut self.highlight_cache, request);
+        let output = views::editor::show(ui, buffer, &mut self.editor_cache, request);
         self.focus_editor = false;
 
         if output.changed {
@@ -360,6 +363,7 @@ impl eframe::App for App {
 
         // After the editor, so the title reflects this frame's edits.
         self.sync_window_title(ui.ctx());
+        self.theme_fade.show(ui.ctx());
     }
 }
 
