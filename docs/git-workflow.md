@@ -110,7 +110,7 @@ Examples: `feat(markdown): map heading spans to text styles`, `docs(roadmap): cl
 ## Releases
 
 When a roadmap milestone is complete, it is released from a `release/X.Y.Z` branch: version bump and
-changelog there, then a merge into `main` with a `vX.Y.Z` tag, and back into `develop`.
+changelog there, then a merge into `main` with a `vX.Y.Z` tag, and `main` merged back into `develop`.
 The full procedure, versioning rules and changelog rules are in [releasing.md](releasing.md).
 
 ## History
