@@ -14,6 +14,8 @@ pub enum Action {
     Redo,
     /// Show or hide Markdown syntax away from the cursor line.
     ToggleSyntax,
+    /// Show or hide the file sidebar.
+    ToggleSidebar,
     /// Change how wide the text column may get.
     SetTextWidth(TextWidth),
 }
