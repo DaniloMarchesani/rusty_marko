@@ -4,61 +4,66 @@ We use a simplified **Git Flow** with three branch levels:
 `develop` → **feature** → **task** (sub-branch).
 
 ```
-main ─────────────●──────────────────────────●────────  (releases only, tagged vX.Y.Z)
-                   \                        /
-develop ────────────●──────●───────────────●──────────  (integration)
-                     \    /                 \
-feature/03-markdown-parser ●──●──●           ...
-                       \   /  \  /
-task/03.1-pulldown-wrapper ●    ●  task/03.2-span-model
+main ───────●───────────────────────────────●──────  (releases only, tagged vX.Y.Z)
+             \                             /
+develop ──────●───────────●───────────────●────────  (integration)
+               \         /                 \
+feat/parser     ●──●──●──●                  ...
+                 \ /  \ /
+     parser/core  ●    ●  parser/spans
 ```
+
+## Branch names
+
+Short, lowercase, words separated by `-`, readable at a glance:
+
+| Type | Pattern | Branches off | Merges into | Example |
+|---|---|---|---|---|
+| Feature | `feat/<area>` | `develop` | `develop` | `feat/parser` |
+| Task | `<area>/<task>` | `feat/<area>` | `feat/<area>` | `parser/spans` |
+| Fix on develop | `fix/<name>` | `develop` | `develop` | `fix/title-flicker` |
+| Hotfix on a release | `hotfix/<name>` | `main` | `main` **and** `develop` | `hotfix/save-crash` |
+
+- `<area>` is one short word (two at most) naming the feature: `shell`, `editor`, `parser`, `render`, `files`...
+  The list lives in the [roadmap](roadmap.md).
+- `<task>` says what the task does, in one or two words: `theme`, `undo`, `open-save`.
+- A task branch reads as "*area* / *what*": `editor/undo` is the undo task of the editor feature.
+- Roadmap IDs (`F02`, `02.3`) are not part of branch names.
+- An `<area>` can never be `feat`, `fix`, `hotfix`, `main` or `develop`.
+
+> **Why not `feat/parser/spans`?**
+> Git cannot hold a branch `a/b` and a branch `a/b/c` at the same time: the first would have to be both a file
+> and a directory inside `.git/refs`. Using the area as the task prefix avoids the problem.
 
 ## Permanent branches
 
 | Branch | Purpose | Who writes to it |
 |---|---|---|
 | `main` | Released code. Every commit on `main` is a tagged version. | Only merges from `develop` (or `hotfix/*`) |
-| `develop` | Integration: contains every finished feature. Must always build. | Only merges from `feature/*` |
-
-## Temporary branches
-
-| Type | Name | Branches off | Merges into |
-|---|---|---|---|
-| Feature | `feature/<ID>-<name>` | `develop` | `develop` |
-| Task (sub-branch) | `task/<ID>.<n>-<name>` | its `feature/*` | its `feature/*` |
-| Fix on develop | `fix/<name>` | `develop` | `develop` |
-| Hotfix on a release | `hotfix/<version>-<name>` | `main` | `main` **and** `develop` |
-
-- `<ID>` is the feature identifier in the [roadmap](roadmap.md) (e.g. `03`), `<n>` is the task number (e.g. `03.2`).
-- Names are lowercase, words separated by `-`. Examples:
-  `feature/03-markdown-parser`, `task/03.2-span-model`.
-
-> **Why `task/` instead of `feature/03-markdown-parser/span-model`?**
-> Git cannot hold a branch `a/b` and a branch `a/b/c` at the same time: the first would have to be both a file
-> and a directory inside `.git/refs`. A different prefix for tasks avoids the problem.
+| `develop` | Integration: contains every finished feature. Must always build. | Only merges from `feat/*` and `fix/*` |
 
 ## Feature lifecycle
 
 ```sh
 # 1. Create the feature from develop
-git switch develop && git pull
-git switch -c feature/03-markdown-parser
+git switch develop
+git switch -c feat/parser
 
 # 2. Create a task from the feature
-git switch -c task/03.1-pulldown-wrapper
+git switch -c parser/core
 # ... work and commit ...
 
 # 3. Task done: merge it into the feature
-git switch feature/03-markdown-parser
-git merge --no-ff task/03.1-pulldown-wrapper
-git branch -d task/03.1-pulldown-wrapper
+git switch feat/parser
+git merge --no-ff parser/core
+git branch -d parser/core
 
 # 4. Repeat 2-3 for every task of the feature
 
 # 5. Feature done (all tasks closed, roadmap updated): merge it into develop
 git switch develop
-git merge --no-ff feature/03-markdown-parser
-git branch -d feature/03-markdown-parser
+git merge --no-ff feat/parser
+git branch -d feat/parser
 ```
 
 Once the repository is on GitHub, steps 3 and 5 happen through a Pull Request instead of a local merge.
@@ -98,7 +103,7 @@ Once the repository is on GitHub, steps 3 and 5 happen through a Pull Request in
 | `perf` | Performance improvement |
 | `chore` | Build, dependencies, configuration |
 
-Examples: `feat(markdown): map heading spans to text styles`, `docs(roadmap): close task 03.1`.
+Examples: `feat(markdown): map heading spans to text styles`, `docs(roadmap): close parser/core`.
 
 ## Releases
 
@@ -106,3 +111,8 @@ Examples: `feat(markdown): map heading spans to text styles`, `docs(roadmap): cl
 2. Update `version` in `Cargo.toml` and create the tag: `git tag -a v0.1.0 -m "v0.1.0"`.
 3. Versions follow [SemVer](https://semver.org/): while below `1.0.0`, the minor version (`0.X.0`)
    matches a milestone.
+
+## History
+
+Branches merged before 2026-12-17 used the older `feature/<ID>-<name>` and `task/<ID>.<n>-<name>` names;
+they still appear that way in old merge commits.

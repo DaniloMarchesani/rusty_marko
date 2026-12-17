@@ -16,6 +16,8 @@ Each one is added when the matching [roadmap](roadmap.md) feature is developed.
 |---|---|---|
 | `eframe` 0.38 | Window, app loop, egui included. Default features (`wgpu` backend) | F00 ✅ |
 | `pulldown-cmark` 0.13 | Markdown parsing. No default features: no HTML renderer, no CLI. The `html` feature will be added for export (F12) | F00 ✅ |
+| Inter 4.1 (font) | UI and body text. Regular and SemiBold bundled in `assets/fonts/`, SIL OFL 1.1 | F01 ✅ |
+| JetBrains Mono 2.304 (font) | Code and monospace text. Bundled in `assets/fonts/`, SIL OFL 1.1 | F01 ✅ |
 | `anyhow` | Error handling at the app boundaries | F05 |
 | `rfd` | Native "Open" and "Save" dialogs | F05 |
 | `serde` + `toml` | Persisting settings | F08 |
@@ -41,3 +43,4 @@ Each one is added when the matching [roadmap](roadmap.md) feature is developed.
 |---|---|
 | 2026-12-17 | Chose egui/eframe and pulldown-cmark for the first version |
 | 2026-12-17 | Added `eframe` 0.38.1 and `pulldown-cmark` 0.13.6 (without default features) |
+| 2026-12-17 | Bundled Inter and JetBrains Mono (SIL OFL 1.1, licenses next to the files) for a modern look; indigo accent, light and dark palettes checked for WCAG contrast by unit tests |
