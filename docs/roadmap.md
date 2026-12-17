@@ -72,7 +72,7 @@ cursor position and word count.
 ### F03 · Markdown parser — ⬜
 Branch: `feat/parser`
 
-- [ ] **03.1** `parser/core` — `markdown::parse(&str)` using `pulldown-cmark` with source offsets
+- [x] **03.1** `parser/core` — `markdown::parse(&str)` using `pulldown-cmark` with source offsets
 - [ ] **03.2** `parser/spans` — `StyledSpan { range, style }` type with logical styles (H1-H6, emphasis, strong, code, marker...)
 - [ ] **03.3** `parser/markers` — Locate syntax markers (`#`, `**`, `` ` ``) so they can be dimmed
 - [ ] **03.4** `parser/tests` — Tests for every element and edge case in [markdown-support.md](markdown-support.md)
@@ -195,3 +195,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `editor/undo` | Own undo/redo history (snapshots grouped by 1 s pauses, 200 steps), shortcuts and Edit menu, cursor restored |
 | 2026-12-17 | `editor/status` | Line, column and word count in the status bar, recomputed only on change |
 | 2026-12-17 | `feat/editor` | F02 merged into `develop`: buffer, editor view, undo/redo, status info |
+| 2026-12-17 | `parser/core` | `markdown::parse` returns elements (headings, emphasis, code, quotes, links, images, rules, HTML) with byte ranges |
