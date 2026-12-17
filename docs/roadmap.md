@@ -80,10 +80,10 @@ Branch: `feat/parser`
 
 **Done when:** `parse` returns correct spans for all M1 elements, covered by tests, with no dependency on egui.
 
-### F04 · Live rendering — ⬜
+### F04 · Live rendering — 🟨
 Branch: `feat/render`
 
-- [ ] **04.1** `render/layouter` — egui layouter that turns `StyledSpan`s into a `LayoutJob`
+- [x] **04.1** `render/layouter` — egui layouter that turns `StyledSpan`s into a `LayoutJob`
 - [ ] **04.2** `render/headings` — Headings H1-H6 with different sizes
 - [ ] **04.3** `render/inline` — Italic, bold, inline code, links
 - [ ] **04.4** `render/blocks` — Code blocks, blockquotes, lists, thematic breaks
@@ -201,3 +201,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `parser/tests` | 25 integration tests in `tests/markdown.rs` covering every M1 element and edge case; `markdown::highlight` helper |
 | 2026-12-17 | `parser/cache` | `HighlightCache` re-parses only when the text changes |
 | 2026-12-17 | `feat/parser` | F03 merged into `develop`: parser, styled spans, markers, tests, cache |
+| 2026-12-17 | `render/layouter` | egui layouter turns cached styled spans into a `LayoutJob` (1.5 line spacing) |
