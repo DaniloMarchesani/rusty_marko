@@ -59,15 +59,20 @@ git merge --no-ff release/0.2.0 -m "Release v0.2.0"
 git tag -a v0.2.0 -m "v0.2.0"
 git push origin main v0.2.0
 
-# 5. Bring the release commit back to develop, then clean up
+# 5. Bring main back into develop (merging main, not the release branch, also brings main's
+#    merge commit, so GitHub does not show develop as "behind main"), then clean up
 git switch develop
-git merge --no-ff release/0.2.0
+git merge --no-ff main
 git push origin develop
 git branch -d release/0.2.0
 git push origin --delete release/0.2.0
 ```
 
 Only bug fixes, version and changelog changes go on a release branch; features wait for the next one.
+
+Steps 4-5 can also be done on GitHub: open a pull request from `release/X.Y.Z` into `main` and merge it,
+then pull `main`, create and push the tag (`git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z`),
+and merge `main` into `develop` as in step 5.
 
 A bug found in a released version is fixed on `hotfix/<name>` from `main`, released as a patch
 (`0.2.1`) with the same steps 2-5 (the branch can be named `release/0.2.1` for the dry run).
