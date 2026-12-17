@@ -37,6 +37,8 @@ const CODE_BOX_RADIUS: u8 = 8;
 /// Quote bar: width, and distance from the text.
 const QUOTE_BAR_WIDTH: f32 = 3.0;
 const QUOTE_BAR_GAP: f32 = 14.0;
+/// Radius of the dot drawn for a list bullet.
+const BULLET_RADIUS: f32 = 2.6;
 
 /// What the app asks of the editor for this frame.
 #[derive(Debug, Clone, Copy, Default)]
@@ -130,15 +132,28 @@ fn text_column(
                         .show(ui);
 
                     let text = buffer.text();
-                    let shapes = block_decorations(
+                    let spans = cache.get(text);
+                    let options = RenderOptions {
+                        hide_markers: !request.view.show_syntax,
+                        cursor: Some(byte_offset(text, request.last_cursor)),
+                    };
+                    let bullets = render::concealed_bullets(text, spans, options);
+                    let mut shapes = block_decorations(
                         ui,
                         &output.galley,
                         output.galley_pos,
                         width,
                         text,
-                        cache.get(text),
+                        spans,
                         palette,
                     );
+                    shapes.extend(bullet_dots(
+                        &output.galley,
+                        output.galley_pos,
+                        text,
+                        &bullets,
+                        palette,
+                    ));
                     ui.painter().set(decorations, Shape::Vec(shapes));
 
                     if request.focus {
@@ -182,6 +197,27 @@ fn inline_title(ui: &mut Ui, title: &str, side_gap: f32, width: f32, palette: &P
         );
     });
     ui.add_space(INLINE_TITLE_GAP);
+}
+
+/// A dot in place of each concealed list bullet, in screen coordinates.
+fn bullet_dots(
+    galley: &Galley,
+    origin: Pos2,
+    text: &str,
+    bullets: &[usize],
+    palette: &Palette,
+) -> Vec<Shape> {
+    bullets
+        .iter()
+        .map(|&byte| {
+            let index = text[..byte].chars().count();
+            let at = |index| galley.pos_from_cursor(CCursor::new(CharIndex(index)));
+            let (before, after) = (at(index), at(index + 1));
+            let center =
+                pos2((before.left() + after.left()) / 2.0, before.center().y) + origin.to_vec2();
+            Shape::circle_filled(center, BULLET_RADIUS, palette.text_muted)
+        })
+        .collect()
 }
 
 /// A box behind each code block and a bar beside each quote, in screen coordinates.
