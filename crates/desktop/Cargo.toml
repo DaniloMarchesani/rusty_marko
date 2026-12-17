@@ -13,3 +13,7 @@ eframe.workspace = true
 rusty-marko-core.workspace = true
 rusty-marko-storage.workspace = true
 rfd.workspace = true
+
+[dev-dependencies]
+egui_kittest.workspace = true
+image.workspace = true

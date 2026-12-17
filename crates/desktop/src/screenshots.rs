@@ -1,0 +1,61 @@
+//! Renders the app off-screen to PNG files, to look at the UI without opening a window.
+//!
+//! Ignored by default (needs a GPU); run with
+//! `SCREENSHOT_DIR=/some/dir cargo test -p rusty-marko-desktop screenshots -- --ignored`.
+
+use std::path::PathBuf;
+
+use eframe::egui::{self, Theme};
+use egui_kittest::Harness;
+
+use crate::app::App;
+
+const SAMPLE: &str = "# Rusty Marko
+
+A **lightweight** Markdown editor with *live* rendering and `inline code`.
+
+## Lists
+
+- First item
+- Second item with a [link](https://example.com)
+
+> A quote that stays readable.
+
+```rust
+fn main() {}
+```
+";
+
+fn output_dir() -> PathBuf {
+    std::env::var_os("SCREENSHOT_DIR").map_or_else(
+        || std::env::temp_dir().join("rusty_marko_screenshots"),
+        PathBuf::from,
+    )
+}
+
+fn capture(name: &str, theme: Theme, size: egui::Vec2) {
+    let dir = output_dir();
+    std::fs::create_dir_all(&dir).expect("create screenshot dir");
+    let file = dir.join("sample.md");
+    std::fs::write(&file, SAMPLE).expect("write sample");
+
+    let mut harness = Harness::builder()
+        .with_size(size)
+        .with_pixels_per_point(2.0)
+        .with_theme(theme)
+        .wgpu()
+        .build_eframe(|cc| App::new(cc, Some(file)));
+    harness.run_steps(4);
+    let image = harness.render().expect("render");
+    image
+        .save(dir.join(format!("{name}.png")))
+        .expect("save png");
+}
+
+#[test]
+#[ignore = "renders with the GPU; run on demand"]
+fn screenshots() {
+    capture("light", Theme::Light, egui::vec2(900.0, 650.0));
+    capture("dark", Theme::Dark, egui::vec2(900.0, 650.0));
+    capture("wide", Theme::Light, egui::vec2(1400.0, 800.0));
+}

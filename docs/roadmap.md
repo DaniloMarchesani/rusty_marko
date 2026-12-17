@@ -116,6 +116,19 @@ Branch: `feat/workspace`
 **Done when:** the three crates build and test independently, `core` depends on no UI or OS crate, and the app
 behaves exactly as before.
 
+### F17 · Modern UI — 🟨
+Branch: `feat/ui`
+
+- [x] **17.1** `ui/snapshots` — Off-screen screenshots of the app (`egui_kittest`) to review the UI without opening a window
+- [ ] **17.2** `ui/syntax` — Markdown syntax hidden by default except on the cursor line (Typora-style); "Show Markdown Syntax" toggle
+- [ ] **17.3** `ui/layout` — Comfortable text column: breathing room under the toolbar, width that scales with the window
+- [ ] **17.4** `ui/icons` — Phosphor icon font
+- [ ] **17.5** `ui/toolbar` — Native-looking window: unified title bar on macOS, toolbar with icon buttons, menus behind an icon
+- [ ] **17.6** `ui/status-bar` — Cleaner status bar with icons
+
+**Done when:** the app looks like a modern native editor in light and dark mode, and headings, bold and links show no
+syntax unless the cursor is on their line.
+
 ---
 
 ## M2 — GFM and customization (`v0.2.0`)
@@ -232,3 +245,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `workspace/desktop` | `crates/desktop` (binary `rusty_marko`) organized into `state/` (action, document, status), `views/` and `platform/` (cli, dialogs, shortcuts) |
 | 2026-12-17 | `workspace/docs` | Docs updated for the workspace: structure, crate dependency rules, typed errors, tech stack |
 | 2026-12-17 | `feat/workspace` | F16 merged: Cargo workspace with core, storage and desktop crates |
+| 2026-12-17 | `ui/snapshots` | Ignored `screenshots` test renders light, dark and wide PNGs via egui_kittest + wgpu |
