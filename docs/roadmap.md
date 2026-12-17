@@ -195,7 +195,7 @@ Branch: `feat/dist` — released as `v0.1.1`
 Branch: `feat/icon` — the "hash" concept: a `#` in the app's azure and mint on a dark rounded square
 
 - [x] **25.1** `icon/assets` — Master SVG and a generator for the macOS `.icns`, Windows `.ico` and PNG files
-- [ ] **25.2** `icon/platforms` — Icon in the macOS `.app`, embedded in the Windows `.exe`, on the window, in the Linux package
+- [x] **25.2** `icon/platforms` — Icon in the macOS `.app`, embedded in the Windows `.exe`, on the window, in the Linux package
 
 **Done when:** the Dock, the taskbar and the window show the Rusty Marko icon instead of a generic one.
 
@@ -353,3 +353,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `release/0.1.1` | **v0.1.1**: first downloadable release (macOS, Windows, Linux) built by GitHub Actions |
 | 2026-12-17 | `fix/readme-install` | README: first-launch steps for unsigned builds (macOS Open Anyway / `xattr`, Windows Run anyway / Unblock, Smart App Control) |
 | 2026-12-17 | `icon/assets` | assets/icon: master SVG, AppIcon.icns, rusty-marko.ico, 512 px PNGs (full and macOS grid); scripts/make-icons.sh regenerates them with Swift + iconutil |
+| 2026-12-17 | `icon/platforms` | Icon in the .app (CFBundleIconFile), embedded in the Windows .exe by build.rs (winresource), window icon from the PNG, icon in the Linux archive |

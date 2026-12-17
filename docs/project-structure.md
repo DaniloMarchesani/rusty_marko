@@ -19,9 +19,11 @@ rusty_marko/
 │   ├── ci.yml                  # fmt, clippy, test on every push to main/develop and every PR
 │   └── release.yml             # downloads for macOS/Windows/Linux; GitHub Release on v* tags
 ├── scripts/
-│   └── package-macos.sh        # builds Rusty Marko.app and its .dmg into dist/
+│   ├── package-macos.sh        # builds Rusty Marko.app and its .dmg into dist/
+│   └── make-icons.sh/.swift    # regenerates the app icon files from its drawing (macOS only)
 ├── assets/
-│   └── fonts/                  # Inter, JetBrains Mono (OFL 1.1) and the Phosphor icons' license
+│   ├── fonts/                  # Inter, JetBrains Mono (OFL 1.1) and the Phosphor icons' license
+│   └── icon/                   # app icon: master SVG, macOS .icns, Windows .ico, 512 px PNGs
 ├── docs/                       # project documentation (this folder)
 └── crates/
     ├── core/                   # rusty-marko-core: pure domain, no UI or OS dependency
