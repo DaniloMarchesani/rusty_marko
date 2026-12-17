@@ -96,7 +96,7 @@ Branch: `feat/render`
 ### F05 · File management — ⬜
 Branch: `feat/files`
 
-- [ ] **05.1** `files/open-save` — New, Open, Save, Save As (`rfd`)
+- [x] **05.1** `files/open-save` — New, Open, Save, Save As (`rfd`)
 - [ ] **05.2** `files/shortcuts` — `Cmd/Ctrl+N`, `O`, `S`, `Shift+S`
 - [ ] **05.3** `files/unsaved-guard` — Warning when closing or opening another file with unsaved changes
 - [ ] **05.4** `files/cli-open` — `rusty_marko file.md` opens the file directly
@@ -208,3 +208,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `render/dim-markers` | Syntax markers dimmed with a dedicated palette color; all M1 elements marked done in markdown-support.md |
 | 2026-12-17 | `render/hide-markers` | Experimental View > Hide Markdown Syntax: inline markers hidden except on the cursor line; quote, list and fence markers always shown |
 | 2026-12-17 | `feat/render` | F04 merged into `develop`: live rendering of every M1 element, dimmed or hidden markers |
+| 2026-12-17 | `files/open-save` | New, Open, Save, Save As with native dialogs; atomic saves preserving line endings and BOM |

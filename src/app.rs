@@ -10,9 +10,10 @@ use eframe::egui;
 use crate::{
     APP_NAME,
     editor::{Buffer, stats},
+    io::{self, FileFormat},
     markdown::HighlightCache,
     ui::{
-        self as views,
+        self as views, dialogs,
         editor_view::EditorRequest,
         menu::{MenuAction, MenuState},
         shortcuts,
@@ -34,6 +35,8 @@ const UNTITLED: &str = "Untitled";
 pub struct App {
     /// Path of the open document, `None` for a new unsaved one.
     file_path: Option<PathBuf>,
+    /// Line endings and BOM of the open file, restored on save.
+    file_format: FileFormat,
     /// Text of the open document.
     buffer: Buffer,
     /// Parsed Markdown of the document, reused across frames.
@@ -56,6 +59,7 @@ impl App {
         views::theme::install(&cc.egui_ctx);
         Self {
             file_path: None,
+            file_format: FileFormat::default(),
             buffer: Buffer::new(),
             highlight_cache: HighlightCache::new(),
             focus_editor: true,
@@ -86,11 +90,85 @@ impl App {
     /// Carries out a command and returns where the editor cursor should move, if anywhere.
     fn apply(&mut self, action: MenuAction) -> Option<usize> {
         match action {
+            MenuAction::New => Some(self.new_document()),
+            MenuAction::Open => self.open_document(),
+            MenuAction::Save => {
+                self.save();
+                None
+            }
+            MenuAction::SaveAs => {
+                self.save_as();
+                None
+            }
             MenuAction::Undo => self.buffer.undo(),
             MenuAction::Redo => self.buffer.redo(),
             MenuAction::ToggleHideMarkers => {
                 self.hide_markers = !self.hide_markers;
                 None
+            }
+        }
+    }
+
+    /// Replaces the document with an empty, untitled one. Returns the new cursor position.
+    fn new_document(&mut self) -> usize {
+        self.file_path = None;
+        self.file_format = FileFormat::default();
+        self.buffer = Buffer::new();
+        0
+    }
+
+    /// Asks for a file and opens it. Returns the new cursor position if a file was opened.
+    fn open_document(&mut self) -> Option<usize> {
+        let path = dialogs::pick_file_to_open(self.file_path.as_deref())?;
+        self.load(path)
+    }
+
+    /// Loads `path` as the current document, reporting errors to the user.
+    fn load(&mut self, path: PathBuf) -> Option<usize> {
+        match io::read(&path) {
+            Ok(document) => {
+                self.buffer = Buffer::from_saved(document.text);
+                self.file_format = document.format;
+                self.file_path = Some(path);
+                Some(0)
+            }
+            Err(error) => {
+                dialogs::show_error("Could not open the file", &error);
+                None
+            }
+        }
+    }
+
+    /// Saves to the current path, or asks for one. Returns whether the document was saved.
+    fn save(&mut self) -> bool {
+        match self.file_path.clone() {
+            Some(path) => self.write_to(path),
+            None => self.save_as(),
+        }
+    }
+
+    /// Asks for a location and saves there. Returns whether the document was saved.
+    fn save_as(&mut self) -> bool {
+        let suggested = match &self.file_path {
+            Some(_) => document_name(self.file_path.as_deref()).into_owned(),
+            None => format!("{UNTITLED}.md"),
+        };
+        match dialogs::pick_save_location(self.file_path.as_deref(), &suggested) {
+            Some(path) => self.write_to(path),
+            None => false,
+        }
+    }
+
+    fn write_to(&mut self, path: PathBuf) -> bool {
+        match io::write(&path, self.buffer.text(), self.file_format) {
+            Ok(()) => {
+                self.buffer.mark_saved();
+                self.file_path = Some(path);
+                true
+            }
+            Err(error) => {
+                dialogs::show_error("Could not save the file", &error);
+                false
             }
         }
     }
