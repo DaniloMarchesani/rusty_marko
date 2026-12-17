@@ -419,3 +419,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `icon/platforms` | Icon in the .app (CFBundleIconFile), embedded in the Windows .exe by build.rs (winresource), window icon from the PNG, icon in the Linux archive |
 | 2026-12-17 | `feat/icon` | F25 merged: the hash icon on macOS (checked in Finder), Windows (.exe resource, built by CI only) and the window |
 | 2026-12-17 | `fix/roadmap-status` | "Where we are" section (released, unreleased, next steps, decisions, caveats); F11 marked done by 18.4; F15 split into tasks |
+| 2026-12-17 | `fix/readme-icon` | App icon at the top of the README |

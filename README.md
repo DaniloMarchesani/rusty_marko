@@ -1,4 +1,6 @@
-# Rusty Marko
+<p align="center"><img src="assets/icon/rusty-marko.png" width="128" alt="Rusty Marko icon"></p>
+
+<h1 align="center">Rusty Marko</h1>
 
 A lightweight desktop Markdown editor, written in Rust, that renders Markdown **as you type**:
 `## Title` becomes a heading and `**bold**` becomes bold right away, while the file on disk
