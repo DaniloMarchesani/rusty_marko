@@ -58,6 +58,8 @@ pub struct Palette {
     pub code_background: Color32,
     /// Markdown syntax characters: visible, but quieter than any text.
     pub marker: Color32,
+    /// Shadow under floating panels.
+    pub shadow: Color32,
 }
 
 /// Light theme: white page, soft gray side panels, azure and mint accents.
@@ -74,6 +76,7 @@ pub const LIGHT: Palette = Palette {
     accent_soft: Color32::from_rgb(0x5C, 0xCB, 0x9F),
     code_background: Color32::from_rgb(0xF5, 0xF5, 0xF5),
     marker: Color32::from_rgb(0xB0, 0xB0, 0xB0),
+    shadow: Color32::from_black_alpha(22),
 };
 
 /// Dark theme: neutral charcoal page, slightly lighter side panels, azure and mint accents.
@@ -90,6 +93,7 @@ pub const DARK: Palette = Palette {
     accent_soft: Color32::from_rgb(0x7F, 0xE0, 0xBE),
     code_background: Color32::from_rgb(0x27, 0x27, 0x27),
     marker: Color32::from_rgb(0x5C, 0x5C, 0x5C),
+    shadow: Color32::from_black_alpha(90),
 };
 
 /// Returns the palette of a theme.

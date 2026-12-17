@@ -267,6 +267,17 @@ impl eframe::App for App {
             view: self.view,
         };
         chrome::place_window_buttons(ui, frame);
+        // The top strip of the whole window is its title bar on macOS. Registered first, so
+        // any widget added later on top of it keeps its own clicks.
+        let window = ui.max_rect();
+        // Panels float with gaps around them: the page color must show through the gaps.
+        let page = views::theme::palette(ui.ctx().theme()).background;
+        ui.painter().rect_filled(window, 0.0, page);
+        chrome::title_bar_area(
+            ui,
+            window.with_max_y(window.top() + chrome::HEADER_HEIGHT),
+            "title_bar",
+        );
         let mut menu_action = views::ribbon::show(ui, menu_state);
         if self.view.show_sidebar {
             self.explorer.refresh(ui.input(|input| input.time));
@@ -294,7 +305,13 @@ impl eframe::App for App {
             };
             menu_action = views::outline::show(ui, outline).or(menu_action);
         }
-        views::status_bar::show(ui, self.status.info(), self.document.buffer.is_modified());
+        let right_inset = if self.view.show_outline {
+            views::outline::WIDTH
+        } else {
+            0.0
+        };
+        let modified = self.document.buffer.is_modified();
+        views::status_bar::show(ui, self.status.info(), modified, right_inset);
         let title = self.document.display_title().into_owned();
 
         let clicked_in_panels = menu_action.is_some();

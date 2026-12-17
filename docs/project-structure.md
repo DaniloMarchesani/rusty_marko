@@ -124,17 +124,21 @@ Check with `cargo tree -p rusty-marko-core -e normal`.
 ## Window layout
 
 ```
-┌────┬──────────────┬──────────────────────────────────────┐
-│ ◧  │ [+][📂]      │   (empty strip: title bar on macOS)  │
-│ +  │ FOLDER       │                                      │
-│ 📂 │ ▸ Subfolder  │   Note title                         │
-│ 💾 │   Note       │   text…                              │
-│ </>│              │                                      │
-│ ☰  │              │                                      │
-│ ☾ ⋯│ explorer     │   editor                  status ▢   │
-└────┴──────────────┴──────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────┐
+│ ● ● ●        (top strip, page color: title bar on macOS)   │
+│ ◧  ╭─────────────────╮                                     │
+│ +  │ FOLDER   [+][📂]│   Note title                        │
+│ 📂 │ ▸ Subfolder     │   text…                             │
+│ 💾 │   Note          │                                     │
+│ </>│                 │                                     │
+│ ☰  │ explorer (card) │   editor                            │
+│ ☾ ⋯╰─────────────────╯                      ╭ status ╮     │
+└────────────────────────────────────────────────────────────┘
 ```
 
-There is no header bar: the ribbon holds every control. Panels are added in this order, because each egui
-panel takes its space from what is left: ribbon, sidebar, outline (when shown), then the editor in the central
-area. The status box floats above everything.
+The whole window is painted with the page color; the ribbon's icons sit on it. The sidebar and the
+outline are rounded cards with a soft shadow, floating below the top strip and clear of the window's
+edges (`chrome::floating_card`). The top strip stays empty so the macOS window buttons always sit on one
+color; the whole strip drags the window. Panels are added in this order, because each egui panel takes
+its space from what is left: ribbon, sidebar, outline (when shown), then the editor in the central area.
+The status box floats above everything, left of the outline when it is shown.

@@ -1,32 +1,39 @@
-//! The status box: a small box in the window's bottom-right corner with quiet facts about
-//! the document.
+//! The status box: a small card floating in the window's bottom-right corner with quiet
+//! facts about the document.
 
-use eframe::egui::{self, Align2, CornerRadius, Frame, Margin, Order, RichText, Stroke, Ui};
+use eframe::egui::{
+    self, Align2, CornerRadius, Frame, Margin, Order, RichText, Shadow, Stroke, Ui,
+};
 
-use super::theme;
+use super::{chrome, theme};
 use crate::state::status::StatusInfo;
 
 /// Gap between items.
 const ITEM_GAP: f32 = 16.0;
-/// Rounding of the corner that faces the content.
+/// Rounding of the card's corners.
 const CORNER_RADIUS: u8 = 8;
 /// Average silent reading speed, in words per minute.
 const READING_WORDS_PER_MINUTE: usize = 230;
 
-/// Shows the status box over the content, in the window's bottom-right corner.
-pub fn show(ui: &Ui, info: StatusInfo, modified: bool) {
+/// Shows the status box over the content, in the window's bottom-right corner, or left of
+/// a right panel `right_inset` wide.
+pub fn show(ui: &Ui, info: StatusInfo, modified: bool, right_inset: f32) {
     let palette = theme::palette(ui.ctx().theme());
     let frame = Frame::NONE
         .fill(palette.sidebar)
         .stroke(Stroke::new(1.0, palette.border))
         .inner_margin(Margin::symmetric(12, 5))
-        .corner_radius(CornerRadius {
-            nw: CORNER_RADIUS,
-            ..CornerRadius::ZERO
+        .corner_radius(CornerRadius::same(CORNER_RADIUS))
+        .shadow(Shadow {
+            offset: [0, 2],
+            blur: 10,
+            spread: 0,
+            color: palette.shadow,
         });
+    let gap = -f32::from(chrome::FLOAT_GAP) * 1.5;
     egui::Area::new(egui::Id::unique("status_box"))
         .order(Order::Foreground)
-        .anchor(Align2::RIGHT_BOTTOM, egui::vec2(1.0, 1.0))
+        .anchor(Align2::RIGHT_BOTTOM, egui::vec2(gap - right_inset, gap))
         .interactable(false)
         .show(ui.ctx(), |ui| {
             frame.show(ui, |ui| {
