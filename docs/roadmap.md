@@ -167,6 +167,13 @@ Branch: `feat/polish`
 
 **Done when:** every icon button has equal space on all sides, and the macOS window buttons never straddle two colors.
 
+### F22 · Floating panels — 🟨
+Branch: `feat/float`
+
+- [x] **22.1** `float/panels` — Sidebar, outline and status box become rounded cards with a soft shadow, floating on the page color below an empty top strip
+
+**Done when:** the side panels look like cards floating above the page, in both themes.
+
 ---
 
 ## M2 — GFM and customization (`v0.2.0`)
@@ -308,3 +315,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `feat/palette` | F20 merged: azure accent and mint details on the neutral grays |
 | 2026-12-17 | `polish/chrome` | Hand-drawn 30×30 icon buttons centered on the glyph's mesh bounds, with accessibility labels; ⋯ menu uses the same button; page-colored top strip on macOS without the sidebar |
 | 2026-12-17 | `feat/polish` | F21 merged: even icon buttons, clean title strip on macOS |
+| 2026-12-17 | `float/panels` | chrome::floating_card (radius 12, shadow, border, gaps); ribbon on the page color; one title-bar strip for the whole window; status box as a rounded card, left of the outline when shown; outline screenshot |

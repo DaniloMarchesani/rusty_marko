@@ -1,7 +1,7 @@
 //! The ribbon: a thin column of icons on the window's left edge, always visible. It holds
 //! every control of the window: panels, files, view options and the full menu.
 
-use eframe::egui::{self, Align, Frame, Layout, Margin, Stroke, Theme, ThemePreference, Ui};
+use eframe::egui::{self, Align, Frame, Layout, Margin, Theme, ThemePreference, Ui};
 
 use super::{
     chrome, icons,
@@ -20,7 +20,7 @@ pub fn show(ui: &mut Ui, state: MenuState) -> Option<Action> {
     let palette = theme::palette(ui.ctx().theme());
     let mut action = None;
     let frame = Frame::NONE
-        .fill(palette.sidebar)
+        .fill(palette.background)
         .inner_margin(Margin::symmetric(0, 8));
     egui::Panel::left("ribbon")
         .frame(frame)
@@ -28,22 +28,7 @@ pub fn show(ui: &mut Ui, state: MenuState) -> Option<Action> {
         .resizable(false)
         .show_separator_line(false)
         .show(ui, |ui| {
-            let rect = ui.max_rect().expand2(egui::vec2(0.0, 8.0));
-            let header = rect.with_max_y(rect.top() + chrome::HEADER_HEIGHT);
-            chrome::title_bar_area(ui, header, "ribbon_header");
-            if chrome::replaces_title_bar() && !state.view.show_sidebar {
-                // The macOS window buttons are wider than the ribbon: without the sidebar they
-                // would straddle the ribbon and the page. Give the whole top strip the page's
-                // color so they sit on one surface.
-                ui.painter().rect_filled(header, 0.0, palette.background);
-            }
-            // The border starts below the header row, which belongs to the title bar.
-            ui.painter().vline(
-                rect.right() - 0.5,
-                header.bottom()..=rect.bottom(),
-                Stroke::new(1.0, palette.border),
-            );
-            ui.add_space(chrome::HEADER_HEIGHT - 8.0 + 6.0);
+            ui.add_space(chrome::HEADER_HEIGHT - 8.0);
 
             ui.with_layout(Layout::top_down(Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.y = 4.0;
