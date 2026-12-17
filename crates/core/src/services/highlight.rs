@@ -1,9 +1,17 @@
-//! Remembers the last highlight result so unchanged text is not parsed again.
+//! The whole Markdown pipeline (parse, then flatten) and a cache around it.
+//!
+//! The cache remembers the last result so unchanged text is not parsed again.
 //!
 //! The editor lays out its text on every frame (many times per second); parsing only when
 //! the text actually changed keeps typing smooth in long documents.
 
-use super::{StyledSpan, highlight};
+use super::{parse, styled_spans};
+use crate::models::StyledSpan;
+
+/// Parses `text` and returns its styled spans: the whole pipeline in one call.
+pub fn highlight(text: &str) -> Vec<StyledSpan> {
+    styled_spans(text.len(), &parse(text))
+}
 
 /// The styled spans of the last text seen.
 #[derive(Debug, Default)]

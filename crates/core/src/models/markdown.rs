@@ -1,0 +1,88 @@
+//! Markdown elements found in a text and the logical styles derived from them.
+
+use std::ops::Range;
+
+/// The kind of a Markdown element.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ElementKind {
+    /// ATX (`# Title`) or setext (underlined) heading, with its level 1-6.
+    Heading(u8),
+    /// `*text*` or `_text_`.
+    Emphasis,
+    /// `**text**` or `__text__`.
+    Strong,
+    /// `` `code` ``.
+    InlineCode,
+    /// Fenced or indented code block.
+    CodeBlock,
+    /// `> quote`.
+    BlockQuote,
+    /// `[text](url)`, `<url>` and reference links.
+    Link,
+    /// `![alt](src)`.
+    Image,
+    /// `---`, `***` or `___` on its own line.
+    ThematicBreak,
+    /// Raw HTML, inline or as a block.
+    Html,
+    /// A list bullet (`-`) or number (`1.`).
+    ListMarker,
+    /// Syntax characters rather than content: `#`, `**`, backticks, `](url)`, `>`...
+    Marker,
+}
+
+/// A Markdown element and the byte range it covers in the source, syntax included.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Element {
+    pub range: Range<usize>,
+    pub kind: ElementKind,
+}
+
+/// Logical style of a piece of text: everything that applies to it at once.
+///
+/// This says *what* the text is, not how it looks; the UI decides colors and fonts.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct Style {
+    /// Heading level 1-6, if inside a heading.
+    pub heading: Option<u8>,
+    pub emphasis: bool,
+    pub strong: bool,
+    pub inline_code: bool,
+    pub code_block: bool,
+    pub quote: bool,
+    pub link: bool,
+    pub image: bool,
+    pub thematic_break: bool,
+    pub html: bool,
+    /// A list bullet or number.
+    pub list_marker: bool,
+    /// Markdown syntax (`#`, `**`, `` ` ``, `](url)`...) rather than content.
+    pub marker: bool,
+}
+
+impl Style {
+    /// Adds the effect of being inside an element of `kind`.
+    pub(crate) fn apply(&mut self, kind: ElementKind) {
+        match kind {
+            ElementKind::Heading(level) => self.heading = Some(level),
+            ElementKind::Emphasis => self.emphasis = true,
+            ElementKind::Strong => self.strong = true,
+            ElementKind::InlineCode => self.inline_code = true,
+            ElementKind::CodeBlock => self.code_block = true,
+            ElementKind::BlockQuote => self.quote = true,
+            ElementKind::Link => self.link = true,
+            ElementKind::Image => self.image = true,
+            ElementKind::ThematicBreak => self.thematic_break = true,
+            ElementKind::Html => self.html = true,
+            ElementKind::ListMarker => self.list_marker = true,
+            ElementKind::Marker => self.marker = true,
+        }
+    }
+}
+
+/// A byte range of the source with the style that applies to all of it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StyledSpan {
+    pub range: Range<usize>,
+    pub style: Style,
+}

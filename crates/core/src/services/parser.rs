@@ -5,42 +5,7 @@ use std::ops::Range;
 use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
 
 use super::markers;
-
-/// The kind of a Markdown element.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum ElementKind {
-    /// ATX (`# Title`) or setext (underlined) heading, with its level 1-6.
-    Heading(u8),
-    /// `*text*` or `_text_`.
-    Emphasis,
-    /// `**text**` or `__text__`.
-    Strong,
-    /// `` `code` ``.
-    InlineCode,
-    /// Fenced or indented code block.
-    CodeBlock,
-    /// `> quote`.
-    BlockQuote,
-    /// `[text](url)`, `<url>` and reference links.
-    Link,
-    /// `![alt](src)`.
-    Image,
-    /// `---`, `***` or `___` on its own line.
-    ThematicBreak,
-    /// Raw HTML, inline or as a block.
-    Html,
-    /// A list bullet (`-`) or number (`1.`).
-    ListMarker,
-    /// Syntax characters rather than content: `#`, `**`, backticks, `](url)`, `>`...
-    Marker,
-}
-
-/// A Markdown element and the byte range it covers in the source, syntax included.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Element {
-    pub range: Range<usize>,
-    pub kind: ElementKind,
-}
+use crate::models::{Element, ElementKind};
 
 /// A link or image whose closing event has not been seen yet.
 struct OpenLink {

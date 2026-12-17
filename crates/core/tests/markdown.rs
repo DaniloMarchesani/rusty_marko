@@ -1,7 +1,7 @@
 //! Every Markdown element and edge case listed in `docs/markdown-support.md` (milestone M1),
 //! checked through the public API.
 
-use rusty_marko::markdown::{Style, highlight};
+use rusty_marko_core::{models::Style, services::highlight};
 
 /// Style of `needle`, which must appear in `text` and be styled uniformly.
 fn style_of(text: &str, needle: &str) -> Style {

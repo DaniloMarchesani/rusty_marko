@@ -12,3 +12,6 @@ anyhow = "1.0.105"
 eframe = "0.38.1"
 pulldown-cmark = { version = "0.13.6", default-features = false }
 rfd = "0.18.0"
+
+# Workspace crates.
+rusty-marko-core = { path = "crates/core" }
