@@ -1,0 +1,9 @@
+[package]
+name = "rusty-marko-core"
+description = "Rusty Marko domain: document buffer, undo history, Markdown parsing and styling"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+pulldown-cmark.workspace = true
+thiserror.workspace = true

@@ -1,0 +1,8 @@
+[package]
+name = "rusty-marko-storage"
+description = "Rusty Marko storage: reading and writing documents on disk"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+rusty-marko-core.workspace = true

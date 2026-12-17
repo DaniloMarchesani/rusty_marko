@@ -1,0 +1,15 @@
+[package]
+name = "rusty-marko-desktop"
+description = "Rusty Marko desktop app: window, UI and platform integration"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "rusty_marko"
+path = "src/main.rs"
+
+[dependencies]
+eframe.workspace = true
+rusty-marko-core.workspace = true
+rusty-marko-storage.workspace = true
+rfd.workspace = true
