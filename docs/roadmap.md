@@ -48,7 +48,7 @@ Branch: `feat/setup`
 Suggested order: F01 → F02 → F03 → F04 → F05. F03 has no UI dependency and can be developed in parallel
 with F01/F02.
 
-### F01 · App shell — 🟨
+### F01 · App shell — ✅
 Branch: `feat/shell`
 
 - [x] **01.1** `shell/window` — Default and minimum window size, title showing the file name (`Untitled` for a new document)
@@ -189,3 +189,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `task/01.2-layout` | Menu bar (File, Edit, View) with placeholder items and working Quit, status bar with document name |
 | 2026-12-17 | `feat/shell` | New branch naming: `feat/<area>` for features, `<area>/<task>` for tasks |
 | 2026-12-17 | `shell/theme` | Light/dark themes following the system, View → Theme menu, Inter + JetBrains Mono fonts, WCAG contrast tests |
+| 2026-12-17 | `feat/shell` | F01 merged into `develop`: window, menu bar, status bar, themes |
