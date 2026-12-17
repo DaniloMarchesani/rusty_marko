@@ -139,7 +139,7 @@ Branch: `feat/look` — a layout in the spirit of Obsidian-style note apps (own 
 - [x] **18.4** `look/outline` — Right panel listing the document's headings; click to jump
 - [x] **18.5** `look/bullets` — List markers drawn as bullets away from the cursor line
 - [x] **18.6** `look/status` — Small floating status box at the bottom right
-- [ ] **18.7** `look/docs` — Documentation for the new layout
+- [x] **18.7** `look/docs` — Documentation for the new layout
 
 **Done when:** the window shows ribbon, explorer, editor and outline like a modern note-taking app, in light and dark.
 
@@ -273,3 +273,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `look/outline` | `core::services::outline` (headings without syntax, current section); right Outline panel (default on) with indented headings, current section highlighted, click jumps and scrolls; header toggle; quieter toggled buttons |
 | 2026-12-17 | `look/bullets` | Bullets (-, +, *) away from the cursor line keep their width but turn transparent; the editor draws a dot in their place; numbers unchanged |
 | 2026-12-17 | `look/status` | Full-width status bar replaced by a small box in the window's bottom-right corner (position, words, reading time) |
+| 2026-12-17 | `look/docs` | Project structure lists the new panels, explorer, outline and folder listing; window layout diagram |
