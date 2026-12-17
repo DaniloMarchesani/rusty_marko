@@ -31,6 +31,12 @@ pub fn show(ui: &mut Ui, state: MenuState) -> Option<Action> {
             let rect = ui.max_rect().expand2(egui::vec2(0.0, 8.0));
             let header = rect.with_max_y(rect.top() + chrome::HEADER_HEIGHT);
             chrome::title_bar_area(ui, header, "ribbon_header");
+            if chrome::replaces_title_bar() && !state.view.show_sidebar {
+                // The macOS window buttons are wider than the ribbon: without the sidebar they
+                // would straddle the ribbon and the page. Give the whole top strip the page's
+                // color so they sit on one surface.
+                ui.painter().rect_filled(header, 0.0, palette.background);
+            }
             // The border starts below the header row, which belongs to the title bar.
             ui.painter().vline(
                 rect.right() - 0.5,
@@ -101,10 +107,10 @@ pub fn show(ui: &mut Ui, state: MenuState) -> Option<Action> {
                 }
 
                 ui.with_layout(Layout::bottom_up(Align::Center), |ui| {
-                    let more = ui.menu_button(chrome::icon_text(icons::MORE).weak(), |ui| {
+                    let more = chrome::icon_button(ui, icons::MORE, "Menu", None, false);
+                    egui::Popup::menu(&more).show(|ui| {
                         menu::show_all(ui, state, &mut action);
                     });
-                    more.response.on_hover_text("Menu");
                     theme_toggle(ui);
                 });
             });
