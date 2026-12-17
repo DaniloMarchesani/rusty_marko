@@ -111,7 +111,7 @@ Branch: `feat/workspace`
 - [x] **16.2** `workspace/core` — `crates/core`: models and services (buffer, history, Markdown pipeline, stats) with no UI or OS dependency
 - [x] **16.3** `workspace/storage` — `crates/storage`: reading and writing files; typed errors in `core::error` with `thiserror`
 - [x] **16.4** `workspace/desktop` — `crates/desktop` organized into `state/`, `views/` and `platform/`
-- [ ] **16.5** `workspace/docs` — Documentation updated for the workspace
+- [x] **16.5** `workspace/docs` — Documentation updated for the workspace
 
 **Done when:** the three crates build and test independently, `core` depends on no UI or OS crate, and the app
 behaves exactly as before.
@@ -230,3 +230,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `workspace/core` | `crates/core` with `models/` (Buffer, History, Markdown types) and `services/` (parser, markers, spans, highlight, stats); depends only on pulldown-cmark |
 | 2026-12-17 | `workspace/storage` | `crates/storage` (`files.rs`: read/write); `core::error::Error` typed with thiserror, user messages tested in core; anyhow removed |
 | 2026-12-17 | `workspace/desktop` | `crates/desktop` (binary `rusty_marko`) organized into `state/` (action, document, status), `views/` and `platform/` (cli, dialogs, shortcuts) |
+| 2026-12-17 | `workspace/docs` | Docs updated for the workspace: structure, crate dependency rules, typed errors, tech stack |
