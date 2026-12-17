@@ -8,3 +8,8 @@ mod style;
 
 pub use parser::{Element, ElementKind, parse};
 pub use style::{Style, StyledSpan, styled_spans};
+
+/// Parses `text` and returns its styled spans: the whole pipeline in one call.
+pub fn highlight(text: &str) -> Vec<StyledSpan> {
+    styled_spans(text.len(), &parse(text))
+}
