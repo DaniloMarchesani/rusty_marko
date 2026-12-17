@@ -30,36 +30,25 @@ Finished features merge into `develop`. Details in [git-workflow.md](git-workflo
 
 ## Where we are
 
-*Last updated: 2026-12-17. Read this first when starting a new session; update it at the end of each one.*
+*Last updated: 2026-12-18. Read this first when starting a new session; update it at the end of each one.*
 
 ### Released
 
-- **`v0.1.0`** (M1 · MVP) and **`v0.1.1`** (first downloadable release) are on `main`, tagged.
-- [GitHub Release v0.1.1](https://github.com/DaniloMarchesani/rusty_marko/releases/tag/v0.1.1) has the
-  macOS universal `.dmg`, the Windows `.zip` and the Linux `.tar.gz`, built by `release.yml`. The `.dmg` was
-  downloaded and checked on a Mac (universal binary, launches); Windows and Linux were never tried on a
-  real machine.
-
-### Done on `develop`, not released yet
-
-Listed under `Unreleased` in [CHANGELOG.md](../CHANGELOG.md):
-
-- **F25 · App icon** (the "hash" concept), on macOS, Windows, the window and the Linux archive. The
-  Windows part (`build.rs` + `winresource`) only builds on GitHub's Windows runner: it has not run yet.
-- README: correct first-launch steps for the unsigned builds (`fix/readme-install`).
-
-`develop` may be ahead of `origin/develop`: check with `git status -sb` and push only with the owner's OK.
+- **`v0.1.0`** (M1 · MVP), **`v0.1.1`** (first downloads) and **`v0.1.2`** (app icon) are on `main`,
+  tagged; `develop` contains `main`.
+- [GitHub Release v0.1.2](https://github.com/DaniloMarchesani/rusty_marko/releases/tag/v0.1.2): macOS
+  universal `.dmg`, Windows `.zip`, Linux `.tar.gz`, built by `release.yml`. Checked after download: the
+  `.app` holds `AppIcon.icns`, the `.exe` embeds all 7 icon sizes, the Linux archive has the PNG. The
+  Windows and Linux builds were never run on a real machine.
 
 ### Next steps, in order
 
-1. **Push `develop`** to GitHub (CI runs `fmt`, `clippy`, `test`).
-2. **Release `v0.1.2`** with the icon, following [releasing.md](releasing.md): push `release/0.1.2` first
-   and wait for the dry run, which is the first real build of the Windows icon. If GitHub has no macOS
-   runner free, the macOS job stays queued: re-run it from the Actions page.
-3. **Choose an easier install method** for unsigned builds (decision pending, see F15 below). Proposed
-   first: install scripts (`curl … | sh` for macOS/Linux, `irm … | iex` for Windows), which avoid the
+1. **Choose an easier install method** for unsigned builds (decision pending, F15). Proposed first:
+   install scripts (`curl … | sh` for macOS/Linux, `irm … | iex` for Windows, task 15.1), which avoid the
    Gatekeeper and SmartScreen warnings because the files are not downloaded by a browser.
-4. **Start M2** with F06 (GFM extensions), then F07 and F08.
+2. Optional: a social preview image (1280×640, icon and name) for the repository, uploaded by the owner in
+   GitHub → Settings → General → Social preview.
+3. **Start M2** with F06 (GFM extensions), then F07 and F08.
 
 ### Decisions taken
 
@@ -421,3 +410,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `fix/roadmap-status` | "Where we are" section (released, unreleased, next steps, decisions, caveats); F11 marked done by 18.4; F15 split into tasks |
 | 2026-12-17 | `fix/readme-icon` | App icon at the top of the README |
 | 2026-12-18 | `release/0.1.2` | **v0.1.2**: app icon on every platform, clearer first-launch steps |
+| 2026-12-18 | `fix/roadmap-status-0.1.2` | "Where we are" updated after v0.1.2: released, verified downloads, next steps |
