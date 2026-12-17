@@ -76,7 +76,7 @@ Branch: `feat/parser`
 - [x] **03.2** `parser/spans` — `StyledSpan { range, style }` type with logical styles (H1-H6, emphasis, strong, code, marker...)
 - [x] **03.3** `parser/markers` — Locate syntax markers (`#`, `**`, `` ` ``) so they can be dimmed
 - [x] **03.4** `parser/tests` — Tests for every element and edge case in [markdown-support.md](markdown-support.md)
-- [ ] **03.5** `parser/cache` — Re-parse only when the text changes
+- [x] **03.5** `parser/cache` — Re-parse only when the text changes
 
 **Done when:** `parse` returns correct spans for all M1 elements, covered by tests, with no dependency on egui.
 
@@ -199,3 +199,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `parser/spans` | `Style` and `styled_spans`: nested elements flattened into consecutive, non-overlapping spans |
 | 2026-12-17 | `parser/markers` | Syntax markers (heading #, emphasis delimiters, backticks, fences, quote >, link brackets/URL, escapes) and list markers |
 | 2026-12-17 | `parser/tests` | 25 integration tests in `tests/markdown.rs` covering every M1 element and edge case; `markdown::highlight` helper |
+| 2026-12-17 | `parser/cache` | `HighlightCache` re-parses only when the text changes |

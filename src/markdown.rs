@@ -2,10 +2,12 @@
 //!
 //! This module must not depend on egui.
 
+mod cache;
 mod markers;
 mod parser;
 mod style;
 
+pub use cache::HighlightCache;
 pub use parser::{Element, ElementKind, parse};
 pub use style::{Style, StyledSpan, styled_spans};
 
