@@ -10,3 +10,4 @@ pub mod ribbon;
 pub mod sidebar;
 pub mod status_bar;
 pub mod theme;
+pub mod transition;

@@ -13,6 +13,8 @@ mod state;
 mod views;
 
 #[cfg(test)]
+mod perf;
+#[cfg(test)]
 mod screenshots;
 
 use app::App;
