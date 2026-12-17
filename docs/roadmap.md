@@ -420,4 +420,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `feat/icon` | F25 merged: the hash icon on macOS (checked in Finder), Windows (.exe resource, built by CI only) and the window |
 | 2026-12-17 | `fix/roadmap-status` | "Where we are" section (released, unreleased, next steps, decisions, caveats); F11 marked done by 18.4; F15 split into tasks |
 | 2026-12-17 | `fix/readme-icon` | App icon at the top of the README |
-| 2026-12-17 | `release/0.1.2` | **v0.1.2**: app icon on every platform, clearer first-launch steps |
+| 2026-12-18 | `release/0.1.2` | **v0.1.2**: app icon on every platform, clearer first-launch steps |
