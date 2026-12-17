@@ -41,6 +41,9 @@ pub struct App {
     outline_starts: Vec<usize>,
     /// Whether the editor should take keyboard focus on the next frame.
     focus_editor: bool,
+    /// Where to put the editor's cursor on the next frame, after the app changed the text
+    /// itself (e.g. the space inserted after `##`).
+    pending_cursor: Option<usize>,
     view: ViewOptions,
     /// Title currently shown by the window, so it is only sent again when it changes.
     shown_title: String,
@@ -72,6 +75,7 @@ impl App {
             highlight_cache: HighlightCache::new(),
             status,
             focus_editor: true,
+            pending_cursor: None,
             view: ViewOptions::default(),
         };
         app.update_outline();
@@ -217,6 +221,28 @@ impl App {
     }
 }
 
+/// Turns `##T`, right after the `T` is typed, into `## T` so it becomes a heading at once.
+/// Returns the cursor's new position (a character index) if the text was changed.
+fn complete_heading(
+    buffer: &mut rusty_marko_core::models::Buffer,
+    length_before: usize,
+    cursor: usize,
+) -> Option<usize> {
+    let text = buffer.text();
+    let cursor_byte = text
+        .char_indices()
+        .nth(cursor)
+        .map_or(text.len(), |(i, _)| i);
+    // Only for a single character just typed at the cursor, not for pastes or deletions.
+    let typed = text[..cursor_byte].chars().next_back()?;
+    if text.len() != length_before + typed.len_utf8() {
+        return None;
+    }
+    let at = core_services::heading_space(text, cursor_byte)?;
+    buffer.text_mut().insert(at, ' ');
+    Some(cursor + 1)
+}
+
 /// Opens `path`, showing an error dialog if that fails.
 fn open_or_report(path: PathBuf) -> Option<DocumentState> {
     DocumentState::open(path)
@@ -276,7 +302,9 @@ impl eframe::App for App {
         if action == Some(Action::Quit) {
             ui.send_viewport_cmd(egui::ViewportCommand::Close);
         }
-        let cursor = action.and_then(|action| self.apply(action));
+        let cursor = action
+            .and_then(|action| self.apply(action))
+            .or(self.pending_cursor.take());
         let request = EditorRequest {
             // After a menu click the focus is on the menu: give it back to the text.
             focus: self.focus_editor || clicked_in_panels,
@@ -286,13 +314,18 @@ impl eframe::App for App {
             title: &title,
         };
         let buffer = &mut self.document.buffer;
+        let length_before = buffer.text().len();
         let output = views::editor::show(ui, buffer, &mut self.highlight_cache, request);
         self.focus_editor = false;
 
         if output.changed {
-            let cursor = output
+            let mut cursor = output
                 .cursor
                 .unwrap_or_else(|| buffer.text().chars().count());
+            if let Some(moved) = complete_heading(buffer, length_before, cursor) {
+                cursor = moved;
+                self.pending_cursor = Some(moved);
+            }
             let now = ui.input(|input| input.time);
             buffer.commit_edit(cursor, now);
         }
@@ -310,5 +343,40 @@ impl eframe::App for App {
 
         // After the editor, so the title reflects this frame's edits.
         self.sync_window_title(ui.ctx());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use rusty_marko_core::models::Buffer;
+
+    use super::*;
+
+    fn typed(before: &str, character: char) -> (Option<usize>, String) {
+        let mut buffer = Buffer::new();
+        buffer.text_mut().push_str(before);
+        let length_before = buffer.text().len();
+        buffer.text_mut().push(character);
+        let cursor = buffer.text().chars().count();
+        let moved = complete_heading(&mut buffer, length_before, cursor);
+        (moved, buffer.text().to_owned())
+    }
+
+    #[test]
+    fn first_letter_after_hashes_gets_a_space() {
+        assert_eq!(typed("##", 'T'), (Some(4), "## T".to_owned()));
+        assert_eq!(typed("note\n#", 'é'), (Some(8), "note\n# é".to_owned()));
+    }
+
+    #[test]
+    fn other_edits_are_left_alone() {
+        assert_eq!(typed("## ", 'T'), (None, "## T".to_owned()));
+        assert_eq!(typed("##T", 'i'), (None, "##Ti".to_owned()));
+
+        // A paste of several characters is not typing.
+        let mut buffer = Buffer::new();
+        buffer.text_mut().push_str("##Title");
+        assert_eq!(complete_heading(&mut buffer, 0, 3), None);
+        assert_eq!(buffer.text(), "##Title");
     }
 }
