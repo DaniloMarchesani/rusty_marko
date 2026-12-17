@@ -5,6 +5,7 @@ pub mod editor;
 pub mod header;
 pub mod icons;
 pub mod menu;
+pub mod outline;
 pub mod render;
 pub mod ribbon;
 pub mod sidebar;

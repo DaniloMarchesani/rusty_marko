@@ -72,8 +72,19 @@ pub fn icon_button(
         Some(shortcut) => format!("{tip}  {}", ui.ctx().format_shortcut(&shortcut)),
         None => tip.to_owned(),
     };
-    let button = Button::new(icon_text(glyph).weak())
-        .min_size(BUTTON_SIZE)
-        .selected(selected);
-    ui.add(button).on_hover_text(tip)
+    // On: accent icon on a quiet gray background. Off: a muted icon.
+    let text = if selected {
+        icon_text(glyph).color(ui.visuals().hyperlink_color)
+    } else {
+        icon_text(glyph).weak()
+    };
+    let button = Button::new(text).min_size(BUTTON_SIZE).selected(selected);
+    let response = ui
+        .scope(|ui| {
+            let visuals = ui.visuals_mut();
+            visuals.selection.bg_fill = visuals.widgets.hovered.weak_bg_fill;
+            ui.add(button)
+        })
+        .inner;
+    response.on_hover_text(tip)
 }

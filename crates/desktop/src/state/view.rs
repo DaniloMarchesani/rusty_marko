@@ -43,6 +43,8 @@ pub struct ViewOptions {
     pub text_width: TextWidth,
     /// Show the file sidebar on the left.
     pub show_sidebar: bool,
+    /// Show the outline panel on the right.
+    pub show_outline: bool,
 }
 
 impl Default for ViewOptions {
@@ -51,6 +53,7 @@ impl Default for ViewOptions {
             show_syntax: false,
             text_width: TextWidth::default(),
             show_sidebar: true,
+            show_outline: true,
         }
     }
 }
@@ -71,5 +74,6 @@ mod tests {
         assert!(!options.show_syntax);
         assert_eq!(options.text_width, TextWidth::Normal);
         assert!(options.show_sidebar);
+        assert!(options.show_outline);
     }
 }

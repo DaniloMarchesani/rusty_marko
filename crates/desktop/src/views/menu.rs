@@ -117,6 +117,13 @@ fn view_menu(ui: &mut Ui, state: MenuState, action: &mut Option<Action>) {
     {
         *action = Some(Action::ToggleSidebar);
     }
+    let mut outline = state.view.show_outline;
+    if ui
+        .checkbox(&mut outline, labeled(Some(icons::OUTLINE), "Show Outline"))
+        .changed()
+    {
+        *action = Some(Action::ToggleOutline);
+    }
     let mut show = state.view.show_syntax;
     if ui
         .checkbox(

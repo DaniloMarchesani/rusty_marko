@@ -144,6 +144,14 @@ fn text_column(
                     if request.focus {
                         output.response.request_focus();
                     }
+                    if let Some(cursor) = request.cursor {
+                        // Jumps (outline, undo) may land off-screen: bring the line into view.
+                        let line = output
+                            .galley
+                            .pos_from_cursor(CCursor::new(CharIndex(cursor)))
+                            .translate(output.galley_pos.to_vec2());
+                        ui.scroll_to_rect(line.expand(48.0), None);
+                    }
                     EditorOutput {
                         changed: output.response.changed(),
                         cursor: output.cursor_range.map(|range| range.primary.index.0),

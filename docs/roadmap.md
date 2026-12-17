@@ -136,7 +136,7 @@ Branch: `feat/look` — a layout in the spirit of Obsidian-style note apps (own 
 - [x] **18.1** `look/palette` — Neutral grays with a violet accent; separate side-panel color
 - [x] **18.2** `look/shell` — Window layout: icon ribbon and file sidebar on the left, view header with breadcrumb, large inline title; replaces the toolbar
 - [x] **18.3** `look/explorer` — File explorer of the current folder (folders collapsible), Open Folder, click to open
-- [ ] **18.4** `look/outline` — Right panel listing the document's headings; click to jump
+- [x] **18.4** `look/outline` — Right panel listing the document's headings; click to jump
 - [ ] **18.5** `look/bullets` — List markers drawn as bullets away from the cursor line
 - [ ] **18.6** `look/status` — Small floating status box at the bottom right
 - [ ] **18.7** `look/docs` — Documentation for the new layout
@@ -270,3 +270,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `look/palette` | New light/dark palettes (white/#1E1E1E page, gray side panels, violet accent); `sidebar` color with contrast tests |
 | 2026-12-17 | `look/shell` | Ribbon + file sidebar (toggle) on the left, view header with folder / file breadcrumb, inline title; macOS window buttons in the top-left header; toolbar removed; window 1200×780 |
 | 2026-12-17 | `look/explorer` | `storage::folders::list` (documents only, folders first, hidden/empty skipped, capped); `state::Explorer` re-reads every 2 s and follows opened/saved files; sidebar tree with collapsible folders, Open Folder and New Note |
+| 2026-12-17 | `look/outline` | `core::services::outline` (headings without syntax, current section); right Outline panel (default on) with indented headings, current section highlighted, click jumps and scrolls; header toggle; quieter toggled buttons |
