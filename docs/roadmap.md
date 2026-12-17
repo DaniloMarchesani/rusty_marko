@@ -58,10 +58,10 @@ Branch: `feat/shell`
 **Done when:** the window has a menu bar, an empty central area and a status bar, and switches between light
 and dark theme.
 
-### F02 · Text editor — ⬜
+### F02 · Text editor — 🟨
 Branch: `feat/editor`
 
-- [ ] **02.1** `editor/buffer` — `editor::Buffer` holding the text and a "modified" flag, with unit tests
+- [x] **02.1** `editor/buffer` — `editor::Buffer` holding the text and a "modified" flag, with unit tests
 - [ ] **02.2** `editor/view` — Full-page multiline `TextEdit` with scrolling, bound to the buffer, focused on start
 - [ ] **02.3** `editor/undo` — Undo and redo (`Cmd/Ctrl+Z`, `Cmd/Ctrl+Shift+Z`), also available from the Edit menu
 - [ ] **02.4** `editor/status` — Line, column and word count in the status bar
@@ -190,3 +190,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `feat/shell` | New branch naming: `feat/<area>` for features, `<area>/<task>` for tasks |
 | 2026-12-17 | `shell/theme` | Light/dark themes following the system, View → Theme menu, Inter + JetBrains Mono fonts, WCAG contrast tests |
 | 2026-12-17 | `feat/shell` | F01 merged into `develop`: window, menu bar, status bar, themes |
+| 2026-12-17 | `editor/buffer` | `editor::Buffer`: document text with modified tracking against the last saved version |
