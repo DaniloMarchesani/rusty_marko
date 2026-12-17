@@ -15,8 +15,8 @@ use crate::{
         view::ViewOptions,
     },
     views::{
-        self, chrome, editor::EditorRequest, header::HeaderState, menu::MenuState,
-        outline::OutlineState, sidebar::SidebarState,
+        self, chrome, editor::EditorRequest, menu::MenuState, outline::OutlineState,
+        sidebar::SidebarState,
     },
 };
 
@@ -41,6 +41,9 @@ pub struct App {
     outline_starts: Vec<usize>,
     /// Whether the editor should take keyboard focus on the next frame.
     focus_editor: bool,
+    /// Where to put the editor's cursor on the next frame, after the app changed the text
+    /// itself (e.g. the space inserted after `##`).
+    pending_cursor: Option<usize>,
     view: ViewOptions,
     /// Title currently shown by the window, so it is only sent again when it changes.
     shown_title: String,
@@ -72,6 +75,7 @@ impl App {
             highlight_cache: HighlightCache::new(),
             status,
             focus_editor: true,
+            pending_cursor: None,
             view: ViewOptions::default(),
         };
         app.update_outline();
@@ -217,6 +221,28 @@ impl App {
     }
 }
 
+/// Turns `##T`, right after the `T` is typed, into `## T` so it becomes a heading at once.
+/// Returns the cursor's new position (a character index) if the text was changed.
+fn complete_heading(
+    buffer: &mut rusty_marko_core::models::Buffer,
+    length_before: usize,
+    cursor: usize,
+) -> Option<usize> {
+    let text = buffer.text();
+    let cursor_byte = text
+        .char_indices()
+        .nth(cursor)
+        .map_or(text.len(), |(i, _)| i);
+    // Only for a single character just typed at the cursor, not for pastes or deletions.
+    let typed = text[..cursor_byte].chars().next_back()?;
+    if text.len() != length_before + typed.len_utf8() {
+        return None;
+    }
+    let at = core_services::heading_space(text, cursor_byte)?;
+    buffer.text_mut().insert(at, ' ');
+    Some(cursor + 1)
+}
+
 /// Opens `path`, showing an error dialog if that fails.
 fn open_or_report(path: PathBuf) -> Option<DocumentState> {
     DocumentState::open(path)
@@ -241,9 +267,7 @@ impl eframe::App for App {
             view: self.view,
         };
         chrome::place_window_buttons(ui, frame);
-        let document_name = self.document.name();
-        let folder_name = self.document.folder_name();
-        let mut menu_action = views::ribbon::show(ui);
+        let mut menu_action = views::ribbon::show(ui, menu_state);
         if self.view.show_sidebar {
             self.explorer.refresh(ui.input(|input| input.time));
             let root_name = self.explorer.root().map(|root| match root.file_name() {
@@ -270,24 +294,17 @@ impl eframe::App for App {
             };
             menu_action = views::outline::show(ui, outline).or(menu_action);
         }
-        views::status_bar::show(ui, self.status.info());
-        let header = HeaderState {
-            menu: menu_state,
-            folder_name: folder_name.as_deref(),
-            document_name: &document_name,
-            modified: self.document.buffer.is_modified(),
-            at_window_corner: !self.view.show_sidebar,
-        };
-        menu_action = views::header::show(ui, header).or(menu_action);
+        views::status_bar::show(ui, self.status.info(), self.document.buffer.is_modified());
         let title = self.document.display_title().into_owned();
-        drop((document_name, folder_name));
 
         let clicked_in_panels = menu_action.is_some();
         let action = shortcut_action.or(menu_action);
         if action == Some(Action::Quit) {
             ui.send_viewport_cmd(egui::ViewportCommand::Close);
         }
-        let cursor = action.and_then(|action| self.apply(action));
+        let cursor = action
+            .and_then(|action| self.apply(action))
+            .or(self.pending_cursor.take());
         let request = EditorRequest {
             // After a menu click the focus is on the menu: give it back to the text.
             focus: self.focus_editor || clicked_in_panels,
@@ -297,13 +314,18 @@ impl eframe::App for App {
             title: &title,
         };
         let buffer = &mut self.document.buffer;
+        let length_before = buffer.text().len();
         let output = views::editor::show(ui, buffer, &mut self.highlight_cache, request);
         self.focus_editor = false;
 
         if output.changed {
-            let cursor = output
+            let mut cursor = output
                 .cursor
                 .unwrap_or_else(|| buffer.text().chars().count());
+            if let Some(moved) = complete_heading(buffer, length_before, cursor) {
+                cursor = moved;
+                self.pending_cursor = Some(moved);
+            }
             let now = ui.input(|input| input.time);
             buffer.commit_edit(cursor, now);
         }
@@ -321,5 +343,40 @@ impl eframe::App for App {
 
         // After the editor, so the title reflects this frame's edits.
         self.sync_window_title(ui.ctx());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use rusty_marko_core::models::Buffer;
+
+    use super::*;
+
+    fn typed(before: &str, character: char) -> (Option<usize>, String) {
+        let mut buffer = Buffer::new();
+        buffer.text_mut().push_str(before);
+        let length_before = buffer.text().len();
+        buffer.text_mut().push(character);
+        let cursor = buffer.text().chars().count();
+        let moved = complete_heading(&mut buffer, length_before, cursor);
+        (moved, buffer.text().to_owned())
+    }
+
+    #[test]
+    fn first_letter_after_hashes_gets_a_space() {
+        assert_eq!(typed("##", 'T'), (Some(4), "## T".to_owned()));
+        assert_eq!(typed("note\n#", 'é'), (Some(8), "note\n# é".to_owned()));
+    }
+
+    #[test]
+    fn other_edits_are_left_alone() {
+        assert_eq!(typed("## ", 'T'), (None, "## T".to_owned()));
+        assert_eq!(typed("##T", 'i'), (None, "##Ti".to_owned()));
+
+        // A paste of several characters is not typing.
+        let mut buffer = Buffer::new();
+        buffer.text_mut().push_str("##Title");
+        assert_eq!(complete_heading(&mut buffer, 0, 3), None);
+        assert_eq!(buffer.text(), "##Title");
     }
 }

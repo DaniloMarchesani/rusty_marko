@@ -24,7 +24,7 @@ const HEADING_SCALE: [f32; 6] = [2.0, 1.6, 1.35, 1.2, 1.05, 1.0];
 /// Rendering choices that are not part of the theme.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct RenderOptions {
-    /// Hide syntax markers everywhere except on the cursor line (Typora-style).
+    /// Hide syntax markers, except the ones the cursor touches (Typora-style).
     pub hide_markers: bool,
     /// Cursor position as a byte offset into the text, if known.
     pub cursor: Option<usize>,
@@ -37,11 +37,10 @@ pub fn layout_job(
     palette: &Palette,
     options: RenderOptions,
 ) -> LayoutJob {
-    let revealed = options.cursor.map(|cursor| line_around(text, cursor));
     let mut job = LayoutJob::default();
     for span in spans {
         let source = &text[span.range.clone()];
-        let concealed = options.hide_markers && !touches(revealed.as_ref(), &span.range);
+        let concealed = options.hide_markers && !touches(options.cursor, &span.range);
         let format = if concealed && is_hideable(span.style) {
             hidden_format()
         } else if concealed && is_bullet(span.style, source) {
@@ -64,18 +63,18 @@ pub fn concealed_bullets(text: &str, spans: &[StyledSpan], options: RenderOption
     if !options.hide_markers {
         return Vec::new();
     }
-    let revealed = options.cursor.map(|cursor| line_around(text, cursor));
     spans
         .iter()
         .filter(|span| is_bullet(span.style, &text[span.range.clone()]))
-        .filter(|span| !touches(revealed.as_ref(), &span.range))
+        .filter(|span| !touches(options.cursor, &span.range))
         .map(|span| span.range.start)
         .collect()
 }
 
-/// Whether `range` touches the cursor line, whose syntax stays visible.
-fn touches(line: Option<&Range<usize>>, range: &Range<usize>) -> bool {
-    line.is_some_and(|line| range.start <= line.end && range.end >= line.start)
+/// Whether the cursor is inside `range` or right at one of its ends: the syntax it touches
+/// stays visible so it can be edited, everything else disappears as soon as it is typed.
+fn touches(cursor: Option<usize>, range: &Range<usize>) -> bool {
+    cursor.is_some_and(|cursor| range.start <= cursor && cursor <= range.end)
 }
 
 /// An unordered list marker; numbers (`1.`) are kept as they are.
@@ -144,16 +143,6 @@ fn fence_language(block: &str) -> Option<&str> {
         .filter(|c| matches!(c, '`' | '~'))?;
     let info = first_line.trim_start_matches(fence).trim();
     info.split_whitespace().next()
-}
-
-/// Byte range of the line containing byte offset `cursor` (without its newline).
-fn line_around(text: &str, cursor: usize) -> Range<usize> {
-    let cursor = cursor.min(text.len());
-    let start = text[..cursor].rfind('\n').map_or(0, |newline| newline + 1);
-    let end = text[cursor..]
-        .find('\n')
-        .map_or(text.len(), |newline| cursor + newline);
-    start..end
 }
 
 /// Whether a span may be hidden: any syntax marker. Quotes and code blocks stay recognizable
@@ -284,15 +273,22 @@ mod tests {
     }
 
     #[test]
-    fn markers_on_the_cursor_line_stay_visible() {
+    fn only_markers_touching_the_cursor_stay_visible() {
         let text = "# One\n\n**two**";
-        let cursor_on_first_line = hiding(text, Some(3));
-        assert!(!hidden_at(&cursor_on_first_line, 0));
-        assert!(hidden_at(&cursor_on_first_line, 7));
+        // Typing the heading's text: its `# ` is already gone.
+        assert!(hidden_at(&hiding(text, Some(5)), 0));
+        // Right after `# `: visible, so it can be edited.
+        assert!(!hidden_at(&hiding(text, Some(2)), 0));
+        assert!(!hidden_at(&hiding(text, Some(0)), 0));
 
-        let cursor_on_last_line = hiding(text, Some(text.len()));
-        assert!(hidden_at(&cursor_on_last_line, 0));
-        assert!(!hidden_at(&cursor_on_last_line, 7));
+        // Right after the closing `**`: that one shows, the opening one does not.
+        let at_end = hiding(text, Some(text.len()));
+        assert!(hidden_at(&at_end, 7));
+        assert!(!hidden_at(&at_end, text.len() - 2));
+        // Inside the bold word: both are gone.
+        let inside = hiding(text, Some(text.find("wo").unwrap_or_default()));
+        assert!(hidden_at(&inside, 7));
+        assert!(hidden_at(&inside, text.len() - 2));
     }
 
     #[test]
@@ -370,15 +366,6 @@ mod tests {
         let job = hiding(text, None);
         assert!(!hidden_at(&job, text.find("Title").unwrap_or_default()));
         assert!(!hidden_at(&job, text.find("bold").unwrap_or_default()));
-    }
-
-    #[test]
-    fn line_around_the_cursor() {
-        let text = "ab\ncd\nef";
-        assert_eq!(&text[line_around(text, 4)], "cd");
-        assert_eq!(&text[line_around(text, 0)], "ab");
-        assert_eq!(&text[line_around(text, text.len())], "ef");
-        assert_eq!(&text[line_around(text, 999)], "ef");
     }
 
     #[test]

@@ -14,7 +14,7 @@ const CORNER_RADIUS: u8 = 8;
 const READING_WORDS_PER_MINUTE: usize = 230;
 
 /// Shows the status box over the content, in the window's bottom-right corner.
-pub fn show(ui: &Ui, info: StatusInfo) {
+pub fn show(ui: &Ui, info: StatusInfo, modified: bool) {
     let palette = theme::palette(ui.ctx().theme());
     let frame = Frame::NONE
         .fill(palette.sidebar)
@@ -32,6 +32,9 @@ pub fn show(ui: &Ui, info: StatusInfo) {
             frame.show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = ITEM_GAP;
+                    if modified {
+                        ui.label(RichText::new("Edited").small().color(palette.accent));
+                    }
                     let position = format!("Ln {}, Col {}", info.line, info.column);
                     for text in [
                         position,

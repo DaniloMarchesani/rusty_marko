@@ -1,15 +1,22 @@
-//! The ribbon: a thin column of icons on the window's left edge, always visible.
+//! The ribbon: a thin column of icons on the window's left edge, always visible. It holds
+//! every control of the window: panels, files, view options and the full menu.
 
 use eframe::egui::{self, Align, Frame, Layout, Margin, Stroke, Theme, ThemePreference, Ui};
 
-use super::{chrome, icons, theme};
+use super::{
+    chrome, icons,
+    menu::{self, MenuState},
+    theme,
+};
 use crate::{platform::shortcuts, state::action::Action};
 
 /// Width of the ribbon.
 pub const WIDTH: f32 = 44.0;
+/// Space between groups of buttons.
+const GROUP_GAP: f32 = 10.0;
 
 /// Shows the ribbon and returns the command chosen, if any.
-pub fn show(ui: &mut Ui) -> Option<Action> {
+pub fn show(ui: &mut Ui, state: MenuState) -> Option<Action> {
     let palette = theme::palette(ui.ctx().theme());
     let mut action = None;
     let frame = Frame::NONE
@@ -34,18 +41,70 @@ pub fn show(ui: &mut Ui) -> Option<Action> {
 
             ui.with_layout(Layout::top_down(Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.y = 4.0;
-                let buttons = [
-                    (icons::NEW, "New Note", shortcuts::NEW, Action::New),
-                    (icons::OPEN, "Open File…", shortcuts::OPEN, Action::Open),
-                    (icons::SAVE, "Save", shortcuts::SAVE, Action::Save),
+                let view = state.view;
+                let buttons: [(&str, &str, Option<_>, bool, Action); 6] = [
+                    (
+                        icons::SIDEBAR,
+                        if view.show_sidebar {
+                            "Hide Sidebar"
+                        } else {
+                            "Show Sidebar"
+                        },
+                        None,
+                        view.show_sidebar,
+                        Action::ToggleSidebar,
+                    ),
+                    (
+                        icons::NEW,
+                        "New Note",
+                        Some(shortcuts::NEW),
+                        false,
+                        Action::New,
+                    ),
+                    (
+                        icons::OPEN,
+                        "Open File…",
+                        Some(shortcuts::OPEN),
+                        false,
+                        Action::Open,
+                    ),
+                    (
+                        icons::SAVE,
+                        "Save",
+                        Some(shortcuts::SAVE),
+                        false,
+                        Action::Save,
+                    ),
+                    (
+                        icons::SYNTAX,
+                        "Show Markdown Syntax",
+                        None,
+                        view.show_syntax,
+                        Action::ToggleSyntax,
+                    ),
+                    (
+                        icons::OUTLINE,
+                        "Outline",
+                        None,
+                        view.show_outline,
+                        Action::ToggleOutline,
+                    ),
                 ];
-                for (glyph, tip, shortcut, command) in buttons {
-                    if chrome::icon_button(ui, glyph, tip, Some(shortcut), false).clicked() {
+                for (index, (glyph, tip, shortcut, on, command)) in buttons.into_iter().enumerate()
+                {
+                    if index == 1 || index == 4 {
+                        ui.add_space(GROUP_GAP);
+                    }
+                    if chrome::icon_button(ui, glyph, tip, shortcut, on).clicked() {
                         action = Some(command);
                     }
                 }
 
                 ui.with_layout(Layout::bottom_up(Align::Center), |ui| {
+                    let more = ui.menu_button(chrome::icon_text(icons::MORE).weak(), |ui| {
+                        menu::show_all(ui, state, &mut action);
+                    });
+                    more.response.on_hover_text("Menu");
                     theme_toggle(ui);
                 });
             });

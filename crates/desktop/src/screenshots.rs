@@ -89,6 +89,24 @@ fn screenshots() {
             harness.get_by_label(icons::SIDEBAR).click();
         },
     );
+    capture_after(
+        "typing",
+        Theme::Light,
+        egui::vec2(1200.0, 780.0),
+        |harness| {
+            // No space after `##`: the app adds it as soon as the `T` is typed.
+            let typed = "\n##Typed heading\n\nSome **bold** and *italic* words";
+            for character in typed.chars() {
+                if character == '\n' {
+                    harness.key_press(egui::Key::Enter);
+                } else {
+                    let event = egui::Event::Text(character.to_string());
+                    harness.input_mut().events.push(event);
+                }
+                harness.step();
+            }
+        },
+    );
     capture_after("menu", Theme::Light, egui::vec2(1200.0, 780.0), |harness| {
         harness.get_by_label(icons::MORE).click();
         harness.run_steps(2);

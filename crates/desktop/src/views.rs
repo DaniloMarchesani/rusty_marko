@@ -2,7 +2,6 @@
 
 pub mod chrome;
 pub mod editor;
-pub mod header;
 pub mod icons;
 pub mod menu;
 pub mod outline;
