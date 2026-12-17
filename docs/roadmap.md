@@ -21,7 +21,7 @@ Finished features merge into `develop`. Details in [git-workflow.md](git-workflo
 | Milestone | Version | Goal | Status |
 |---|---|---|---|
 | M0 | `v0.0.1` | Foundations: project, documentation, empty window | ✅ |
-| M1 | `v0.1.0` | MVP: type, see Markdown rendered live, open and save files | 🟨 |
+| M1 | `v0.1.0` | MVP: type, see Markdown rendered live, open and save files | ✅ released 2026-12-17 |
 | M2 | `v0.2.0` | GFM, code highlighting, settings | ⬜ |
 | M3 | `v0.3.0` | Writing tools: search, outline, images, export | ⬜ |
 | M4 | `v1.0.0` | Polish, performance, installers | ⬜ |
@@ -326,3 +326,5 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `feat/float` | F22 merged: rounded, shadowed cards for sidebar, outline and status box |
 | 2026-12-17 | `theme-switch/fast` | ~250 KB doc, release: idle frame 39→~10 ms, theme switch 55→~30 ms; debug: switch 640→~44 ms. EditorCache (galley + decorations), single-pass Locator, dev opt-level 2 for deps, 0.22 s fade; perf test |
 | 2026-12-17 | `feat/theme-switch` | F23 merged: cached layout and decorations, fade between themes |
+| 2026-12-17 | `fix/theme-content` | Text stayed invisible after a theme switch: the editor no longer keeps galleys across frames (egui rebuilds its font atlas) |
+| 2026-12-17 | `release/0.1.0` | **v0.1.0 released** (M1 · MVP): CHANGELOG.md, release procedure in releasing.md, git-cliff config |

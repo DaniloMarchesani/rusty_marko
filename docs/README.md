@@ -9,7 +9,8 @@ and the saved file is always plain, standard Markdown.
 | Document | Content |
 |---|---|
 | [roadmap.md](roadmap.md) | Milestones, features, tasks, progress and development log |
-| [git-workflow.md](git-workflow.md) | Branches, naming, merges, commits, releases |
+| [git-workflow.md](git-workflow.md) | Branches, naming, merges, commits |
+| [releasing.md](releasing.md) | Versions, changelog, release procedure, GitHub releases |
 | [project-structure.md](project-structure.md) | Folder layout and module responsibilities |
 | [coding-guidelines.md](coding-guidelines.md) | Coding rules, testing, quality |
 | [tech-stack.md](tech-stack.md) | Chosen libraries and the reasons behind them |

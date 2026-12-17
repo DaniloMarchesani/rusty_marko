@@ -22,6 +22,7 @@ Short, lowercase, words separated by `-`, readable at a glance:
 | Feature | `feat/<area>` | `develop` | `develop` | `feat/parser` |
 | Task | `<area>/<task>` | `feat/<area>` | `feat/<area>` | `parser/spans` |
 | Fix on develop | `fix/<name>` | `develop` | `develop` | `fix/title-flicker` |
+| Release | `release/<version>` | `develop` | `main` **and** `develop` | `release/0.2.0` |
 | Hotfix on a release | `hotfix/<name>` | `main` | `main` **and** `develop` | `hotfix/save-crash` |
 
 - `<area>` is one short word (two at most) naming the feature: `shell`, `editor`, `parser`, `render`, `files`...
@@ -39,8 +40,8 @@ Short, lowercase, words separated by `-`, readable at a glance:
 
 | Branch | Purpose | Who writes to it |
 |---|---|---|
-| `main` | Released code. Every commit on `main` is a tagged version. | Only merges from `develop` (or `hotfix/*`) |
-| `develop` | Integration: contains every finished feature. Must always build. | Only merges from `feat/*` and `fix/*` |
+| `main` | Released code. Every commit on `main` is a tagged version. | Only merges from `release/*` (or `hotfix/*`) |
+| `develop` | Integration: contains every finished feature. Must always build. | Only merges from `feat/*`, `fix/*`, `release/*` and `hotfix/*` |
 
 ## Feature lifecycle
 
@@ -83,6 +84,7 @@ Once the repository is on GitHub, steps 3 and 5 happen through a Pull Request in
 - [ ] `cargo test` passes
 - [ ] The app starts (`cargo run`) and the change has been tried by hand
 - [ ] [roadmap.md](roadmap.md) updated (checkboxes, status, development log)
+- [ ] Changes users can notice have a line under `Unreleased` in [CHANGELOG.md](../CHANGELOG.md)
 
 ## Commit messages
 
@@ -107,10 +109,9 @@ Examples: `feat(markdown): map heading spans to text styles`, `docs(roadmap): cl
 
 ## Releases
 
-1. When a roadmap milestone is complete, merge `develop` into `main`.
-2. Update `version` in `Cargo.toml` and create the tag: `git tag -a v0.1.0 -m "v0.1.0"`.
-3. Versions follow [SemVer](https://semver.org/): while below `1.0.0`, the minor version (`0.X.0`)
-   matches a milestone.
+When a roadmap milestone is complete, it is released from a `release/X.Y.Z` branch: version bump and
+changelog there, then a merge into `main` with a `vX.Y.Z` tag, and back into `develop`.
+The full procedure, versioning rules and changelog rules are in [releasing.md](releasing.md).
 
 ## History
 
