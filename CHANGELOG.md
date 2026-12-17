@@ -1,0 +1,42 @@
+# Changelog
+
+All notable changes to Rusty Marko are listed here.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html). How releases are made: [docs/releasing.md](docs/releasing.md).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-17
+
+First usable version: a Markdown note editor that renders as you type.
+
+### Added
+
+- Live Markdown rendering while typing: headings, bold, italic, strikethrough, inline code, code blocks,
+  quotes, lists and links are styled in place, and the file on disk stays plain Markdown.
+- Syntax markers (`#`, `**`, `` ` ``…) disappear as soon as the cursor leaves them; View → Show Markdown
+  Syntax shows them all.
+- Typing `##Title` inserts the missing space, so the heading forms immediately.
+- List bullets drawn as dots, code blocks in a rounded box with their language, quotes with a side bar.
+- Open, save and save as, with atomic saves that keep the file's line endings, and a warning before
+  unsaved changes are lost.
+- Undo and redo.
+- File explorer for the document's folder, with subfolders; Open Folder to browse another one.
+- Outline panel listing the headings; a click jumps to the section.
+- Status box with line, column, word count and reading time.
+- Light and dark themes following the system, switched with a short fade.
+- Text width options (narrow, normal, wide).
+- On macOS the window has no title bar: its top strip moves the window.
+
+### Changed
+
+- Layout with an icon ribbon and floating, rounded side panels.
+
+### Fixed
+
+- The document's text no longer disappears after switching theme.
+- Large documents no longer slow down every frame.
+
+[Unreleased]: https://github.com/OWNER/rusty_marko/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/OWNER/rusty_marko/releases/tag/v0.1.0

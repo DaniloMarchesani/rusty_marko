@@ -1,0 +1,330 @@
+# Roadmap
+
+This file tracks all development. Every **milestone** is a version, every **feature** is a branch
+`feat/<area>`, every **task** is a sub-branch `<area>/<task>` that merges into its feature.
+IDs (`F01`, `01.3`) are for reference only and are not part of branch names.
+Finished features merge into `develop`. Details in [git-workflow.md](git-workflow.md).
+
+**Status legend:** ⬜ to do · 🟨 in progress · ✅ done · ⏸️ paused · ❌ cancelled
+
+## How to update this file
+
+1. When a feature starts: set 🟨 in the milestone table and in the feature section.
+2. When a task is merged into its feature: tick its checkbox `- [x]` and add a row to the [development log](#development-log).
+3. When the feature is merged into `develop`: set ✅ and add a row to the development log.
+4. New ideas go into the [Backlog](#backlog) until they are assigned to a milestone.
+
+---
+
+## Overview
+
+| Milestone | Version | Goal | Status |
+|---|---|---|---|
+| M0 | `v0.0.1` | Foundations: project, documentation, empty window | ✅ |
+| M1 | `v0.1.0` | MVP: type, see Markdown rendered live, open and save files | ✅ released 2026-12-17 |
+| M2 | `v0.2.0` | GFM, code highlighting, settings | ⬜ |
+| M3 | `v0.3.0` | Writing tools: search, outline, images, export | ⬜ |
+| M4 | `v1.0.0` | Polish, performance, installers | ⬜ |
+
+---
+
+## M0 — Foundations (`v0.0.1`)
+
+### F00 · Project setup — ✅
+Branch: `feat/setup`
+
+- [x] **00.1** `setup/docs` — `docs/` folder with rules, structure, stack and roadmap
+- [x] **00.2** `setup/deps` — Add `eframe` and `pulldown-cmark` to `Cargo.toml`
+- [x] **00.3** `setup/skeleton` — `lib.rs`, minimal `main.rs`, top-level modules as in [project-structure.md](project-structure.md)
+- ⏸️ **00.4** `setup/ci` — GitHub Actions: `fmt`, `clippy`, `test` on macOS, Windows and Linux. *Postponed: the repository is local only for now; to be done once it is on GitHub.*
+- [x] **00.5** `setup/docs-english` — Translate all documentation to English
+
+**Done when:** `cargo run` opens an empty window titled "Rusty Marko". (CI moved out of scope until the repository is on GitHub.)
+
+---
+
+## M1 — MVP (`v0.1.0`)
+
+Suggested order: F01 → F02 → F03 → F04 → F05. F03 has no UI dependency and can be developed in parallel
+with F01/F02.
+
+### F01 · App shell — ✅
+Branch: `feat/shell`
+
+- [x] **01.1** `shell/window` — Default and minimum window size, title showing the file name (`Untitled` for a new document)
+- [x] **01.2** `shell/layout` — Top menu bar (File, Edit, View — items can be disabled placeholders), central area, bottom status bar
+- [x] **01.3** `shell/theme` — Light and dark theme following the system setting, base fonts and sizes in `ui/theme.rs`
+
+**Done when:** the window has a menu bar, an empty central area and a status bar, and switches between light
+and dark theme.
+
+### F02 · Text editor — ✅
+Branch: `feat/editor`
+
+- [x] **02.1** `editor/buffer` — `editor::Buffer` holding the text and a "modified" flag, with unit tests
+- [x] **02.2** `editor/view` — Full-page multiline `TextEdit` with scrolling, bound to the buffer, focused on start
+- [x] **02.3** `editor/undo` — Undo and redo (`Cmd/Ctrl+Z`, `Cmd/Ctrl+Shift+Z`), also available from the Edit menu
+- [x] **02.4** `editor/status` — Line, column and word count in the status bar
+
+**Done when:** you can type plain text in a full-page editor, undo/redo works and the status bar shows
+cursor position and word count.
+
+### F03 · Markdown parser — ✅
+Branch: `feat/parser`
+
+- [x] **03.1** `parser/core` — `markdown::parse(&str)` using `pulldown-cmark` with source offsets
+- [x] **03.2** `parser/spans` — `StyledSpan { range, style }` type with logical styles (H1-H6, emphasis, strong, code, marker...)
+- [x] **03.3** `parser/markers` — Locate syntax markers (`#`, `**`, `` ` ``) so they can be dimmed
+- [x] **03.4** `parser/tests` — Tests for every element and edge case in [markdown-support.md](markdown-support.md)
+- [x] **03.5** `parser/cache` — Re-parse only when the text changes
+
+**Done when:** `parse` returns correct spans for all M1 elements, covered by tests, with no dependency on egui.
+
+### F04 · Live rendering — ✅
+Branch: `feat/render`
+
+- [x] **04.1** `render/layouter` — egui layouter that turns `StyledSpan`s into a `LayoutJob`
+- [x] **04.2** `render/headings` — Headings H1-H6 with different sizes
+- [x] **04.3** `render/inline` — Italic, bold, inline code, links
+- [x] **04.4** `render/blocks` — Code blocks, blockquotes, lists, thematic breaks
+- [x] **04.5** `render/dim-markers` — Dimmed syntax markers
+- [x] **04.6** `render/hide-markers` — *(experimental)* Markers hidden except on the cursor line
+
+**Done when:** typing `## Hello` instantly shows a large heading with a dimmed `##`, and all M1 elements in
+[markdown-support.md](markdown-support.md) are marked ✅.
+
+### F05 · File management — ✅
+Branch: `feat/files`
+
+- [x] **05.1** `files/open-save` — New, Open, Save, Save As (`rfd`)
+- [x] **05.2** `files/shortcuts` — `Cmd/Ctrl+N`, `O`, `S`, `Shift+S`
+- [x] **05.3** `files/unsaved-guard` — Warning when closing or opening another file with unsaved changes
+- [x] **05.4** `files/cli-open` — `rusty_marko file.md` opens the file directly
+- [x] **05.5** `files/errors` — Read and write errors shown to the user
+
+**Done when:** a `.md` file can be opened, edited and saved without ever losing changes by accident.
+
+### F16 · Workspace layout — ✅
+Branch: `feat/workspace`
+
+- [x] **16.1** `workspace/setup` — Root workspace manifest with shared dependency versions, `rustfmt.toml`, `README.md`; app moved to `crates/desktop`
+- [x] **16.2** `workspace/core` — `crates/core`: models and services (buffer, history, Markdown pipeline, stats) with no UI or OS dependency
+- [x] **16.3** `workspace/storage` — `crates/storage`: reading and writing files; typed errors in `core::error` with `thiserror`
+- [x] **16.4** `workspace/desktop` — `crates/desktop` organized into `state/`, `views/` and `platform/`
+- [x] **16.5** `workspace/docs` — Documentation updated for the workspace
+
+**Done when:** the three crates build and test independently, `core` depends on no UI or OS crate, and the app
+behaves exactly as before.
+
+### F17 · Modern UI — ✅
+Branch: `feat/ui`
+
+- [x] **17.1** `ui/snapshots` — Off-screen screenshots of the app (`egui_kittest`) to review the UI without opening a window
+- [x] **17.2** `ui/syntax` — Markdown syntax hidden by default except on the cursor line (Typora-style); "Show Markdown Syntax" toggle
+- [x] **17.3** `ui/layout` — Comfortable text column: breathing room under the toolbar, width that scales with the window
+- [x] **17.4** `ui/icons` — Phosphor icon font
+- [x] **17.5** `ui/toolbar` — Native-looking window: unified title bar on macOS, toolbar with icon buttons, menus behind an icon
+- [x] **17.6** `ui/status-bar` — Cleaner status bar with icons
+- [x] **17.7** `ui/docs` — Docs for the new UI files and the screenshot workflow
+
+**Done when:** the app looks like a modern native editor in light and dark mode, and headings, bold and links show no
+syntax unless the cursor is on their line.
+
+### F18 · Workspace look — ✅
+Branch: `feat/look` — a layout in the spirit of Obsidian-style note apps (own colors, icons and naming)
+
+- [x] **18.1** `look/palette` — Neutral grays with a violet accent; separate side-panel color
+- [x] **18.2** `look/shell` — Window layout: icon ribbon and file sidebar on the left, view header with breadcrumb, large inline title; replaces the toolbar
+- [x] **18.3** `look/explorer` — File explorer of the current folder (folders collapsible), Open Folder, click to open
+- [x] **18.4** `look/outline` — Right panel listing the document's headings; click to jump
+- [x] **18.5** `look/bullets` — List markers drawn as bullets away from the cursor line
+- [x] **18.6** `look/status` — Small floating status box at the bottom right
+- [x] **18.7** `look/docs` — Documentation for the new layout
+
+**Done when:** the window shows ribbon, explorer, editor and outline like a modern note-taking app, in light and dark.
+
+### F19 · Focused writing — ✅
+Branch: `feat/focus`
+
+- [x] **19.1** `focus/sidebar-only` — No header bar: only the sidebar; syntax, outline and menu buttons move to the ribbon; outline off by default; "Edited" in the status box
+- [x] **19.2** `focus/reveal` — Syntax disappears as soon as the cursor leaves it, also on the line being edited (Typora-style)
+- [x] **19.3** `focus/heading-space` — Typing `##title` inserts the space after the `#`s, so the heading forms immediately
+- [x] **19.4** `focus/docs` — Documentation
+
+**Done when:** typing `##Title` immediately shows a level-2 heading with no `#` visible, and the window has no top bar.
+
+### F20 · Our palette — ✅
+Branch: `feat/palette`
+
+- [x] **20.1** `palette/colors` — Neutral grays as before; frozen azure replaces the violet accent, frozen mint for quote bars and text selection
+
+**Done when:** no violet is left, and both themes pass the contrast tests.
+
+### F21 · Prototype polish — ✅
+Branch: `feat/polish`
+
+- [x] **21.1** `polish/chrome` — Square icon buttons with the glyph centered on its visible shape; on macOS, the top strip takes the page color when the sidebar is hidden, so the window buttons sit on one surface
+
+**Done when:** every icon button has equal space on all sides, and the macOS window buttons never straddle two colors.
+
+### F22 · Floating panels — ✅
+Branch: `feat/float`
+
+- [x] **22.1** `float/panels` — Sidebar, outline and status box become rounded cards with a soft shadow, floating on the page color below an empty top strip
+
+**Done when:** the side panels look like cards floating above the page, in both themes.
+
+### F23 · Smooth theme switch — ✅
+Branch: `feat/theme-switch`
+
+- [x] **23.1** `theme-switch/fast` — Cache the laid-out text and its decorations, locate positions in one pass, optimize dependencies in dev builds, fade between themes
+
+**Done when:** switching theme on a large document is smooth, with a short fade, also with `cargo run`.
+
+---
+
+## M2 — GFM and customization (`v0.2.0`)
+
+### F06 · GFM extensions — ⬜
+Branch: `feat/gfm`
+
+- [ ] **06.1** `gfm/strikethrough` — Strikethrough
+- [ ] **06.2** `gfm/task-lists` — Task lists with clickable checkboxes
+- [ ] **06.3** `gfm/tables` — Aligned tables
+- [ ] **06.4** `gfm/autolinks` — Links without `<>`, opened in the browser with `Cmd/Ctrl+click`
+
+### F07 · Code highlighting — ⬜
+Branch: `feat/highlight`
+
+- [ ] **07.1** `highlight/syntect` — Integrate `syntect` in code blocks that declare a language
+- [ ] **07.2** `highlight/themes` — Highlighting theme consistent with the light or dark theme
+
+### F08 · Settings — ⬜
+Branch: `feat/settings`
+
+- [ ] **08.1** `settings/config-file` — TOML config file in the user's config folder
+- [ ] **08.2** `settings/window` — Settings window: font, size, theme, text width
+- [ ] **08.3** `settings/recent-files` — Recent files list and reopening the last file
+
+---
+
+## M3 — Writing tools (`v0.3.0`)
+
+### F09 · Images — ⬜
+Branch: `feat/images` — preview of local and remote images below the `![]()` line
+
+### F10 · Find and replace — ⬜
+Branch: `feat/search` — `Cmd/Ctrl+F`, `Cmd/Ctrl+H`, case sensitivity, highlighted matches
+
+### F11 · Outline — ⬜
+Branch: `feat/outline` — side panel listing headings, click to jump to a section
+
+### F12 · Export — ⬜
+Branch: `feat/export` — export to HTML (and later PDF)
+
+### F13 · Formatting shortcuts — ⬜
+Branch: `feat/shortcuts` — `Cmd/Ctrl+B` bold, `Cmd/Ctrl+I` italic, `Cmd/Ctrl+1..6` headings, automatic list continuation on Enter
+
+---
+
+## M4 — Version 1.0 (`v1.0.0`)
+
+### F14 · Performance and robustness — ⬜
+Branch: `feat/perf` — large files (`ropey`), incremental parsing, reload when the file changes outside the app (`notify`), autosave
+
+### F15 · Distribution — ⬜
+Branch: `feat/packaging` — app icon, installers for macOS (`.dmg`), Windows (`.msi`) and Linux (`.AppImage`/`.deb`), `.md` file association
+
+---
+
+## Backlog
+
+Ideas not yet planned:
+
+- CI with GitHub Actions (`setup/ci`), once the repository is published on GitHub
+- Tabs for multiple open files
+- Focus mode (only the current paragraph highlighted)
+- Math formulas (LaTeX)
+- Mermaid diagrams
+- Spell checking
+- Pure source mode (Markdown without styles)
+
+---
+
+## Development log
+
+One row per merged task or feature, and per release.
+
+| Date | Branch | Description |
+|---|---|---|
+| 2026-12-17 | `task/00.1-docs` | Created the project documentation in `docs/` |
+| 2026-12-17 | `task/00.2-dependencies` | Added `eframe` and `pulldown-cmark` |
+| 2026-12-17 | `task/00.5-docs-english` | Translated all documentation to English |
+| 2026-12-17 | `task/00.3-module-skeleton` | Library/binary split, top-level modules, empty eframe window |
+| 2026-12-17 | `feature/00-project-setup` | F00 merged into `develop` (CI postponed) |
+| 2026-12-17 | `task/01.1-window` | Default (900×650) and minimum (400×300) window size, title with file name |
+| 2026-12-17 | `task/01.2-layout` | Menu bar (File, Edit, View) with placeholder items and working Quit, status bar with document name |
+| 2026-12-17 | `feat/shell` | New branch naming: `feat/<area>` for features, `<area>/<task>` for tasks |
+| 2026-12-17 | `shell/theme` | Light/dark themes following the system, View → Theme menu, Inter + JetBrains Mono fonts, WCAG contrast tests |
+| 2026-12-17 | `feat/shell` | F01 merged into `develop`: window, menu bar, status bar, themes |
+| 2026-12-17 | `editor/buffer` | `editor::Buffer`: document text with modified tracking against the last saved version |
+| 2026-12-17 | `editor/view` | Centered writing column (max 760 px) with scrolling and placeholder, focused on start; `●` in the title for unsaved changes |
+| 2026-12-17 | `editor/undo` | Own undo/redo history (snapshots grouped by 1 s pauses, 200 steps), shortcuts and Edit menu, cursor restored |
+| 2026-12-17 | `editor/status` | Line, column and word count in the status bar, recomputed only on change |
+| 2026-12-17 | `feat/editor` | F02 merged into `develop`: buffer, editor view, undo/redo, status info |
+| 2026-12-17 | `parser/core` | `markdown::parse` returns elements (headings, emphasis, code, quotes, links, images, rules, HTML) with byte ranges |
+| 2026-12-17 | `parser/spans` | `Style` and `styled_spans`: nested elements flattened into consecutive, non-overlapping spans |
+| 2026-12-17 | `parser/markers` | Syntax markers (heading #, emphasis delimiters, backticks, fences, quote >, link brackets/URL, escapes) and list markers |
+| 2026-12-17 | `parser/tests` | 25 integration tests in `tests/markdown.rs` covering every M1 element and edge case; `markdown::highlight` helper |
+| 2026-12-17 | `parser/cache` | `HighlightCache` re-parses only when the text changes |
+| 2026-12-17 | `feat/parser` | F03 merged into `develop`: parser, styled spans, markers, tests, cache |
+| 2026-12-17 | `render/layouter` | egui layouter turns cached styled spans into a `LayoutJob` (1.5 line spacing) |
+| 2026-12-17 | `render/headings` | Headings H1-H6 rendered larger (2x down to 1x) in Inter SemiBold |
+| 2026-12-17 | `render/inline` | Italic, bold (SemiBold), inline code (JetBrains Mono on a rounded background), accented underlined links |
+| 2026-12-17 | `render/blocks` | Code blocks (monospace on background), muted quotes, accented list markers, thematic break drawn as a line, muted HTML |
+| 2026-12-17 | `render/dim-markers` | Syntax markers dimmed with a dedicated palette color; all M1 elements marked done in markdown-support.md |
+| 2026-12-17 | `render/hide-markers` | Experimental View > Hide Markdown Syntax: inline markers hidden except on the cursor line; quote, list and fence markers always shown |
+| 2026-12-17 | `feat/render` | F04 merged into `develop`: live rendering of every M1 element, dimmed or hidden markers |
+| 2026-12-17 | `files/open-save` | New, Open, Save, Save As with native dialogs; atomic saves preserving line endings and BOM |
+| 2026-12-17 | `files/shortcuts` | Cmd/Ctrl+N, O, S, Shift+S and Q from one ordered shortcut table; Quit routed through the app |
+| 2026-12-17 | `files/unsaved-guard` | Native Save / Don't Save / Cancel prompt before New, Open, Quit and window close when there are unsaved changes |
+| 2026-12-17 | `files/cli-open` | `rusty_marko file.md` opens the file; a missing file starts a new document saved there; flags like `-psn_…` ignored |
+| 2026-12-17 | `files/errors` | Plain-language error messages (missing file, permission, folder, disk full, read-only) shown in native dialogs |
+| 2026-12-17 | `feat/files` | F05 merged into `develop`: open/save with atomic writes, shortcuts, unsaved-changes guard, CLI open, clear errors |
+| 2026-12-17 | `workspace/setup` | Cargo workspace root (shared versions), `rustfmt.toml`, `README.md`; app moved unchanged to `crates/desktop` |
+| 2026-12-17 | `workspace/core` | `crates/core` with `models/` (Buffer, History, Markdown types) and `services/` (parser, markers, spans, highlight, stats); depends only on pulldown-cmark |
+| 2026-12-17 | `workspace/storage` | `crates/storage` (`files.rs`: read/write); `core::error::Error` typed with thiserror, user messages tested in core; anyhow removed |
+| 2026-12-17 | `workspace/desktop` | `crates/desktop` (binary `rusty_marko`) organized into `state/` (action, document, status), `views/` and `platform/` (cli, dialogs, shortcuts) |
+| 2026-12-17 | `workspace/docs` | Docs updated for the workspace: structure, crate dependency rules, typed errors, tech stack |
+| 2026-12-17 | `feat/workspace` | F16 merged: Cargo workspace with core, storage and desktop crates |
+| 2026-12-17 | `ui/snapshots` | Ignored `screenshots` test renders light, dark and wide PNGs via egui_kittest + wgpu |
+| 2026-12-17 | `ui/syntax` | Syntax hidden by default except on the cursor line; View > Show Markdown Syntax brings it back |
+| 2026-12-17 | `ui/layout` | Top/bottom padding, View > Text Width (Narrow/Normal/Wide), one rounded box per code block with its language, bar beside quotes; quote and fence markers hidden off the cursor line |
+| 2026-12-17 | `ui/icons` | Phosphor icon font installed after Inter; `views::icons` names the icons; menu items show them |
+| 2026-12-17 | `ui/toolbar` | Toolbar replaces the menu bar: New/Open/Save, centered document name with "Edited", Undo/Redo, syntax and theme toggles, File/Edit/View behind ⋯; on macOS it is the title bar (traffic lights inside, drag to move, double-click to zoom) |
+| 2026-12-17 | `ui/status-bar` | Status bar without the file name (now in the toolbar): Markdown badge, position, words and reading time, each with a small icon |
+| 2026-12-17 | `ui/docs` | Project structure lists toolbar, icons, view state and screenshots; guidelines explain how to review the UI |
+| 2026-12-17 | `feat/ui` | F17 merged: toolbar, icons, hidden syntax, code boxes and quote bars, text width, restyled status bar |
+| 2026-12-17 | `look/palette` | New light/dark palettes (white/#1E1E1E page, gray side panels, violet accent); `sidebar` color with contrast tests |
+| 2026-12-17 | `look/shell` | Ribbon + file sidebar (toggle) on the left, view header with folder / file breadcrumb, inline title; macOS window buttons in the top-left header; toolbar removed; window 1200×780 |
+| 2026-12-17 | `look/explorer` | `storage::folders::list` (documents only, folders first, hidden/empty skipped, capped); `state::Explorer` re-reads every 2 s and follows opened/saved files; sidebar tree with collapsible folders, Open Folder and New Note |
+| 2026-12-17 | `look/outline` | `core::services::outline` (headings without syntax, current section); right Outline panel (default on) with indented headings, current section highlighted, click jumps and scrolls; header toggle; quieter toggled buttons |
+| 2026-12-17 | `look/bullets` | Bullets (-, +, *) away from the cursor line keep their width but turn transparent; the editor draws a dot in their place; numbers unchanged |
+| 2026-12-17 | `look/status` | Full-width status bar replaced by a small box in the window's bottom-right corner (position, words, reading time) |
+| 2026-12-17 | `look/docs` | Project structure lists the new panels, explorer, outline and folder listing; window layout diagram |
+| 2026-12-17 | `feat/look` | F18 merged: palette, ribbon, file explorer, header, inline title, outline, bullet dots, status box |
+| 2026-12-17 | `focus/sidebar-only` | Header bar removed; ribbon holds sidebar, new/open/save, syntax and outline toggles, theme and the full menu; outline off by default; status box shows Edited |
+| 2026-12-17 | `focus/reveal` | Syntax is revealed only where the cursor touches it (inside or at either end of the marker), so it disappears as soon as it is typed, even on the current line; typing screenshot scenario |
+| 2026-12-17 | `focus/heading-space` | Typing the first character after 1–6 #s at a line start inserts the missing space, so the heading forms at once; single typed characters only, not pastes |
+| 2026-12-17 | `focus/docs` | Project structure without the header; syntax-hiding and heading auto-space rules in markdown-support |
+| 2026-12-17 | `feat/focus` | F19 merged: no header bar, syntax hidden as soon as the cursor leaves it, space inserted after # while typing |
+| 2026-12-17 | `palette/colors` | Grays unchanged; accent is frozen azure (#1C72AE light, #6CC4F2 dark); new accent_soft frozen mint (#5CCB9F / #7FE0BE) for quote bars and text selection |
+| 2026-12-17 | `feat/palette` | F20 merged: azure accent and mint details on the neutral grays |
+| 2026-12-17 | `polish/chrome` | Hand-drawn 30×30 icon buttons centered on the glyph's mesh bounds, with accessibility labels; ⋯ menu uses the same button; page-colored top strip on macOS without the sidebar |
+| 2026-12-17 | `feat/polish` | F21 merged: even icon buttons, clean title strip on macOS |
+| 2026-12-17 | `float/panels` | chrome::floating_card (radius 12, shadow, border, gaps); ribbon on the page color; one title-bar strip for the whole window; status box as a rounded card, left of the outline when shown; outline screenshot |
+| 2026-12-17 | `feat/float` | F22 merged: rounded, shadowed cards for sidebar, outline and status box |
+| 2026-12-17 | `theme-switch/fast` | ~250 KB doc, release: idle frame 39→~10 ms, theme switch 55→~30 ms; debug: switch 640→~44 ms. EditorCache (galley + decorations), single-pass Locator, dev opt-level 2 for deps, 0.22 s fade; perf test |
+| 2026-12-17 | `feat/theme-switch` | F23 merged: cached layout and decorations, fade between themes |
+| 2026-12-17 | `fix/theme-content` | Text stayed invisible after a theme switch: the editor no longer keeps galleys across frames (egui rebuilds its font atlas) |
+| 2026-12-17 | `release/0.1.0` | **v0.1.0 released** (M1 · MVP): CHANGELOG.md, release procedure in releasing.md, git-cliff config |

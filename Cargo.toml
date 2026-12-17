@@ -1,6 +1,29 @@
-[package]
-name = "rusty_marko"
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
 version = "0.1.0"
 edition = "2024"
 
-[dependencies]
+# Versions are declared once here; crates opt in with `name.workspace = true`.
+[workspace.dependencies]
+eframe = "0.38.1"
+egui-phosphor = "0.15.0"
+pulldown-cmark = { version = "0.13.6", default-features = false }
+rfd = "0.18.0"
+
+# Testing.
+egui_kittest = { version = "0.38.1", features = ["eframe", "snapshot", "wgpu"] }
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+thiserror = "2.0.21"
+
+# Workspace crates.
+rusty-marko-core = { path = "crates/core" }
+rusty-marko-storage = { path = "crates/storage" }
+
+# egui lays out and paints every frame: unoptimized, it makes `cargo run` feel sluggish on large
+# documents. Dependencies are built optimized even in development; our own crates stay in debug
+# so they still compile fast and debug well.
+[profile.dev.package."*"]
+opt-level = 2

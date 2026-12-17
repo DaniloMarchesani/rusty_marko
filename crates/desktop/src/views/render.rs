@@ -1,0 +1,585 @@
+//! Live Markdown rendering: turns styled spans into an egui [`LayoutJob`].
+//!
+//! The text itself is never changed (what you see is still the Markdown you typed);
+//! only fonts, sizes and colors vary.
+
+use std::ops::Range;
+
+use eframe::egui::{
+    Color32, CornerRadius, FontFamily, FontId, Stroke, TextFormat, text::LayoutJob,
+};
+
+use super::theme::{self, Palette};
+use rusty_marko_core::models::{Style, StyledSpan};
+
+/// Line height as a multiple of the font size, for comfortable reading.
+const LINE_SPACING: f32 = 1.5;
+/// Headings are large already: tighter lines look better.
+const HEADING_LINE_SPACING: f32 = 1.3;
+/// Code font size relative to the surrounding text: monospace looks larger at equal size.
+const CODE_SCALE: f32 = 0.9;
+/// Font size of each heading level (H1 to H6), relative to body text.
+const HEADING_SCALE: [f32; 6] = [2.0, 1.6, 1.35, 1.2, 1.05, 1.0];
+
+/// Rendering choices that are not part of the theme.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct RenderOptions {
+    /// Hide syntax markers, except the ones the cursor touches (Typora-style).
+    pub hide_markers: bool,
+    /// Cursor position as a byte offset into the text, if known.
+    pub cursor: Option<usize>,
+}
+
+/// Builds the layout of `text`, styling each span. `spans` must cover the text in order.
+pub fn layout_job(
+    text: &str,
+    spans: &[StyledSpan],
+    palette: &Palette,
+    options: RenderOptions,
+) -> LayoutJob {
+    let mut job = LayoutJob::default();
+    for span in spans {
+        let source = &text[span.range.clone()];
+        let concealed = options.hide_markers && !touches(options.cursor, &span.range);
+        let format = if concealed && is_hideable(span.style) {
+            hidden_format()
+        } else if concealed && is_bullet(span.style, source) {
+            // Keeps its width so the text does not move; the editor draws a dot instead.
+            TextFormat {
+                color: Color32::TRANSPARENT,
+                ..text_format(span.style, palette)
+            }
+        } else {
+            text_format(span.style, palette)
+        };
+        job.append(source, 0.0, format);
+    }
+    job
+}
+
+/// Byte offsets of the list bullets (`-`, `+`, `*`) that [`layout_job`] makes invisible, for
+/// the editor to draw as dots.
+pub fn concealed_bullets(text: &str, spans: &[StyledSpan], options: RenderOptions) -> Vec<usize> {
+    if !options.hide_markers {
+        return Vec::new();
+    }
+    spans
+        .iter()
+        .filter(|span| is_bullet(span.style, &text[span.range.clone()]))
+        .filter(|span| !touches(options.cursor, &span.range))
+        .map(|span| span.range.start)
+        .collect()
+}
+
+/// Whether the cursor is inside `range` or right at one of its ends: the syntax it touches
+/// stays visible so it can be edited, everything else disappears as soon as it is typed.
+fn touches(cursor: Option<usize>, range: &Range<usize>) -> bool {
+    cursor.is_some_and(|cursor| range.start <= cursor && cursor <= range.end)
+}
+
+/// An unordered list marker; numbers (`1.`) are kept as they are.
+fn is_bullet(style: Style, source: &str) -> bool {
+    style.list_marker && matches!(source, "-" | "+" | "*")
+}
+
+/// A block drawn with a decoration behind its text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Block<'a> {
+    pub kind: BlockKind,
+    /// Bytes from the start of the first line to the end of the last one (newline excluded).
+    pub range: Range<usize>,
+    /// Language of a fenced code block (` ```rust ` gives `rust`).
+    pub language: Option<&'a str>,
+}
+
+/// How a [`Block`] is decorated.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BlockKind {
+    /// A box behind the code.
+    Code,
+    /// A bar left of the quote.
+    Quote,
+}
+
+/// Code blocks and quotes of `text`, in order, from its styled spans.
+pub fn blocks<'a>(text: &'a str, spans: &[StyledSpan]) -> Vec<Block<'a>> {
+    let mut blocks: Vec<Block<'a>> = Vec::new();
+    for span in spans {
+        let kind = if span.style.code_block {
+            BlockKind::Code
+        } else if span.style.quote {
+            BlockKind::Quote
+        } else {
+            continue;
+        };
+        match blocks.last_mut() {
+            Some(last) if last.kind == kind && last.range.end == span.range.start => {
+                last.range.end = span.range.end;
+            }
+            _ => blocks.push(Block {
+                kind,
+                range: span.range.clone(),
+                language: None,
+            }),
+        }
+    }
+    for block in &mut blocks {
+        let start = text[..block.range.start].rfind('\n').map_or(0, |i| i + 1);
+        let source = text[block.range.clone()].trim_end_matches(['\n', '\r']);
+        block.range = start..block.range.start + source.len();
+        if block.kind == BlockKind::Code {
+            block.language = fence_language(&text[block.range.clone()]);
+        }
+    }
+    blocks
+}
+
+/// The info string of a fenced code block, if it has one.
+fn fence_language(block: &str) -> Option<&str> {
+    let first_line = block.lines().next()?.trim_start();
+    let fence = first_line
+        .chars()
+        .next()
+        .filter(|c| matches!(c, '`' | '~'))?;
+    let info = first_line.trim_start_matches(fence).trim();
+    info.split_whitespace().next()
+}
+
+/// Whether a span may be hidden: any syntax marker. Quotes and code blocks stay recognizable
+/// because the editor draws a bar or a box around them (see [`blocks`]); list markers are
+/// not markers and always show.
+fn is_hideable(style: Style) -> bool {
+    style.marker
+}
+
+/// Practically invisible: transparent and almost zero-width, but still in the text so the
+/// cursor and editing keep working.
+fn hidden_format() -> TextFormat {
+    TextFormat {
+        font_id: FontId::proportional(1.0),
+        color: Color32::TRANSPARENT,
+        ..TextFormat::default()
+    }
+}
+
+/// How a span with the given logical style looks.
+fn text_format(style: Style, palette: &Palette) -> TextFormat {
+    let base = theme::EDITOR_FONT_SIZE;
+    let (size, spacing) = match style.heading {
+        Some(level) => (base * heading_scale(level), HEADING_LINE_SPACING),
+        None => (base, LINE_SPACING),
+    };
+    let family = if style.heading.is_some() || style.strong || style.list_marker {
+        semibold()
+    } else {
+        FontFamily::Proportional
+    };
+    let mut format = TextFormat {
+        font_id: FontId::new(size, family),
+        // Computed from the surrounding size so code or markers never change the row height.
+        line_height: Some((size * spacing).round()),
+        color: palette.text,
+        italics: style.emphasis,
+        ..TextFormat::default()
+    };
+
+    if style.inline_code {
+        format.font_id = FontId::monospace(size * CODE_SCALE);
+        format.background = palette.code_background;
+        format.background_corner_radius = CornerRadius::same(3);
+    }
+    if style.code_block {
+        // No glyph background: the editor draws one box behind the whole block.
+        format.font_id = FontId::monospace(size * CODE_SCALE);
+    }
+    if style.html {
+        format.font_id = FontId::monospace(size * CODE_SCALE);
+        format.color = palette.text_muted;
+    }
+    if style.quote {
+        format.color = palette.text_muted;
+    }
+    if style.list_marker {
+        format.color = palette.accent;
+    }
+    if style.thematic_break {
+        // The dashes become a line.
+        format.color = palette.text_muted;
+        format.strikethrough = Stroke::new(1.5, palette.border);
+    }
+    if style.link || style.image {
+        format.color = palette.accent;
+    }
+    if style.link {
+        format.underline = Stroke::new(1.0, palette.accent.gamma_multiply(0.5));
+    }
+    // Last, so syntax is dimmed whatever it is part of.
+    if style.marker {
+        // Syntax recedes so the content stands out; it keeps its size so it stays editable.
+        format.color = palette.marker;
+        format.underline = Stroke::NONE;
+    }
+    format
+}
+
+/// Size multiplier of a heading level; out-of-range levels are clamped to 1-6.
+fn heading_scale(level: u8) -> f32 {
+    HEADING_SCALE[usize::from(level.clamp(1, 6)) - 1]
+}
+
+fn semibold() -> FontFamily {
+    FontFamily::Name(theme::SEMIBOLD.into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rusty_marko_core::services::highlight;
+
+    use crate::views::theme::LIGHT;
+
+    fn job(text: &str) -> LayoutJob {
+        layout_job(text, &highlight(text), &LIGHT, RenderOptions::default())
+    }
+
+    fn hiding(text: &str, cursor: Option<usize>) -> LayoutJob {
+        let options = RenderOptions {
+            hide_markers: true,
+            cursor,
+        };
+        layout_job(text, &highlight(text), &LIGHT, options)
+    }
+
+    /// Whether the section starting at byte `start` is hidden.
+    fn hidden_at(job: &LayoutJob, start: usize) -> bool {
+        job.sections
+            .iter()
+            .find(|s| s.byte_range.start.0 <= start && start < s.byte_range.end.0)
+            .is_some_and(|s| s.format.color == Color32::TRANSPARENT)
+    }
+
+    #[test]
+    fn job_contains_the_whole_text_unchanged() {
+        let text = "# Title\n\nSome **bold** text with `code`.\n";
+        assert_eq!(job(text).text, text);
+        assert_eq!(hiding(text, None).text, text);
+    }
+
+    #[test]
+    fn markers_are_shown_unless_hiding_is_on() {
+        let text = "## Title";
+        assert!(!hidden_at(&job(text), 0));
+        assert!(hidden_at(&hiding(text, None), 0));
+    }
+
+    #[test]
+    fn only_markers_touching_the_cursor_stay_visible() {
+        let text = "# One\n\n**two**";
+        // Typing the heading's text: its `# ` is already gone.
+        assert!(hidden_at(&hiding(text, Some(5)), 0));
+        // Right after `# `: visible, so it can be edited.
+        assert!(!hidden_at(&hiding(text, Some(2)), 0));
+        assert!(!hidden_at(&hiding(text, Some(0)), 0));
+
+        // Right after the closing `**`: that one shows, the opening one does not.
+        let at_end = hiding(text, Some(text.len()));
+        assert!(hidden_at(&at_end, 7));
+        assert!(!hidden_at(&at_end, text.len() - 2));
+        // Inside the bold word: both are gone.
+        let inside = hiding(text, Some(text.find("wo").unwrap_or_default()));
+        assert!(hidden_at(&inside, 7));
+        assert!(hidden_at(&inside, text.len() - 2));
+    }
+
+    #[test]
+    fn block_markers_hide_and_numbered_list_markers_stay() {
+        let quote = "> quoted";
+        assert!(hidden_at(&hiding(quote, None), 0));
+        let fence = "```\ncode\n```";
+        assert!(hidden_at(&hiding(fence, None), 0));
+        assert!(!hidden_at(&hiding(fence, None), 4));
+        let numbered = "1. item";
+        assert!(!hidden_at(&hiding(numbered, None), 0));
+    }
+
+    #[test]
+    fn bullets_are_concealed_away_from_the_cursor() {
+        let text = "- one\n- two\n1. three";
+        let spans = highlight(text);
+        let hide = |cursor| RenderOptions {
+            hide_markers: true,
+            cursor,
+        };
+        assert_eq!(concealed_bullets(text, &spans, hide(None)), [0, 6]);
+        assert_eq!(concealed_bullets(text, &spans, hide(Some(1))), [6]);
+        assert!(concealed_bullets(text, &spans, RenderOptions::default()).is_empty());
+
+        let job = layout_job(text, &spans, &LIGHT, hide(None));
+        assert!(hidden_at(&job, 0), "bullet is transparent");
+        let bullet = job.sections.iter().find(|s| s.byte_range.start.0 == 0);
+        let size = bullet.map(|s| s.format.font_id.size);
+        assert_eq!(
+            size,
+            Some(theme::EDITOR_FONT_SIZE),
+            "bullet keeps its width"
+        );
+        assert!(!hidden_at(&job, text.find("1.").unwrap_or_default()));
+    }
+
+    fn blocks_of(text: &str) -> Vec<Block<'_>> {
+        blocks(text, &highlight(text))
+    }
+
+    #[test]
+    fn fenced_code_block_spans_its_fences() {
+        let text = "intro\n\n```rust\nfn main() {}\n```\n\nafter";
+        let found = blocks_of(text);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].kind, BlockKind::Code);
+        assert_eq!(&text[found[0].range.clone()], "```rust\nfn main() {}\n```");
+        assert_eq!(found[0].language, Some("rust"));
+    }
+
+    #[test]
+    fn fence_without_language() {
+        assert_eq!(blocks_of("~~~\nx\n~~~")[0].language, None);
+        assert_eq!(blocks_of("    indented")[0].language, None);
+    }
+
+    #[test]
+    fn quote_lines_form_one_block() {
+        let text = "> one\n> two\n\nplain";
+        let found = blocks_of(text);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].kind, BlockKind::Quote);
+        assert_eq!(&text[found[0].range.clone()], "> one\n> two");
+    }
+
+    #[test]
+    fn plain_text_has_no_blocks() {
+        assert!(blocks_of("# Title\n\n**bold** and `code`").is_empty());
+    }
+
+    #[test]
+    fn content_is_never_hidden() {
+        let text = "# Title **bold**";
+        let job = hiding(text, None);
+        assert!(!hidden_at(&job, text.find("Title").unwrap_or_default()));
+        assert!(!hidden_at(&job, text.find("bold").unwrap_or_default()));
+    }
+
+    #[test]
+    fn sections_cover_the_text_in_order() {
+        let text = "a **b** c\n> d";
+        let job = job(text);
+        let mut end = 0;
+        for section in &job.sections {
+            assert_eq!(section.byte_range.start.0, end);
+            end = section.byte_range.end.0;
+        }
+        assert_eq!(end, text.len());
+    }
+
+    fn heading(level: u8) -> TextFormat {
+        let style = Style {
+            heading: Some(level),
+            ..Style::default()
+        };
+        text_format(style, &LIGHT)
+    }
+
+    #[test]
+    fn headings_shrink_with_level() {
+        for level in 1..6 {
+            assert!(heading(level).font_id.size > heading(level + 1).font_id.size);
+        }
+        assert!(heading(6).font_id.size >= theme::EDITOR_FONT_SIZE);
+    }
+
+    #[test]
+    fn headings_are_semibold() {
+        assert_eq!(heading(1).font_id.family, semibold());
+        assert_eq!(heading(6).font_id.family, semibold());
+    }
+
+    #[test]
+    fn heading_lines_are_tall_enough() {
+        let h1 = heading(1);
+        assert!(
+            h1.line_height
+                .is_some_and(|height| height >= h1.font_id.size)
+        );
+    }
+
+    fn styled(style: Style) -> TextFormat {
+        text_format(style, &LIGHT)
+    }
+
+    #[test]
+    fn emphasis_is_italic() {
+        assert!(
+            styled(Style {
+                emphasis: true,
+                ..Style::default()
+            })
+            .italics
+        );
+        assert!(!styled(Style::default()).italics);
+    }
+
+    #[test]
+    fn strong_is_semibold() {
+        let format = styled(Style {
+            strong: true,
+            ..Style::default()
+        });
+        assert_eq!(format.font_id.family, semibold());
+    }
+
+    #[test]
+    fn strong_emphasis_is_semibold_italic() {
+        let format = styled(Style {
+            strong: true,
+            emphasis: true,
+            ..Style::default()
+        });
+        assert_eq!(format.font_id.family, semibold());
+        assert!(format.italics);
+    }
+
+    #[test]
+    fn inline_code_is_monospace_on_a_background() {
+        let format = styled(Style {
+            inline_code: true,
+            ..Style::default()
+        });
+        assert_eq!(format.font_id.family, FontFamily::Monospace);
+        assert_eq!(format.background, LIGHT.code_background);
+    }
+
+    #[test]
+    fn inline_code_keeps_the_row_height() {
+        let plain = styled(Style::default());
+        let code = styled(Style {
+            inline_code: true,
+            ..Style::default()
+        });
+        assert_eq!(code.line_height, plain.line_height);
+    }
+
+    #[test]
+    fn links_are_accented_and_underlined() {
+        let format = styled(Style {
+            link: true,
+            ..Style::default()
+        });
+        assert_eq!(format.color, LIGHT.accent);
+        assert!(format.underline.width > 0.0);
+    }
+
+    #[test]
+    fn code_blocks_are_monospace_without_glyph_background() {
+        let format = styled(Style {
+            code_block: true,
+            ..Style::default()
+        });
+        assert_eq!(format.font_id.family, FontFamily::Monospace);
+        // The editor paints one box behind the whole block instead.
+        assert_eq!(format.background, Color32::TRANSPARENT);
+        assert_eq!(format.line_height, styled(Style::default()).line_height);
+    }
+
+    #[test]
+    fn quotes_are_muted() {
+        assert_eq!(
+            styled(Style {
+                quote: true,
+                ..Style::default()
+            })
+            .color,
+            LIGHT.text_muted
+        );
+    }
+
+    #[test]
+    fn list_markers_are_accented() {
+        let format = styled(Style {
+            list_marker: true,
+            ..Style::default()
+        });
+        assert_eq!(format.color, LIGHT.accent);
+        assert_eq!(format.font_id.family, semibold());
+    }
+
+    #[test]
+    fn thematic_break_is_drawn_as_a_line() {
+        let format = styled(Style {
+            thematic_break: true,
+            ..Style::default()
+        });
+        assert!(format.strikethrough.width > 0.0);
+    }
+
+    #[test]
+    fn html_is_muted_monospace() {
+        let format = styled(Style {
+            html: true,
+            ..Style::default()
+        });
+        assert_eq!(format.font_id.family, FontFamily::Monospace);
+        assert_eq!(format.color, LIGHT.text_muted);
+    }
+
+    #[test]
+    fn markers_are_dimmed_everywhere() {
+        for style in [
+            Style {
+                marker: true,
+                ..Style::default()
+            },
+            Style {
+                marker: true,
+                heading: Some(1),
+                ..Style::default()
+            },
+            Style {
+                marker: true,
+                link: true,
+                ..Style::default()
+            },
+            Style {
+                marker: true,
+                quote: true,
+                ..Style::default()
+            },
+        ] {
+            let format = styled(style);
+            assert_eq!(format.color, LIGHT.marker, "{style:?}");
+            assert_eq!(format.underline, Stroke::NONE, "{style:?}");
+        }
+    }
+
+    #[test]
+    fn heading_markers_keep_the_heading_size() {
+        let title = styled(Style {
+            heading: Some(1),
+            ..Style::default()
+        });
+        let marker = styled(Style {
+            heading: Some(1),
+            marker: true,
+            ..Style::default()
+        });
+        assert_eq!(marker.font_id, title.font_id);
+    }
+
+    #[test]
+    fn plain_text_uses_the_editor_font() {
+        let format = text_format(Style::default(), &LIGHT);
+        assert_eq!(
+            format.font_id,
+            FontId::proportional(theme::EDITOR_FONT_SIZE)
+        );
+        assert_eq!(format.color, LIGHT.text);
+    }
+}
