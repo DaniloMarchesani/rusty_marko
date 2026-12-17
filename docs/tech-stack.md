@@ -50,3 +50,4 @@ Each one is added when the matching [roadmap](roadmap.md) feature is developed.
 | 2026-12-17 | Moved to a Cargo workspace (`core`, `storage`, `desktop`); replaced `anyhow` with typed `thiserror` errors |
 | 2026-12-17 | Added `egui-phosphor` for icons and `egui_kittest` (dev) for off-screen screenshots of the UI |
 | 2026-12-17 | Dependencies are built with `opt-level = 2` in the dev profile: unoptimized egui made `cargo run` lag on large documents |
+| 2026-12-17 | Licensed under MIT OR Apache-2.0; `cargo-about` lists the licenses of every shipped dependency (permissive ones only) |
