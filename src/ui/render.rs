@@ -82,6 +82,12 @@ fn text_format(style: Style, palette: &Palette) -> TextFormat {
     if style.link {
         format.underline = Stroke::new(1.0, palette.accent.gamma_multiply(0.5));
     }
+    // Last, so syntax is dimmed whatever it is part of.
+    if style.marker {
+        // Syntax recedes so the content stands out; it keeps its size so it stays editable.
+        format.color = palette.marker;
+        format.underline = Stroke::NONE;
+    }
     format
 }
 
@@ -265,6 +271,49 @@ mod tests {
         });
         assert_eq!(format.font_id.family, FontFamily::Monospace);
         assert_eq!(format.color, LIGHT.text_muted);
+    }
+
+    #[test]
+    fn markers_are_dimmed_everywhere() {
+        for style in [
+            Style {
+                marker: true,
+                ..Style::default()
+            },
+            Style {
+                marker: true,
+                heading: Some(1),
+                ..Style::default()
+            },
+            Style {
+                marker: true,
+                link: true,
+                ..Style::default()
+            },
+            Style {
+                marker: true,
+                quote: true,
+                ..Style::default()
+            },
+        ] {
+            let format = styled(style);
+            assert_eq!(format.color, LIGHT.marker, "{style:?}");
+            assert_eq!(format.underline, Stroke::NONE, "{style:?}");
+        }
+    }
+
+    #[test]
+    fn heading_markers_keep_the_heading_size() {
+        let title = styled(Style {
+            heading: Some(1),
+            ..Style::default()
+        });
+        let marker = styled(Style {
+            heading: Some(1),
+            marker: true,
+            ..Style::default()
+        });
+        assert_eq!(marker.font_id, title.font_id);
     }
 
     #[test]

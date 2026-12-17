@@ -87,7 +87,7 @@ Branch: `feat/render`
 - [x] **04.2** `render/headings` — Headings H1-H6 with different sizes
 - [x] **04.3** `render/inline` — Italic, bold, inline code, links
 - [x] **04.4** `render/blocks` — Code blocks, blockquotes, lists, thematic breaks
-- [ ] **04.5** `render/dim-markers` — Dimmed syntax markers
+- [x] **04.5** `render/dim-markers` — Dimmed syntax markers
 - [ ] **04.6** `render/hide-markers` — *(experimental)* Markers hidden except on the cursor line
 
 **Done when:** typing `## Hello` instantly shows a large heading with a dimmed `##`, and all M1 elements in
@@ -205,3 +205,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `render/headings` | Headings H1-H6 rendered larger (2x down to 1x) in Inter SemiBold |
 | 2026-12-17 | `render/inline` | Italic, bold (SemiBold), inline code (JetBrains Mono on a rounded background), accented underlined links |
 | 2026-12-17 | `render/blocks` | Code blocks (monospace on background), muted quotes, accented list markers, thematic break drawn as a line, muted HTML |
+| 2026-12-17 | `render/dim-markers` | Syntax markers dimmed with a dedicated palette color; all M1 elements marked done in markdown-support.md |

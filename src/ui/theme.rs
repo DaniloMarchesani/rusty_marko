@@ -48,6 +48,8 @@ pub struct Palette {
     pub accent: Color32,
     /// Background behind inline code and code blocks.
     pub code_background: Color32,
+    /// Markdown syntax characters: visible, but quieter than any text.
+    pub marker: Color32,
 }
 
 /// Light theme: warm off-white paper with an indigo accent.
@@ -61,6 +63,7 @@ pub const LIGHT: Palette = Palette {
     text_muted: Color32::from_rgb(0x70, 0x70, 0x6C),
     accent: Color32::from_rgb(0x5B, 0x5B, 0xD6),
     code_background: Color32::from_rgb(0xF0, 0xF0, 0xED),
+    marker: Color32::from_rgb(0xAE, 0xAE, 0xA9),
 };
 
 /// Dark theme: soft charcoal, never pure black, with a lighter indigo accent.
@@ -74,6 +77,7 @@ pub const DARK: Palette = Palette {
     text_muted: Color32::from_rgb(0x8C, 0x8C, 0x93),
     accent: Color32::from_rgb(0x8B, 0x8D, 0xF8),
     code_background: Color32::from_rgb(0x27, 0x27, 0x2B),
+    marker: Color32::from_rgb(0x5E, 0x5E, 0x65),
 };
 
 /// Returns the palette of a theme.
@@ -261,6 +265,15 @@ mod tests {
     fn code_stays_readable_on_its_background() {
         for p in [&LIGHT, &DARK] {
             assert!(contrast(p.text, p.code_background) >= 7.0, "{p:?}");
+        }
+    }
+
+    #[test]
+    fn markers_are_visible_but_quieter_than_muted_text() {
+        for p in [&LIGHT, &DARK] {
+            let marker = contrast(p.marker, p.background);
+            assert!(marker >= 1.8, "{p:?}: markers too faint ({marker})");
+            assert!(marker < contrast(p.text_muted, p.background), "{p:?}");
         }
     }
 
