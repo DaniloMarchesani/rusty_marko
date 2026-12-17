@@ -93,7 +93,7 @@ Branch: `feat/render`
 **Done when:** typing `## Hello` instantly shows a large heading with a dimmed `##`, and all M1 elements in
 [markdown-support.md](markdown-support.md) are marked ✅.
 
-### F05 · File management — ⬜
+### F05 · File management — ✅
 Branch: `feat/files`
 
 - [x] **05.1** `files/open-save` — New, Open, Save, Save As (`rfd`)
@@ -213,3 +213,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `files/unsaved-guard` | Native Save / Don't Save / Cancel prompt before New, Open, Quit and window close when there are unsaved changes |
 | 2026-12-17 | `files/cli-open` | `rusty_marko file.md` opens the file; a missing file starts a new document saved there; flags like `-psn_…` ignored |
 | 2026-12-17 | `files/errors` | Plain-language error messages (missing file, permission, folder, disk full, read-only) shown in native dialogs |
+| 2026-12-17 | `feat/files` | F05 merged into `develop`: open/save with atomic writes, shortcuts, unsaved-changes guard, CLI open, clear errors |
