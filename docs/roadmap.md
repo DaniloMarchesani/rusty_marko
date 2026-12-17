@@ -109,7 +109,7 @@ Branch: `feat/workspace`
 
 - [x] **16.1** `workspace/setup` — Root workspace manifest with shared dependency versions, `rustfmt.toml`, `README.md`; app moved to `crates/desktop`
 - [x] **16.2** `workspace/core` — `crates/core`: models and services (buffer, history, Markdown pipeline, stats) with no UI or OS dependency
-- [ ] **16.3** `workspace/storage` — `crates/storage`: reading and writing files; typed errors in `core::error` with `thiserror`
+- [x] **16.3** `workspace/storage` — `crates/storage`: reading and writing files; typed errors in `core::error` with `thiserror`
 - [ ] **16.4** `workspace/desktop` — `crates/desktop` organized into `state/`, `views/` and `platform/`
 - [ ] **16.5** `workspace/docs` — Documentation updated for the workspace
 
@@ -228,3 +228,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `feat/files` | F05 merged into `develop`: open/save with atomic writes, shortcuts, unsaved-changes guard, CLI open, clear errors |
 | 2026-12-17 | `workspace/setup` | Cargo workspace root (shared versions), `rustfmt.toml`, `README.md`; app moved unchanged to `crates/desktop` |
 | 2026-12-17 | `workspace/core` | `crates/core` with `models/` (Buffer, History, Markdown types) and `services/` (parser, markers, spans, highlight, stats); depends only on pulldown-cmark |
+| 2026-12-17 | `workspace/storage` | `crates/storage` (`files.rs`: read/write); `core::error::Error` typed with thiserror, user messages tested in core; anyhow removed |
