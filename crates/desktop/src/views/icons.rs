@@ -8,10 +8,11 @@ use eframe::egui::{Atoms, FontFamily, RichText};
 use super::theme;
 
 pub use egui_phosphor::regular::{
-    ARROW_CLOCKWISE as REDO, ARROW_COUNTER_CLOCKWISE as UNDO, CODE as SYNTAX,
-    DOTS_THREE_CIRCLE as MORE, EYE as VIEW_MENU, FILE as FILE_MENU, FILE_PLUS as NEW,
-    FLOPPY_DISK as SAVE, FOLDER_OPEN as OPEN, MOON as DARK, PALETTE as THEME,
-    PENCIL_SIMPLE as EDIT_MENU, SUN as LIGHT, TEXT_COLUMNS as TEXT_WIDTH,
+    ARROW_CLOCKWISE as REDO, ARROW_COUNTER_CLOCKWISE as UNDO, CLOCK as READING_TIME,
+    CODE as SYNTAX, CURSOR_TEXT as POSITION, DOTS_THREE_CIRCLE as MORE, EYE as VIEW_MENU,
+    FILE as FILE_MENU, FILE_PLUS as NEW, FLOPPY_DISK as SAVE, FOLDER_OPEN as OPEN,
+    MARKDOWN_LOGO as MARKDOWN, MOON as DARK, PALETTE as THEME, PENCIL_SIMPLE as EDIT_MENU,
+    SUN as LIGHT, TEXT_AA as WORDS, TEXT_COLUMNS as TEXT_WIDTH,
 };
 
 /// An icon at the given size.
@@ -38,8 +39,24 @@ mod tests {
     #[test]
     fn icons_are_single_private_use_characters() {
         let all = [
-            NEW, OPEN, SAVE, UNDO, REDO, SYNTAX, THEME, TEXT_WIDTH, MORE, DARK, LIGHT, FILE_MENU,
-            EDIT_MENU, VIEW_MENU,
+            NEW,
+            OPEN,
+            SAVE,
+            UNDO,
+            REDO,
+            SYNTAX,
+            THEME,
+            TEXT_WIDTH,
+            MORE,
+            DARK,
+            LIGHT,
+            FILE_MENU,
+            EDIT_MENU,
+            VIEW_MENU,
+            READING_TIME,
+            POSITION,
+            MARKDOWN,
+            WORDS,
         ];
         for icon in all {
             let mut chars = icon.chars();
