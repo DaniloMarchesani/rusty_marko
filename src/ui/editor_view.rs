@@ -1,12 +1,18 @@
 //! The main writing area: a centered text column that fills the window.
 
+use std::sync::Arc;
+
 use eframe::egui::{
-    self, FontId, Frame, Id, Margin, RichText, ScrollArea, TextEdit, Ui,
+    self, FontId, Frame, Galley, Id, Margin, RichText, ScrollArea, TextBuffer, TextEdit, Ui,
     text::{CCursor, CCursorRange, CharIndex},
     text_edit::TextEditState,
 };
 
-use crate::{editor::Buffer, ui::theme};
+use crate::{
+    editor::Buffer,
+    markdown::HighlightCache,
+    ui::{render, theme},
+};
 
 /// Widest the text column gets, so lines stay comfortable to read on wide windows.
 const MAX_COLUMN_WIDTH: f32 = 760.0;
@@ -33,16 +39,34 @@ pub struct EditorOutput {
     pub cursor: Option<usize>,
 }
 
-/// Shows the editor in the central panel.
-pub fn show(ui: &mut Ui, buffer: &mut Buffer, request: EditorRequest) -> EditorOutput {
+/// Shows the editor in the central panel, rendering Markdown live.
+pub fn show(
+    ui: &mut Ui,
+    buffer: &mut Buffer,
+    cache: &mut HighlightCache,
+    request: EditorRequest,
+) -> EditorOutput {
     let frame = Frame::central_panel(ui.style()).inner_margin(0);
     egui::CentralPanel::default()
         .frame(frame)
-        .show(ui, |ui| text_column(ui, buffer, request))
+        .show(ui, |ui| text_column(ui, buffer, cache, request))
         .inner
 }
 
-fn text_column(ui: &mut Ui, buffer: &mut Buffer, request: EditorRequest) -> EditorOutput {
+fn text_column(
+    ui: &mut Ui,
+    buffer: &mut Buffer,
+    cache: &mut HighlightCache,
+    request: EditorRequest,
+) -> EditorOutput {
+    let palette = theme::palette(ui.ctx().theme());
+    let mut layouter = |ui: &Ui, text: &dyn TextBuffer, wrap_width: f32| -> Arc<Galley> {
+        let text = text.as_str();
+        let mut job = render::layout_job(text, cache.get(text), palette);
+        job.wrap.max_width = wrap_width;
+        ui.fonts_mut(|fonts| fonts.layout_job(job))
+    };
+
     let id = Id::unique("editor");
     if let Some(cursor) = request.cursor {
         move_cursor(ui.ctx(), id, cursor);
@@ -64,6 +88,7 @@ fn text_column(ui: &mut Ui, buffer: &mut Buffer, request: EditorRequest) -> Edit
                     .frame(Frame::NONE)
                     .margin(Margin::symmetric(0, VERTICAL_PADDING))
                     .font(FontId::proportional(theme::EDITOR_FONT_SIZE))
+                    .layouter(&mut layouter)
                     .hint_text(RichText::new("Start writing…").weak())
                     .desired_width(width)
                     // Fill the viewport so a click anywhere below the text still focuses it.

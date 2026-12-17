@@ -10,6 +10,7 @@ use eframe::egui;
 use crate::{
     APP_NAME,
     editor::{Buffer, stats},
+    markdown::HighlightCache,
     ui::{
         self as views,
         editor_view::EditorRequest,
@@ -35,6 +36,8 @@ pub struct App {
     file_path: Option<PathBuf>,
     /// Text of the open document.
     buffer: Buffer,
+    /// Parsed Markdown of the document, reused across frames.
+    highlight_cache: HighlightCache,
     /// Whether the editor should take keyboard focus on the next frame.
     focus_editor: bool,
     /// Last known cursor position (character index), kept while the editor is unfocused.
@@ -52,6 +55,7 @@ impl App {
         Self {
             file_path: None,
             buffer: Buffer::new(),
+            highlight_cache: HighlightCache::new(),
             focus_editor: true,
             cursor: 0,
             status: StatusInfo::default(),
@@ -137,7 +141,8 @@ impl eframe::App for App {
             focus: self.focus_editor || menu_action.is_some(),
             cursor,
         };
-        let output = views::editor_view::show(ui, &mut self.buffer, request);
+        let output =
+            views::editor_view::show(ui, &mut self.buffer, &mut self.highlight_cache, request);
         self.focus_editor = false;
 
         if output.changed {
