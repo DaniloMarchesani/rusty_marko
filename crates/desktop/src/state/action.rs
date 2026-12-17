@@ -10,5 +10,6 @@ pub enum Action {
     Quit,
     Undo,
     Redo,
-    ToggleHideMarkers,
+    /// Show or hide Markdown syntax away from the cursor line.
+    ToggleSyntax,
 }

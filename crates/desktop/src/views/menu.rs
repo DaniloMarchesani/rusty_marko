@@ -12,7 +12,7 @@ use crate::{platform::shortcuts, state::action::Action};
 pub struct MenuState {
     pub can_undo: bool,
     pub can_redo: bool,
-    pub hide_markers: bool,
+    pub show_syntax: bool,
 }
 
 /// Shows the menu bar in a panel at the top of the window and returns the chosen command.
@@ -67,13 +67,13 @@ fn edit_menu(ui: &mut Ui, state: MenuState, action: &mut Option<Action>) {
 fn view_menu(ui: &mut Ui, state: MenuState, action: &mut Option<Action>) {
     ui.menu_button("Theme", theme_menu);
     ui.separator();
-    let mut hide = state.hide_markers;
+    let mut show = state.show_syntax;
     if ui
-        .checkbox(&mut hide, "Hide Markdown Syntax")
-        .on_hover_text("Experimental: show syntax only on the line being edited")
+        .checkbox(&mut show, "Show Markdown Syntax")
+        .on_hover_text("When off, syntax such as # and ** only shows on the line being edited")
         .changed()
     {
-        *action = Some(Action::ToggleHideMarkers);
+        *action = Some(Action::ToggleSyntax);
     }
 }
 
