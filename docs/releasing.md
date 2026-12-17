@@ -67,7 +67,9 @@ A bug found in a released version is fixed on `hotfix/<name>` from `main`, relea
 
 Once the repository is on GitHub:
 
-1. Replace `OWNER` in the links at the bottom of `CHANGELOG.md` with the GitHub account.
+The repository is [DaniloMarchesani/rusty_marko](https://github.com/DaniloMarchesani/rusty_marko).
+
+1. Keep the compare links at the bottom of `CHANGELOG.md` up to date at each release.
 2. Push the permanent branches and the tags:
 
    ```sh
