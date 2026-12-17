@@ -35,6 +35,8 @@ const WINDOW_RADIUS: u8 = 10;
 pub struct Palette {
     /// Window and editor background.
     pub background: Color32,
+    /// Background of the side panels (file explorer, outline).
+    pub sidebar: Color32,
     /// Raised surfaces: menus, popups, dialogs.
     pub surface: Color32,
     /// Hairlines: separators, popup borders.
@@ -55,32 +57,34 @@ pub struct Palette {
     pub marker: Color32,
 }
 
-/// Light theme: warm off-white paper with an indigo accent.
+/// Light theme: white page, soft gray side panels, violet accent.
 pub const LIGHT: Palette = Palette {
-    background: Color32::from_rgb(0xFB, 0xFB, 0xFA),
+    background: Color32::from_rgb(0xFF, 0xFF, 0xFF),
+    sidebar: Color32::from_rgb(0xF6, 0xF6, 0xF6),
     surface: Color32::from_rgb(0xFF, 0xFF, 0xFF),
-    border: Color32::from_rgb(0xE6, 0xE6, 0xE3),
-    hover: Color32::from_rgb(0xEF, 0xEF, 0xEC),
-    pressed: Color32::from_rgb(0xE4, 0xE4, 0xE0),
-    text: Color32::from_rgb(0x1F, 0x1F, 0x1E),
-    text_muted: Color32::from_rgb(0x70, 0x70, 0x6C),
-    accent: Color32::from_rgb(0x5B, 0x5B, 0xD6),
-    code_background: Color32::from_rgb(0xF0, 0xF0, 0xED),
-    marker: Color32::from_rgb(0xAE, 0xAE, 0xA9),
+    border: Color32::from_rgb(0xE3, 0xE3, 0xE3),
+    hover: Color32::from_rgb(0xEC, 0xEC, 0xEC),
+    pressed: Color32::from_rgb(0xE1, 0xE1, 0xE1),
+    text: Color32::from_rgb(0x22, 0x22, 0x22),
+    text_muted: Color32::from_rgb(0x6A, 0x6A, 0x6A),
+    accent: Color32::from_rgb(0x6E, 0x4F, 0xD8),
+    code_background: Color32::from_rgb(0xF5, 0xF5, 0xF5),
+    marker: Color32::from_rgb(0xB0, 0xB0, 0xB0),
 };
 
-/// Dark theme: soft charcoal, never pure black, with a lighter indigo accent.
+/// Dark theme: neutral charcoal page, slightly lighter side panels, violet accent.
 pub const DARK: Palette = Palette {
-    background: Color32::from_rgb(0x1B, 0x1B, 0x1D),
-    surface: Color32::from_rgb(0x25, 0x25, 0x28),
-    border: Color32::from_rgb(0x33, 0x33, 0x37),
-    hover: Color32::from_rgb(0x2C, 0x2C, 0x30),
-    pressed: Color32::from_rgb(0x36, 0x36, 0x3B),
-    text: Color32::from_rgb(0xE6, 0xE6, 0xE8),
-    text_muted: Color32::from_rgb(0x8C, 0x8C, 0x93),
-    accent: Color32::from_rgb(0x8B, 0x8D, 0xF8),
-    code_background: Color32::from_rgb(0x27, 0x27, 0x2B),
-    marker: Color32::from_rgb(0x5E, 0x5E, 0x65),
+    background: Color32::from_rgb(0x1E, 0x1E, 0x1E),
+    sidebar: Color32::from_rgb(0x26, 0x26, 0x26),
+    surface: Color32::from_rgb(0x2A, 0x2A, 0x2A),
+    border: Color32::from_rgb(0x36, 0x36, 0x36),
+    hover: Color32::from_rgb(0x33, 0x33, 0x33),
+    pressed: Color32::from_rgb(0x3D, 0x3D, 0x3D),
+    text: Color32::from_rgb(0xDC, 0xDD, 0xDE),
+    text_muted: Color32::from_rgb(0x99, 0x99, 0x99),
+    accent: Color32::from_rgb(0x9F, 0x86, 0xFF),
+    code_background: Color32::from_rgb(0x27, 0x27, 0x27),
+    marker: Color32::from_rgb(0x5C, 0x5C, 0x5C),
 };
 
 /// Returns the palette of a theme.
@@ -266,6 +270,7 @@ mod tests {
         for p in [&LIGHT, &DARK] {
             assert!(contrast(p.text, p.background) >= 7.0, "{p:?}");
             assert!(contrast(p.text, p.surface) >= 7.0, "{p:?}");
+            assert!(contrast(p.text, p.sidebar) >= 7.0, "{p:?}");
         }
     }
 
@@ -273,6 +278,7 @@ mod tests {
     fn muted_text_and_accent_meet_wcag_aa() {
         for p in [&LIGHT, &DARK] {
             assert!(contrast(p.text_muted, p.background) >= 4.5, "{p:?}");
+            assert!(contrast(p.text_muted, p.sidebar) >= 4.5, "{p:?}");
             assert!(contrast(p.accent, p.background) >= 4.5, "{p:?}");
         }
     }
@@ -290,6 +296,17 @@ mod tests {
             let marker = contrast(p.marker, p.background);
             assert!(marker >= 1.8, "{p:?}: markers too faint ({marker})");
             assert!(marker < contrast(p.text_muted, p.background), "{p:?}");
+        }
+    }
+
+    #[test]
+    fn side_panels_stand_apart_from_the_page() {
+        for p in [&LIGHT, &DARK] {
+            assert_ne!(p.sidebar, p.background, "{p:?}");
+            assert!(
+                contrast(p.hover, p.sidebar) > 1.05,
+                "{p:?}: hover invisible on panels"
+            );
         }
     }
 
