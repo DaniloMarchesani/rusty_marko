@@ -1,108 +1,108 @@
 # Git workflow
 
-Usiamo una versione semplificata di **Git Flow** con tre livelli di branch:
-`develop` → **feature** → **task** (sotto-branch).
+We use a simplified **Git Flow** with three branch levels:
+`develop` → **feature** → **task** (sub-branch).
 
 ```
-main ─────────────●──────────────────────────●────────  (solo release, con tag vX.Y.Z)
+main ─────────────●──────────────────────────●────────  (releases only, tagged vX.Y.Z)
                    \                        /
-develop ────────────●──────●───────────────●──────────  (integrazione)
+develop ────────────●──────●───────────────●──────────  (integration)
                      \    /                 \
 feature/03-markdown-parser ●──●──●           ...
                        \   /  \  /
 task/03.1-pulldown-wrapper ●    ●  task/03.2-span-model
 ```
 
-## Branch permanenti
+## Permanent branches
 
-| Branch | Scopo | Chi ci scrive |
+| Branch | Purpose | Who writes to it |
 |---|---|---|
-| `main` | Codice rilasciato. Ogni commit su `main` è una versione con tag. | Solo merge da `develop` (o `hotfix/*`) |
-| `develop` | Integrazione: contiene tutte le feature finite. Deve sempre compilare. | Solo merge da `feature/*` |
+| `main` | Released code. Every commit on `main` is a tagged version. | Only merges from `develop` (or `hotfix/*`) |
+| `develop` | Integration: contains every finished feature. Must always build. | Only merges from `feature/*` |
 
-## Branch temporanei
+## Temporary branches
 
-| Tipo | Nome | Parte da | Si unisce in |
+| Type | Name | Branches off | Merges into |
 |---|---|---|---|
-| Feature | `feature/<ID>-<nome>` | `develop` | `develop` |
-| Task (sotto-branch) | `task/<ID>.<n>-<nome>` | la sua `feature/*` | la sua `feature/*` |
-| Fix su develop | `fix/<nome>` | `develop` | `develop` |
-| Hotfix su release | `hotfix/<versione>-<nome>` | `main` | `main` **e** `develop` |
+| Feature | `feature/<ID>-<name>` | `develop` | `develop` |
+| Task (sub-branch) | `task/<ID>.<n>-<name>` | its `feature/*` | its `feature/*` |
+| Fix on develop | `fix/<name>` | `develop` | `develop` |
+| Hotfix on a release | `hotfix/<version>-<name>` | `main` | `main` **and** `develop` |
 
-- `<ID>` è l'identificativo della feature nella [roadmap](roadmap.md) (es. `03`), `<n>` il numero della task (es. `03.2`).
-- Nomi in minuscolo, parole separate da `-`, in inglese. Esempi:
+- `<ID>` is the feature identifier in the [roadmap](roadmap.md) (e.g. `03`), `<n>` is the task number (e.g. `03.2`).
+- Names are lowercase, words separated by `-`. Examples:
   `feature/03-markdown-parser`, `task/03.2-span-model`.
 
-> **Perché `task/` e non `feature/03-markdown-parser/span-model`?**
-> Git non permette di avere insieme un branch `a/b` e un branch `a/b/c`: la prima diventerebbe sia un file
-> che una cartella dentro `.git/refs`. Con un prefisso diverso per le task il problema non si pone.
+> **Why `task/` instead of `feature/03-markdown-parser/span-model`?**
+> Git cannot hold a branch `a/b` and a branch `a/b/c` at the same time: the first would have to be both a file
+> and a directory inside `.git/refs`. A different prefix for tasks avoids the problem.
 
-## Ciclo di vita di una feature
+## Feature lifecycle
 
 ```sh
-# 1. Crea la feature da develop
+# 1. Create the feature from develop
 git switch develop && git pull
 git switch -c feature/03-markdown-parser
 
-# 2. Crea una task dalla feature
+# 2. Create a task from the feature
 git switch -c task/03.1-pulldown-wrapper
-# ... lavoro e commit ...
+# ... work and commit ...
 
-# 3. Task finita: merge nella feature
+# 3. Task done: merge it into the feature
 git switch feature/03-markdown-parser
 git merge --no-ff task/03.1-pulldown-wrapper
 git branch -d task/03.1-pulldown-wrapper
 
-# 4. Ripeti 2-3 per ogni task della feature
+# 4. Repeat 2-3 for every task of the feature
 
-# 5. Feature finita (tutte le task chiuse, roadmap aggiornata): merge in develop
+# 5. Feature done (all tasks closed, roadmap updated): merge it into develop
 git switch develop
 git merge --no-ff feature/03-markdown-parser
 git branch -d feature/03-markdown-parser
 ```
 
-Se il repository è su GitHub, i passaggi 3 e 5 si fanno con una Pull Request invece del merge locale.
+Once the repository is on GitHub, steps 3 and 5 happen through a Pull Request instead of a local merge.
 
-### Regole
+### Rules
 
-- Si usa sempre `--no-ff`: ogni task e ogni feature resta visibile nella storia come un blocco a sé.
-- Se `develop` va avanti mentre una feature è aperta, si porta `develop` dentro la feature
-  (`git merge develop`) prima del merge finale, e si risolvono i conflitti lì.
-- Una task deve essere piccola: idealmente da poche ore a un paio di giorni di lavoro.
-- Un branch si cancella dopo il merge.
+- Always use `--no-ff`: every task and feature stays visible in the history as its own block.
+- If `develop` moves on while a feature is open, merge `develop` into the feature (`git merge develop`)
+  before the final merge, and resolve conflicts there.
+- A task must be small: ideally a few hours to a couple of days of work.
+- A branch is deleted after it is merged.
 
-## Checklist prima di ogni merge
+## Pre-merge checklist
 
-- [ ] `cargo fmt --check` senza differenze
-- [ ] `cargo clippy --all-targets -- -D warnings` senza warning
-- [ ] `cargo test` passa
-- [ ] L'app si avvia (`cargo run`) e la funzionalità è stata provata a mano
-- [ ] [roadmap.md](roadmap.md) aggiornata (checkbox, stato, registro sviluppi)
+- [ ] `cargo fmt --check` reports no differences
+- [ ] `cargo clippy --all-targets -- -D warnings` reports no warnings
+- [ ] `cargo test` passes
+- [ ] The app starts (`cargo run`) and the change has been tried by hand
+- [ ] [roadmap.md](roadmap.md) updated (checkboxes, status, development log)
 
-## Messaggi di commit
+## Commit messages
 
-Formato [Conventional Commits](https://www.conventionalcommits.org/), in inglese:
+[Conventional Commits](https://www.conventionalcommits.org/) format:
 
 ```
-<tipo>(<ambito>): <descrizione breve all'imperativo>
+<type>(<scope>): <short description in the imperative mood>
 ```
 
-| Tipo | Quando |
+| Type | When |
 |---|---|
-| `feat` | Nuova funzionalità |
-| `fix` | Correzione di un bug |
-| `refactor` | Modifica del codice senza cambiare il comportamento |
-| `test` | Aggiunta o modifica di test |
-| `docs` | Solo documentazione |
-| `style` | Formattazione, nessuna modifica logica |
-| `perf` | Miglioramento delle prestazioni |
-| `chore` | Build, dipendenze, configurazione |
+| `feat` | New functionality |
+| `fix` | Bug fix |
+| `refactor` | Code change that does not alter behavior |
+| `test` | Adding or changing tests |
+| `docs` | Documentation only |
+| `style` | Formatting, no logic change |
+| `perf` | Performance improvement |
+| `chore` | Build, dependencies, configuration |
 
-Esempi: `feat(markdown): map heading spans to text styles`, `docs(roadmap): close task 03.1`.
+Examples: `feat(markdown): map heading spans to text styles`, `docs(roadmap): close task 03.1`.
 
-## Release
+## Releases
 
-1. Quando una milestone della roadmap è completa, si fa merge di `develop` in `main`.
-2. Si aggiorna `version` in `Cargo.toml` e si crea il tag: `git tag -a v0.1.0 -m "v0.1.0"`.
-3. Versioni secondo [SemVer](https://semver.org/lang/it/): finché siamo sotto `1.0.0` la versione minore
-   (`0.X.0`) corrisponde a una milestone.
+1. When a roadmap milestone is complete, merge `develop` into `main`.
+2. Update `version` in `Cargo.toml` and create the tag: `git tag -a v0.1.0 -m "v0.1.0"`.
+3. Versions follow [SemVer](https://semver.org/): while below `1.0.0`, the minor version (`0.X.0`)
+   matches a milestone.

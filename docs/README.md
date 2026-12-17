@@ -1,24 +1,25 @@
-# Documentazione di Rusty Marko
+# Rusty Marko documentation
 
-Rusty Marko è un editor desktop per file Markdown, leggero come un blocco note, scritto in Rust.
-Il Markdown viene reso **mentre scrivi**: `## Titolo` diventa subito un titolo, `**testo**` diventa grassetto,
-e il file salvato resta sempre Markdown standard.
+Rusty Marko is a desktop editor for Markdown files, as lightweight as a notepad, written in Rust.
+Markdown is rendered **as you type**: `## Title` immediately becomes a heading, `**text**` becomes bold,
+and the saved file is always plain, standard Markdown.
 
-## Indice
+## Index
 
-| Documento | Contenuto |
+| Document | Content |
 |---|---|
-| [roadmap.md](roadmap.md) | Milestone, feature, task, stato di avanzamento e registro degli sviluppi |
-| [git-workflow.md](git-workflow.md) | Branch, nomi, merge, commit, release |
-| [project-structure.md](project-structure.md) | Struttura delle cartelle e responsabilità dei moduli |
-| [coding-guidelines.md](coding-guidelines.md) | Regole di scrittura del codice, test, qualità |
-| [tech-stack.md](tech-stack.md) | Librerie scelte e motivazioni |
-| [markdown-support.md](markdown-support.md) | Sintassi Markdown supportata e comportamento del rendering live |
+| [roadmap.md](roadmap.md) | Milestones, features, tasks, progress and development log |
+| [git-workflow.md](git-workflow.md) | Branches, naming, merges, commits, releases |
+| [project-structure.md](project-structure.md) | Folder layout and module responsibilities |
+| [coding-guidelines.md](coding-guidelines.md) | Coding rules, testing, quality |
+| [tech-stack.md](tech-stack.md) | Chosen libraries and the reasons behind them |
+| [markdown-support.md](markdown-support.md) | Supported Markdown syntax and live rendering behavior |
 
-## Regole d'oro
+## Golden rules
 
-1. Ogni sviluppo parte da una voce della [roadmap](roadmap.md) e ha il suo branch.
-2. Niente lavoro diretto su `main` o `develop`: si passa sempre da un branch e un merge.
-3. Prima di ogni merge: `cargo fmt`, `cargo clippy` e `cargo test` devono passare.
-4. Quando una task o una feature è finita, si aggiorna la roadmap nello stesso merge.
-5. Se una decisione cambia (libreria, struttura, regola), si aggiorna il documento relativo.
+1. Every piece of work starts from an item in the [roadmap](roadmap.md) and has its own branch.
+2. No direct work on `main` or `develop`: always go through a branch and a merge.
+3. Before every merge, `cargo fmt`, `cargo clippy` and `cargo test` must pass.
+4. When a task or feature is done, the roadmap is updated in the same merge.
+5. When a decision changes (library, structure, rule), the related document is updated.
+6. All Markdown files are written in **English**.
