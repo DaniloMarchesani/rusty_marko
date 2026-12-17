@@ -9,12 +9,13 @@ use eframe::egui;
 
 use crate::{
     APP_NAME,
-    editor::Buffer,
+    editor::{Buffer, stats},
     ui::{
         self as views,
         editor_view::EditorRequest,
         menu::{MenuAction, MenuState},
         shortcuts,
+        status_bar::StatusInfo,
     },
 };
 
@@ -36,6 +37,10 @@ pub struct App {
     buffer: Buffer,
     /// Whether the editor should take keyboard focus on the next frame.
     focus_editor: bool,
+    /// Last known cursor position (character index), kept while the editor is unfocused.
+    cursor: usize,
+    /// Cached status bar content, recomputed only when the text or cursor change.
+    status: StatusInfo,
     /// Title currently shown by the window, so it is only sent again when it changes.
     shown_title: String,
 }
@@ -48,6 +53,8 @@ impl App {
             file_path: None,
             buffer: Buffer::new(),
             focus_editor: true,
+            cursor: 0,
+            status: StatusInfo::default(),
             shown_title: window_title(None, false),
         }
     }
@@ -77,6 +84,29 @@ impl App {
         }
     }
 
+    /// Recomputes the status bar content if needed and returns whether it changed.
+    fn update_status(&mut self, text_changed: bool, cursor: usize) -> bool {
+        if !text_changed && cursor == self.cursor {
+            return false;
+        }
+        self.cursor = cursor;
+        let text = self.buffer.text();
+        let (line, column) = stats::line_column(text, cursor);
+        let words = if text_changed {
+            stats::word_count(text)
+        } else {
+            self.status.words
+        };
+        let status = StatusInfo {
+            line,
+            column,
+            words,
+        };
+        let changed = status != self.status;
+        self.status = status;
+        changed
+    }
+
     /// Updates the OS window title if the open document changed.
     fn sync_window_title(&mut self, ctx: &egui::Context) {
         let title = window_title(self.file_path.as_deref(), self.buffer.is_modified());
@@ -97,7 +127,7 @@ impl eframe::App for App {
             can_redo: self.buffer.can_redo(),
         };
         let menu_action = views::menu::show(ui, menu_state);
-        views::status_bar::show(ui, &document_name(self.file_path.as_deref()));
+        views::status_bar::show(ui, &document_name(self.file_path.as_deref()), self.status);
 
         let cursor = shortcut_action
             .or(menu_action)
@@ -116,6 +146,14 @@ impl eframe::App for App {
                 .unwrap_or_else(|| self.buffer.text().chars().count());
             let now = ui.input(|input| input.time);
             self.buffer.commit_edit(cursor, now);
+        }
+
+        // Undo/redo replace the text too.
+        let text_changed = output.changed || cursor.is_some();
+        let new_cursor = output.cursor.or(cursor).unwrap_or(self.cursor);
+        if self.update_status(text_changed, new_cursor) {
+            // The status bar was drawn before the editor: show the new values right away.
+            ui.ctx().request_repaint();
         }
 
         // After the editor, so the title reflects this frame's edits.
