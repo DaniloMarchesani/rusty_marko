@@ -20,6 +20,10 @@ pub enum Action {
     Redo,
     /// Show or hide Markdown syntax away from the cursor line.
     ToggleSyntax,
+    /// Show or hide the outline panel.
+    ToggleOutline,
+    /// Move the cursor to this character index (from the outline).
+    GoTo(usize),
     /// Show or hide the file sidebar.
     ToggleSidebar,
     /// Change how wide the text column may get.

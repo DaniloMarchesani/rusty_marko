@@ -3,7 +3,7 @@
 use std::{borrow::Cow, path::PathBuf};
 
 use eframe::egui;
-use rusty_marko_core::services::HighlightCache;
+use rusty_marko_core::services::{self as core_services, HighlightCache, OutlineItem};
 
 use crate::{
     platform::{
@@ -16,7 +16,7 @@ use crate::{
     },
     views::{
         self, chrome, editor::EditorRequest, header::HeaderState, menu::MenuState,
-        sidebar::SidebarState,
+        outline::OutlineState, sidebar::SidebarState,
     },
 };
 
@@ -35,6 +35,10 @@ pub struct App {
     /// Parsed Markdown of the document, reused across frames.
     highlight_cache: HighlightCache,
     status: StatusTracker,
+    /// Headings of the document, and where each starts as a character index; recomputed
+    /// when the text changes.
+    outline: Vec<OutlineItem>,
+    outline_starts: Vec<usize>,
     /// Whether the editor should take keyboard focus on the next frame.
     focus_editor: bool,
     view: ViewOptions,
@@ -59,15 +63,29 @@ impl App {
         if let Some(path) = &document.path {
             explorer.reveal(path);
         }
-        Self {
+        let mut app = Self {
             explorer,
+            outline: Vec::new(),
+            outline_starts: Vec::new(),
             shown_title: document.title(),
             document,
             highlight_cache: HighlightCache::new(),
             status,
             focus_editor: true,
             view: ViewOptions::default(),
-        }
+        };
+        app.update_outline();
+        app
+    }
+
+    fn update_outline(&mut self) {
+        let text = self.document.buffer.text();
+        self.outline = core_services::outline(text);
+        self.outline_starts = self
+            .outline
+            .iter()
+            .map(|item| text[..item.start].chars().count())
+            .collect();
     }
 
     /// Carries out a command and returns where the editor cursor should move, if anywhere.
@@ -110,6 +128,11 @@ impl App {
             Action::Quit => None,
             Action::Undo => self.document.buffer.undo(),
             Action::Redo => self.document.buffer.redo(),
+            Action::ToggleOutline => {
+                self.view.show_outline = !self.view.show_outline;
+                None
+            }
+            Action::GoTo(cursor) => Some(cursor),
             Action::ToggleSidebar => {
                 self.view.show_sidebar = !self.view.show_sidebar;
                 None
@@ -234,6 +257,19 @@ impl eframe::App for App {
             };
             menu_action = views::sidebar::show(ui, sidebar).or(menu_action);
         }
+        if self.view.show_outline {
+            let cursor = self.status.cursor();
+            let current = self
+                .outline_starts
+                .iter()
+                .rposition(|&start| start <= cursor);
+            let outline = OutlineState {
+                items: &self.outline,
+                starts: &self.outline_starts,
+                current,
+            };
+            menu_action = views::outline::show(ui, outline).or(menu_action);
+        }
         views::status_bar::show(ui, self.status.info());
         let header = HeaderState {
             menu: menu_state,
@@ -278,6 +314,9 @@ impl eframe::App for App {
         if self.status.update(buffer.text(), text_changed, new_cursor) {
             // The status bar was drawn before the editor: show the new values right away.
             ui.ctx().request_repaint();
+        }
+        if text_changed {
+            self.update_outline();
         }
 
         // After the editor, so the title reflects this frame's edits.

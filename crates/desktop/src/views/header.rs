@@ -60,6 +60,12 @@ pub fn show(ui: &mut Ui, state: HeaderState<'_>) -> Option<Action> {
                         menu::show_all(ui, state.menu, &mut action);
                     });
                     more.response.on_hover_text("More");
+                    let outline_on = state.menu.view.show_outline;
+                    if chrome::icon_button(ui, icons::OUTLINE, "Outline", None, outline_on)
+                        .clicked()
+                    {
+                        action = Some(Action::ToggleOutline);
+                    }
                     let syntax_on = state.menu.view.show_syntax;
                     let tip = "Show Markdown Syntax";
                     if chrome::icon_button(ui, icons::SYNTAX, tip, None, syntax_on).clicked() {
