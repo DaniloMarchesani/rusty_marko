@@ -1,164 +1,183 @@
 # Roadmap
 
-Qui si tiene traccia di tutto lo sviluppo. Ogni **milestone** è una versione, ogni **feature** è un branch
-`feature/<ID>-<nome>`, ogni **task** è un sotto-branch `task/<ID>.<n>-<nome>` che si unisce nella sua feature.
-Le feature finite si uniscono in `develop`. Dettagli in [git-workflow.md](git-workflow.md).
+This file tracks all development. Every **milestone** is a version, every **feature** is a branch
+`feature/<ID>-<name>`, every **task** is a sub-branch `task/<ID>.<n>-<name>` that merges into its feature.
+Finished features merge into `develop`. Details in [git-workflow.md](git-workflow.md).
 
-**Legenda stato:** ⬜ da fare · 🟨 in corso · ✅ fatto · ⏸️ in pausa · ❌ annullato
+**Status legend:** ⬜ to do · 🟨 in progress · ✅ done · ⏸️ paused · ❌ cancelled
 
-## Come aggiornare questo file
+## How to update this file
 
-1. Quando inizi una feature: stato 🟨 nella tabella delle milestone e nella sezione della feature.
-2. Quando una task viene unita nella feature: spunta la checkbox `- [x]`.
-3. Quando la feature viene unita in `develop`: stato ✅ e una riga nel [registro sviluppi](#registro-sviluppi).
-4. Nuove idee: in [Backlog](#backlog), finché non vengono assegnate a una milestone.
+1. When a feature starts: set 🟨 in the milestone table and in the feature section.
+2. When a task is merged into its feature: tick its checkbox `- [x]` and add a row to the [development log](#development-log).
+3. When the feature is merged into `develop`: set ✅ and add a row to the development log.
+4. New ideas go into the [Backlog](#backlog) until they are assigned to a milestone.
 
 ---
 
-## Panoramica
+## Overview
 
-| Milestone | Versione | Obiettivo | Stato |
+| Milestone | Version | Goal | Status |
 |---|---|---|---|
-| M0 | `v0.0.1` | Fondamenta: progetto, documentazione, finestra vuota | 🟨 |
-| M1 | `v0.1.0` | MVP: scrivere, vedere il Markdown reso live, aprire e salvare file | ⬜ |
-| M2 | `v0.2.0` | GFM, colorazione del codice, impostazioni | ⬜ |
-| M3 | `v0.3.0` | Strumenti di scrittura: cerca, sommario, immagini, esportazione | ⬜ |
-| M4 | `v1.0.0` | Rifinitura, prestazioni, installer | ⬜ |
+| M0 | `v0.0.1` | Foundations: project, documentation, empty window | 🟨 |
+| M1 | `v0.1.0` | MVP: type, see Markdown rendered live, open and save files | ⬜ |
+| M2 | `v0.2.0` | GFM, code highlighting, settings | ⬜ |
+| M3 | `v0.3.0` | Writing tools: search, outline, images, export | ⬜ |
+| M4 | `v1.0.0` | Polish, performance, installers | ⬜ |
 
 ---
 
-## M0 — Fondamenta (`v0.0.1`)
+## M0 — Foundations (`v0.0.1`)
 
-### F00 · Setup del progetto — 🟨
+### F00 · Project setup — 🟨
 Branch: `feature/00-project-setup`
 
-- [x] `task/00.1-docs` — Cartella `docs/` con regole, struttura, stack e roadmap
-- [x] `task/00.2-dependencies` — Aggiungere `eframe` e `pulldown-cmark` al `Cargo.toml`
-- [ ] `task/00.3-module-skeleton` — `lib.rs`, `main.rs` minimo, moduli vuoti come in [project-structure.md](project-structure.md)
-- [ ] `task/00.4-ci` — GitHub Actions: `fmt`, `clippy`, `test` su macOS, Windows e Linux
+- [x] `task/00.1-docs` — `docs/` folder with rules, structure, stack and roadmap
+- [x] `task/00.2-dependencies` — Add `eframe` and `pulldown-cmark` to `Cargo.toml`
+- [ ] `task/00.3-module-skeleton` — `lib.rs`, minimal `main.rs`, top-level modules as in [project-structure.md](project-structure.md)
+- [ ] `task/00.4-ci` — GitHub Actions: `fmt`, `clippy`, `test` on macOS, Windows and Linux
+- [x] `task/00.5-docs-english` — Translate all documentation to English
 
-**Fatto quando:** `cargo run` apre una finestra vuota intitolata "Rusty Marko" e la CI è verde.
+**Done when:** `cargo run` opens an empty window titled "Rusty Marko" and CI is green.
 
 ---
 
 ## M1 — MVP (`v0.1.0`)
 
-### F01 · Interfaccia base — ⬜
+Suggested order: F01 → F02 → F03 → F04 → F05. F03 has no UI dependency and can be developed in parallel
+with F01/F02.
+
+### F01 · App shell — ⬜
 Branch: `feature/01-app-shell`
 
-- [ ] `task/01.1-window` — Finestra con dimensioni minime, titolo con il nome del file
-- [ ] `task/01.2-layout` — Barra dei menu, area dell'editor, barra di stato
-- [ ] `task/01.3-theme` — Tema chiaro e scuro, font di base
+- [ ] `task/01.1-window` — Default and minimum window size, title showing the file name (`Untitled` for a new document)
+- [ ] `task/01.2-layout` — Top menu bar (File, Edit, View — items can be disabled placeholders), central area, bottom status bar
+- [ ] `task/01.3-theme` — Light and dark theme following the system setting, base fonts and sizes in `ui/theme.rs`
 
-### F02 · Editor di testo — ⬜
+**Done when:** the window has a menu bar, an empty central area and a status bar, and switches between light
+and dark theme.
+
+### F02 · Text editor — ⬜
 Branch: `feature/02-editor-core`
 
-- [ ] `task/02.1-text-buffer` — Buffer del documento con stato "modificato"
-- [ ] `task/02.2-editor-view` — `TextEdit` multilinea a tutta pagina, con scroll
-- [ ] `task/02.3-undo-redo` — Annulla e ripeti (`Cmd/Ctrl+Z`, `Cmd/Ctrl+Shift+Z`)
-- [ ] `task/02.4-status-info` — Riga, colonna e numero di parole nella barra di stato
+- [ ] `task/02.1-text-buffer` — `editor::Buffer` holding the text and a "modified" flag, with unit tests
+- [ ] `task/02.2-editor-view` — Full-page multiline `TextEdit` with scrolling, bound to the buffer, focused on start
+- [ ] `task/02.3-undo-redo` — Undo and redo (`Cmd/Ctrl+Z`, `Cmd/Ctrl+Shift+Z`), also available from the Edit menu
+- [ ] `task/02.4-status-info` — Line, column and word count in the status bar
 
-### F03 · Parser Markdown — ⬜
+**Done when:** you can type plain text in a full-page editor, undo/redo works and the status bar shows
+cursor position and word count.
+
+### F03 · Markdown parser — ⬜
 Branch: `feature/03-markdown-parser`
 
-- [ ] `task/03.1-pulldown-wrapper` — Funzione `parse(&str)` che usa `pulldown-cmark` con le posizioni
-- [ ] `task/03.2-span-model` — Tipo `StyledSpan { range, style }` con stili logici (H1-H6, enfasi, codice, simbolo...)
-- [ ] `task/03.3-marker-detection` — Individuare i simboli di sintassi (`#`, `**`, `` ` ``) per poterli attenuare
-- [ ] `task/03.4-tests` — Test per tutti gli elementi e i casi particolari di [markdown-support.md](markdown-support.md)
-- [ ] `task/03.5-cache` — Ricalcolare il parsing solo quando il testo cambia
+- [ ] `task/03.1-pulldown-wrapper` — `markdown::parse(&str)` using `pulldown-cmark` with source offsets
+- [ ] `task/03.2-span-model` — `StyledSpan { range, style }` type with logical styles (H1-H6, emphasis, strong, code, marker...)
+- [ ] `task/03.3-marker-detection` — Locate syntax markers (`#`, `**`, `` ` ``) so they can be dimmed
+- [ ] `task/03.4-tests` — Tests for every element and edge case in [markdown-support.md](markdown-support.md)
+- [ ] `task/03.5-cache` — Re-parse only when the text changes
 
-### F04 · Rendering live — ⬜
+**Done when:** `parse` returns correct spans for all M1 elements, covered by tests, with no dependency on egui.
+
+### F04 · Live rendering — ⬜
 Branch: `feature/04-live-rendering`
 
-- [ ] `task/04.1-layouter` — Layouter egui che trasforma gli `StyledSpan` in un `LayoutJob`
-- [ ] `task/04.2-headings` — Titoli H1-H6 con dimensioni diverse
-- [ ] `task/04.3-inline` — Corsivo, grassetto, codice in linea, link
-- [ ] `task/04.4-blocks` — Blocchi di codice, citazioni, liste, linea orizzontale
-- [ ] `task/04.5-dim-markers` — Simboli di sintassi attenuati
-- [ ] `task/04.6-hide-markers` — *(sperimentale)* Simboli nascosti tranne che nella riga del cursore
+- [ ] `task/04.1-layouter` — egui layouter that turns `StyledSpan`s into a `LayoutJob`
+- [ ] `task/04.2-headings` — Headings H1-H6 with different sizes
+- [ ] `task/04.3-inline` — Italic, bold, inline code, links
+- [ ] `task/04.4-blocks` — Code blocks, blockquotes, lists, thematic breaks
+- [ ] `task/04.5-dim-markers` — Dimmed syntax markers
+- [ ] `task/04.6-hide-markers` — *(experimental)* Markers hidden except on the cursor line
 
-### F05 · Gestione file — ⬜
+**Done when:** typing `## Hello` instantly shows a large heading with a dimmed `##`, and all M1 elements in
+[markdown-support.md](markdown-support.md) are marked ✅.
+
+### F05 · File management — ⬜
 Branch: `feature/05-file-io`
 
-- [ ] `task/05.1-open-save` — Nuovo, Apri, Salva, Salva con nome (`rfd`)
+- [ ] `task/05.1-open-save` — New, Open, Save, Save As (`rfd`)
 - [ ] `task/05.2-shortcuts` — `Cmd/Ctrl+N`, `O`, `S`, `Shift+S`
-- [ ] `task/05.3-unsaved-guard` — Avviso se si chiude o si apre un altro file con modifiche non salvate
-- [ ] `task/05.4-open-from-cli` — `rusty_marko file.md` apre il file direttamente
-- [ ] `task/05.5-errors` — Errori di lettura e scrittura mostrati all'utente
+- [ ] `task/05.3-unsaved-guard` — Warning when closing or opening another file with unsaved changes
+- [ ] `task/05.4-open-from-cli` — `rusty_marko file.md` opens the file directly
+- [ ] `task/05.5-errors` — Read and write errors shown to the user
+
+**Done when:** a `.md` file can be opened, edited and saved without ever losing changes by accident.
 
 ---
 
-## M2 — GFM e personalizzazione (`v0.2.0`)
+## M2 — GFM and customization (`v0.2.0`)
 
-### F06 · Estensioni GFM — ⬜
+### F06 · GFM extensions — ⬜
 Branch: `feature/06-gfm`
 
-- [ ] `task/06.1-strikethrough` — Barrato
-- [ ] `task/06.2-task-lists` — Checklist con checkbox cliccabile
-- [ ] `task/06.3-tables` — Tabelle allineate
-- [ ] `task/06.4-autolinks` — Link senza `<>`, apertura nel browser con `Cmd/Ctrl+clic`
+- [ ] `task/06.1-strikethrough` — Strikethrough
+- [ ] `task/06.2-task-lists` — Task lists with clickable checkboxes
+- [ ] `task/06.3-tables` — Aligned tables
+- [ ] `task/06.4-autolinks` — Links without `<>`, opened in the browser with `Cmd/Ctrl+click`
 
-### F07 · Colorazione del codice — ⬜
+### F07 · Code highlighting — ⬜
 Branch: `feature/07-code-highlighting`
 
-- [ ] `task/07.1-syntect` — Integrare `syntect` nei blocchi di codice con lingua
-- [ ] `task/07.2-themes` — Tema di colorazione coerente con il tema chiaro o scuro
+- [ ] `task/07.1-syntect` — Integrate `syntect` in code blocks that declare a language
+- [ ] `task/07.2-themes` — Highlighting theme consistent with the light or dark theme
 
-### F08 · Impostazioni — ⬜
+### F08 · Settings — ⬜
 Branch: `feature/08-settings`
 
-- [ ] `task/08.1-config-file` — File di configurazione TOML nella cartella dell'utente
-- [ ] `task/08.2-settings-ui` — Finestra impostazioni: font, dimensione, tema, larghezza del testo
-- [ ] `task/08.3-recent-files` — Elenco dei file recenti e riapertura dell'ultimo file
+- [ ] `task/08.1-config-file` — TOML config file in the user's config folder
+- [ ] `task/08.2-settings-ui` — Settings window: font, size, theme, text width
+- [ ] `task/08.3-recent-files` — Recent files list and reopening the last file
 
 ---
 
-## M3 — Strumenti di scrittura (`v0.3.0`)
+## M3 — Writing tools (`v0.3.0`)
 
-### F09 · Immagini — ⬜
-Branch: `feature/09-images` — anteprima delle immagini locali e remote sotto la riga `![]()`
+### F09 · Images — ⬜
+Branch: `feature/09-images` — preview of local and remote images below the `![]()` line
 
-### F10 · Cerca e sostituisci — ⬜
-Branch: `feature/10-find-replace` — `Cmd/Ctrl+F`, `Cmd/Ctrl+H`, maiuscole/minuscole, evidenziazione dei risultati
+### F10 · Find and replace — ⬜
+Branch: `feature/10-find-replace` — `Cmd/Ctrl+F`, `Cmd/Ctrl+H`, case sensitivity, highlighted matches
 
-### F11 · Sommario — ⬜
-Branch: `feature/11-outline` — pannello laterale con i titoli, clic per saltare alla sezione
+### F11 · Outline — ⬜
+Branch: `feature/11-outline` — side panel listing headings, click to jump to a section
 
-### F12 · Esportazione — ⬜
-Branch: `feature/12-export` — esportazione in HTML (e poi PDF)
+### F12 · Export — ⬜
+Branch: `feature/12-export` — export to HTML (and later PDF)
 
-### F13 · Scorciatoie di formattazione — ⬜
-Branch: `feature/13-format-shortcuts` — `Cmd/Ctrl+B` grassetto, `Cmd/Ctrl+I` corsivo, `Cmd/Ctrl+1..6` titoli, continuazione automatica delle liste con Invio
+### F13 · Formatting shortcuts — ⬜
+Branch: `feature/13-format-shortcuts` — `Cmd/Ctrl+B` bold, `Cmd/Ctrl+I` italic, `Cmd/Ctrl+1..6` headings, automatic list continuation on Enter
 
 ---
 
-## M4 — Versione 1.0 (`v1.0.0`)
+## M4 — Version 1.0 (`v1.0.0`)
 
-### F14 · Prestazioni e robustezza — ⬜
-Branch: `feature/14-performance` — file grandi (`ropey`), parsing incrementale, ricarica se il file cambia fuori dall'app (`notify`), salvataggio automatico
+### F14 · Performance and robustness — ⬜
+Branch: `feature/14-performance` — large files (`ropey`), incremental parsing, reload when the file changes outside the app (`notify`), autosave
 
-### F15 · Distribuzione — ⬜
-Branch: `feature/15-packaging` — icona dell'app, installer per macOS (`.dmg`), Windows (`.msi`) e Linux (`.AppImage`/`.deb`), associazione ai file `.md`
+### F15 · Distribution — ⬜
+Branch: `feature/15-packaging` — app icon, installers for macOS (`.dmg`), Windows (`.msi`) and Linux (`.AppImage`/`.deb`), `.md` file association
 
 ---
 
 ## Backlog
 
-Idee non ancora pianificate:
+Ideas not yet planned:
 
-- Schede per più file aperti
-- Modalità concentrazione (solo il paragrafo corrente in evidenza)
-- Formule matematiche (LaTeX)
-- Diagrammi Mermaid
-- Controllo ortografico
-- Modalità sorgente pura (Markdown senza stili)
+- Tabs for multiple open files
+- Focus mode (only the current paragraph highlighted)
+- Math formulas (LaTeX)
+- Mermaid diagrams
+- Spell checking
+- Pure source mode (Markdown without styles)
 
 ---
 
-## Registro sviluppi
+## Development log
 
-Una riga per ogni feature unita in `develop` e per ogni release.
+One row per merged task or feature, and per release.
 
-| Data | Branch | Descrizione |
+| Date | Branch | Description |
 |---|---|---|
-| 2026-12-17 | `task/00.1-docs` | Creata la documentazione di progetto in `docs/` |
+| 2026-12-17 | `task/00.1-docs` | Created the project documentation in `docs/` |
+| 2026-12-17 | `task/00.2-dependencies` | Added `eframe` and `pulldown-cmark` |
+| 2026-12-17 | `task/00.5-docs-english` | Translated all documentation to English |

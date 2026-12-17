@@ -1,43 +1,43 @@
 # Tech stack
 
-## Scelte principali
+## Core choices
 
-| Area | Scelta | Motivo |
+| Area | Choice | Reason |
 |---|---|---|
-| Linguaggio | Rust (edizione 2024) | Prestazioni, sicurezza della memoria, eseguibile unico |
-| Interfaccia | `eframe` / `egui` | Rust puro, semplice per iniziare. `TextEdit` ha un *layouter* personalizzabile per dare stile al testo mentre si scrive |
-| Parser Markdown | `pulldown-cmark` | Veloce, conforme a CommonMark, supporta le estensioni GFM e restituisce la **posizione** di ogni elemento nel testo (`into_offset_iter`), necessaria per il rendering live |
+| Language | Rust (edition 2024) | Performance, memory safety, single executable |
+| UI | `eframe` / `egui` | Pure Rust, easy to start with. `TextEdit` has a customizable *layouter* to style text while typing |
+| Markdown parser | `pulldown-cmark` | Fast, CommonMark compliant, supports GFM extensions and returns the **position** of every element in the text (`into_offset_iter`), which live rendering needs |
 
-## Librerie previste
+## Planned libraries
 
-Si aggiungono quando la feature corrispondente della [roadmap](roadmap.md) viene sviluppata.
+Each one is added when the matching [roadmap](roadmap.md) feature is developed.
 
-| Crate | Uso | Feature roadmap |
+| Crate | Use | Roadmap feature |
 |---|---|---|
-| `eframe` 0.38 | Finestra, ciclo dell'app, egui incluso. Feature di default (backend `wgpu`) | F00 ✅ |
-| `pulldown-cmark` 0.13 | Parsing Markdown. Senza feature di default: niente HTML né CLI. La feature `html` si aggiungerà per l'esportazione (F12) | F00 ✅ |
-| `anyhow` | Gestione degli errori ai confini dell'app | F05 |
-| `rfd` | Finestre native "Apri" e "Salva" | F05 |
-| `serde` + `toml` | Salvataggio delle impostazioni | F08 |
-| `directories` | Cartella di configurazione corretta per ogni sistema operativo | F08 |
-| `syntect` | Colorazione della sintassi nei blocchi di codice | F07 |
-| `ropey` | Buffer efficiente per file molto grandi (se serve) | F14 |
-| `notify` | Ricaricare il file se cambia fuori dall'app | F14 |
-| `cargo-packager` (strumento) | Installer per macOS, Windows e Linux | F15 |
+| `eframe` 0.38 | Window, app loop, egui included. Default features (`wgpu` backend) | F00 ✅ |
+| `pulldown-cmark` 0.13 | Markdown parsing. No default features: no HTML renderer, no CLI. The `html` feature will be added for export (F12) | F00 ✅ |
+| `anyhow` | Error handling at the app boundaries | F05 |
+| `rfd` | Native "Open" and "Save" dialogs | F05 |
+| `serde` + `toml` | Persisting settings | F08 |
+| `directories` | Correct config folder on every operating system | F08 |
+| `syntect` | Syntax highlighting in code blocks | F07 |
+| `ropey` | Efficient buffer for very large files (if needed) | F14 |
+| `notify` | Reload the file when it changes outside the app | F14 |
+| `cargo-packager` (tool) | Installers for macOS, Windows and Linux | F15 |
 
-## Alternative valutate
+## Alternatives considered
 
-| Opzione | Perché non ora |
+| Option | Why not now |
 |---|---|
-| **GPUI** + gpui-component | Il più potente per editor (lo usa Zed), ma è ancora pre-1.0 con API che cambiano spesso e una curva di apprendimento ripida. Da rivalutare se egui non basta per nascondere i simboli Markdown in stile Typora. |
-| **Iced** | Editing di testo ricco più limitato |
-| **Slint** | Poco adatto a un editor di testo ricco, licenza da valutare |
-| **Tauri** | L'interfaccia sarebbe in HTML/JS, non in Rust |
-| **comrak** | Ottimo parser, ma `pulldown-cmark` è più leggero e le posizioni nel testo si ottengono più facilmente |
+| **GPUI** + gpui-component | The most powerful option for editors (Zed uses it), but still pre-1.0 with frequently changing APIs and a steep learning curve. Worth revisiting if egui cannot hide Markdown markers Typora-style. |
+| **Iced** | More limited rich text editing |
+| **Slint** | Poorly suited to a rich text editor, license needs evaluating |
+| **Tauri** | The UI would be HTML/JS, not Rust |
+| **comrak** | Great parser, but `pulldown-cmark` is lighter and makes source positions easier to get |
 
-## Registro delle decisioni
+## Decision log
 
-| Data | Decisione |
+| Date | Decision |
 |---|---|
-| 2026-12-17 | Scelti egui/eframe e pulldown-cmark per la prima versione |
-| 2026-12-17 | Aggiunti `eframe` 0.38.1 e `pulldown-cmark` 0.13.6 (senza feature di default) |
+| 2026-12-17 | Chose egui/eframe and pulldown-cmark for the first version |
+| 2026-12-17 | Added `eframe` 0.38.1 and `pulldown-cmark` 0.13.6 (without default features) |

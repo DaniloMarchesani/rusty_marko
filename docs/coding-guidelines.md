@@ -1,47 +1,48 @@
-# Regole di codice
+# Coding guidelines
 
-## Lingua
+## Language
 
-- **Codice, nomi, commenti, commit e nomi dei branch: inglese.**
-- **Documentazione in `docs/`: italiano.**
+- **Everything is written in English**: code, identifiers, comments, commit messages, branch names
+  and every Markdown file (including everything in `docs/`).
 
-## Stile e qualità
+## Style and quality
 
-- Edizione Rust **2024** (vedi `Cargo.toml`).
-- La formattazione è quella di `cargo fmt`, senza eccezioni.
-- `cargo clippy --all-targets -- -D warnings` deve passare: un warning ignorato si giustifica con
-  `#[allow(...)]` e un commento che spiega perché.
-- Nomi: `snake_case` per funzioni e variabili, `PascalCase` per tipi e trait, `SCREAMING_SNAKE_CASE` per costanti.
-- Funzioni brevi e con un solo compito. Se una funzione ha bisogno di un commento per ogni blocco,
-  probabilmente va divisa.
-- Visibilità minima: tutto è privato finché non serve fuori dal modulo (`pub(crate)` prima di `pub`).
+- Rust edition **2024** (see `Cargo.toml`).
+- Formatting is whatever `cargo fmt` produces, no exceptions.
+- `cargo clippy --all-targets -- -D warnings` must pass. An ignored lint is justified with
+  `#[allow(...)]` plus a comment explaining why.
+- Naming: `snake_case` for functions and variables, `PascalCase` for types and traits,
+  `SCREAMING_SNAKE_CASE` for constants.
+- Short functions with a single job. If a function needs a comment for every block, it probably
+  needs splitting.
+- Minimal visibility: everything is private until it is needed outside its module (`pub(crate)` before `pub`).
 
-## Errori
+## Errors
 
-- Niente `unwrap()` o `expect()` nel codice dell'app, tranne quando un errore è impossibile per costruzione
-  (con un commento che lo spiega). Nei test sono permessi.
-- Gli errori di I/O (file non trovato, permessi...) si mostrano all'utente, non devono far chiudere l'app.
-- Si usa `anyhow::Result` ai confini dell'app (`app`, `io`), e tipi di errore dedicati nei moduli
-  di libreria quando servono.
+- No `unwrap()` or `expect()` in app code, unless an error is impossible by construction (with a comment
+  explaining why). They are allowed in tests.
+- I/O errors (file not found, permissions...) are shown to the user and must never crash the app.
+- Use `anyhow::Result` at the app boundaries (`app`, `io`), and dedicated error types in library modules
+  when needed.
 
-## Test
+## Tests
 
-- Ogni regola di rendering Markdown ha almeno un test in `markdown` (input → stili attesi con le posizioni).
-- Un bug corretto porta con sé un test che lo riproduce.
-- I test non devono aprire finestre: la logica da testare sta fuori da `ui`.
+- Every Markdown rendering rule has at least one test in `markdown` (input → expected styles with positions).
+- Every bug fix comes with a test that reproduces the bug.
+- Tests never open windows: the logic under test lives outside `ui`.
 
-## Prestazioni
+## Performance
 
-- Il parsing gira a ogni modifica e il layouter di egui a ogni frame: il risultato del parsing va messo in
-  cache e ricalcolato solo quando il testo cambia.
-- Obiettivo: scrittura fluida su un file di 10.000 righe.
+- Parsing runs on every edit and the egui layouter runs on every frame: the parse result must be cached
+  and recomputed only when the text changes.
+- Target: smooth typing in a 10,000-line file.
 
-## Dipendenze
+## Dependencies
 
-- Una nuova dipendenza si aggiunge con `cargo add` e si annota in [tech-stack.md](tech-stack.md) con il motivo.
-- Prima di aggiungerla si verifica che sia mantenuta e che la licenza sia compatibile (MIT / Apache-2.0 preferite).
+- A new dependency is added with `cargo add` and recorded in [tech-stack.md](tech-stack.md) with the reason.
+- Before adding it, check that it is maintained and that its license is compatible (MIT / Apache-2.0 preferred).
 
-## Documentazione nel codice
+## In-code documentation
 
-- Gli elementi `pub` hanno un commento `///` che dice cosa fanno.
-- I commenti spiegano il **perché**, non il cosa.
+- `pub` items have a `///` comment saying what they do.
+- Comments explain **why**, not what.

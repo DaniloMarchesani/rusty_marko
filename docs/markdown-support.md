@@ -1,55 +1,55 @@
-# Markdown supportato
+# Markdown support
 
-Riferimenti: [CommonMark Spec](https://spec.commonmark.org/) e
-[GitHub Flavored Markdown (GFM)](https://github.github.com/gfm/), che estende CommonMark.
+References: the [CommonMark Spec](https://spec.commonmark.org/) and
+[GitHub Flavored Markdown (GFM)](https://github.github.com/gfm/), which extends CommonMark.
 
-## Principio del rendering live
+## Live rendering principle
 
-1. Il documento è **sempre testo Markdown puro**. Quello che si salva è esattamente quello che si scrive.
-2. Dopo ogni modifica il testo viene analizzato e ogni elemento riceve uno stile in base alla sua posizione.
-3. I **simboli** di sintassi (`#`, `**`, `` ` ``, `>`...) vengono **attenuati** (grigio chiaro, più piccoli).
-4. Obiettivo successivo: **nascondere** i simboli e mostrarli solo nella riga dove si trova il cursore,
-   come in Typora o Obsidian.
+1. The document is **always plain Markdown text**. What gets saved is exactly what was typed.
+2. After every edit the text is parsed and every element gets a style based on its position.
+3. Syntax **markers** (`#`, `**`, `` ` ``, `>`...) are **dimmed** (light gray, smaller).
+4. Next goal: **hide** the markers and show them only on the line holding the cursor,
+   as Typora and Obsidian do.
 
-## Sintassi e stato
+## Syntax and status
 
-Legenda: ⬜ da fare · 🟨 in corso · ✅ fatto
+Legend: ⬜ to do · 🟨 in progress · ✅ done
 
 ### CommonMark (milestone M1)
 
-| Elemento | Sintassi | Rendering | Stato |
+| Element | Syntax | Rendering | Status |
 |---|---|---|---|
-| Titoli 1-6 | `# H1` … `###### H6` | Testo più grande e in grassetto, decrescente per livello | ⬜ |
-| Titoli setext | testo sottolineato con `===` (H1) o `---` (H2) | Come i titoli | ⬜ |
-| Corsivo | `*testo*` o `_testo_` | Corsivo | ⬜ |
-| Grassetto | `**testo**` o `__testo__` | Grassetto | ⬜ |
-| Grassetto + corsivo | `***testo***` | Entrambi | ⬜ |
-| Codice in linea | `` `codice` `` | Font monospazio, sfondo | ⬜ |
-| Blocco di codice | ```` ``` ```` o `~~~` (anche con lingua) o rientro di 4 spazi | Monospazio, sfondo a blocco | ⬜ |
-| Citazione | `> testo` | Barra laterale, colore attenuato | ⬜ |
-| Lista puntata | `-`, `*` o `+` seguiti da spazio | Simbolo sostituito da un pallino | ⬜ |
-| Lista numerata | `1.` o `1)` | Numero evidenziato | ⬜ |
-| Link | `[testo](url "titolo")` | Testo colorato e sottolineato, url attenuato | ⬜ |
-| Autolink | `<https://...>` | Come un link | ⬜ |
-| Immagine | `![alt](percorso)` | All'inizio come link, poi anteprima (F09) | ⬜ |
-| Linea orizzontale | `---`, `***` o `___` su una riga | Linea a tutta larghezza | ⬜ |
-| Escape | `\*` | Il carattere resta letterale | ⬜ |
-| HTML in linea | `<br>`, `<kbd>`... | Mostrato come testo attenuato | ⬜ |
+| Headings 1-6 | `# H1` … `###### H6` | Larger bold text, shrinking with level | ⬜ |
+| Setext headings | text underlined with `===` (H1) or `---` (H2) | Same as headings | ⬜ |
+| Italic | `*text*` or `_text_` | Italic | ⬜ |
+| Bold | `**text**` or `__text__` | Bold | ⬜ |
+| Bold + italic | `***text***` | Both | ⬜ |
+| Inline code | `` `code` `` | Monospace font, background | ⬜ |
+| Code block | ```` ``` ```` or `~~~` (optionally with a language) or 4-space indent | Monospace, block background | ⬜ |
+| Blockquote | `> text` | Side bar, dimmed color | ⬜ |
+| Bullet list | `-`, `*` or `+` followed by a space | Marker replaced by a bullet | ⬜ |
+| Ordered list | `1.` or `1)` | Highlighted number | ⬜ |
+| Link | `[text](url "title")` | Colored, underlined text, dimmed url | ⬜ |
+| Autolink | `<https://...>` | Same as a link | ⬜ |
+| Image | `![alt](path)` | First as a link, later a preview (F09) | ⬜ |
+| Thematic break | `---`, `***` or `___` on its own line | Full-width line | ⬜ |
+| Escape | `\*` | The character stays literal | ⬜ |
+| Inline HTML | `<br>`, `<kbd>`... | Shown as dimmed text | ⬜ |
 
-### Estensioni GFM (milestone M2)
+### GFM extensions (milestone M2)
 
-| Elemento | Sintassi | Rendering | Stato |
+| Element | Syntax | Rendering | Status |
 |---|---|---|---|
-| Barrato | `~~testo~~` | Testo barrato | ⬜ |
-| Tabelle | righe con `\|` e riga `---` di separazione | Colonne allineate, intestazione in grassetto | ⬜ |
-| Checklist | `- [ ]` / `- [x]` | Checkbox cliccabile che modifica il testo | ⬜ |
-| Autolink esteso | `https://...` senza `<>` | Come un link | ⬜ |
-| Note a piè di pagina | `[^1]` | Apice colorato | ⬜ |
+| Strikethrough | `~~text~~` | Struck-through text | ⬜ |
+| Tables | rows with `\|` and a `---` separator row | Aligned columns, bold header | ⬜ |
+| Task lists | `- [ ]` / `- [x]` | Clickable checkbox that edits the text | ⬜ |
+| Extended autolink | `https://...` without `<>` | Same as a link | ⬜ |
+| Footnotes | `[^1]` | Colored superscript | ⬜ |
 
-## Casi particolari da testare
+## Edge cases to test
 
-- `**grassetto *corsivo* dentro**` (enfasi annidata)
-- `2 * 3 * 4` non deve diventare corsivo
-- `#titolo` senza spazio **non** è un titolo
-- Una riga `---` subito sotto un paragrafo è un titolo setext H2, non una linea
-- Testo dentro un blocco di codice non riceve altri stili
+- `**bold *italic* inside**` (nested emphasis)
+- `2 * 3 * 4` must not become italic
+- `#title` without a space is **not** a heading
+- A `---` line right below a paragraph is a setext H2, not a thematic break
+- Text inside a code block gets no other styles
