@@ -1,14 +1,12 @@
-use std::io;
+//! Rusty Marko entry point: opens the main window and hands control to [`App`].
 
-fn main() {
-    println!("Guess the number!");
-    println!("Plese put your guess in: ");
+use rusty_marko::{APP_NAME, app::App};
 
-    let mut guess = String::new();
+fn main() -> eframe::Result {
+    let options = eframe::NativeOptions {
+        viewport: eframe::egui::ViewportBuilder::default().with_title(APP_NAME),
+        ..Default::default()
+    };
 
-    io::stdin()
-        .read_line(&mut guess)
-        .expect("Failed to read the line");
-
-    println!("You guessed: {guess}");
+    eframe::run_native(APP_NAME, options, Box::new(|cc| Ok(Box::new(App::new(cc)))))
 }

@@ -34,7 +34,7 @@ Branch: `feature/00-project-setup`
 
 - [x] `task/00.1-docs` — `docs/` folder with rules, structure, stack and roadmap
 - [x] `task/00.2-dependencies` — Add `eframe` and `pulldown-cmark` to `Cargo.toml`
-- [ ] `task/00.3-module-skeleton` — `lib.rs`, minimal `main.rs`, top-level modules as in [project-structure.md](project-structure.md)
+- [x] `task/00.3-module-skeleton` — `lib.rs`, minimal `main.rs`, top-level modules as in [project-structure.md](project-structure.md)
 - [ ] `task/00.4-ci` — GitHub Actions: `fmt`, `clippy`, `test` on macOS, Windows and Linux
 - [x] `task/00.5-docs-english` — Translate all documentation to English
 
@@ -181,3 +181,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `task/00.1-docs` | Created the project documentation in `docs/` |
 | 2026-12-17 | `task/00.2-dependencies` | Added `eframe` and `pulldown-cmark` |
 | 2026-12-17 | `task/00.5-docs-english` | Translated all documentation to English |
+| 2026-12-17 | `task/00.3-module-skeleton` | Library/binary split, top-level modules, empty eframe window |
