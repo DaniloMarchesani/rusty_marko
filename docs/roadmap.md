@@ -122,7 +122,7 @@ Branch: `feat/ui`
 - [x] **17.1** `ui/snapshots` — Off-screen screenshots of the app (`egui_kittest`) to review the UI without opening a window
 - [x] **17.2** `ui/syntax` — Markdown syntax hidden by default except on the cursor line (Typora-style); "Show Markdown Syntax" toggle
 - [x] **17.3** `ui/layout` — Comfortable text column: breathing room under the toolbar, width that scales with the window
-- [ ] **17.4** `ui/icons` — Phosphor icon font
+- [x] **17.4** `ui/icons` — Phosphor icon font
 - [ ] **17.5** `ui/toolbar` — Native-looking window: unified title bar on macOS, toolbar with icon buttons, menus behind an icon
 - [ ] **17.6** `ui/status-bar` — Cleaner status bar with icons
 
@@ -248,3 +248,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `ui/snapshots` | Ignored `screenshots` test renders light, dark and wide PNGs via egui_kittest + wgpu |
 | 2026-12-17 | `ui/syntax` | Syntax hidden by default except on the cursor line; View > Show Markdown Syntax brings it back |
 | 2026-12-17 | `ui/layout` | Top/bottom padding, View > Text Width (Narrow/Normal/Wide), one rounded box per code block with its language, bar beside quotes; quote and fence markers hidden off the cursor line |
+| 2026-12-17 | `ui/icons` | Phosphor icon font installed after Inter; `views::icons` names the icons; menu items show them |

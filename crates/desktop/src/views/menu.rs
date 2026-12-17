@@ -5,6 +5,7 @@
 
 use eframe::egui::{self, Button, Frame, KeyboardShortcut, Margin, ThemePreference, Ui};
 
+use super::icons;
 use crate::{
     platform::shortcuts,
     state::{
@@ -37,43 +38,53 @@ pub fn show(ui: &mut Ui, state: MenuState) -> Option<Action> {
 
 fn file_menu(ui: &mut Ui, action: &mut Option<Action>) {
     for (label, shortcut, command) in [
-        ("New", shortcuts::NEW, Action::New),
-        ("Open…", shortcuts::OPEN, Action::Open),
-        ("Save", shortcuts::SAVE, Action::Save),
-        ("Save As…", shortcuts::SAVE_AS, Action::SaveAs),
+        (labeled(icons::NEW, "New"), shortcuts::NEW, Action::New),
+        (labeled(icons::OPEN, "Open…"), shortcuts::OPEN, Action::Open),
+        (labeled(icons::SAVE, "Save"), shortcuts::SAVE, Action::Save),
+        (labeled("", "Save As…"), shortcuts::SAVE_AS, Action::SaveAs),
     ] {
         if command == Action::Save {
             ui.separator();
         }
-        if item(ui, label, shortcut, true) {
+        if item(ui, &label, shortcut, true) {
             *action = Some(command);
         }
     }
     ui.separator();
-    if item(ui, "Quit", shortcuts::QUIT, true) {
+    if item(ui, &labeled("", "Quit"), shortcuts::QUIT, true) {
         *action = Some(Action::Quit);
     }
 }
 
 fn edit_menu(ui: &mut Ui, state: MenuState, action: &mut Option<Action>) {
-    if item(ui, "Undo", shortcuts::UNDO, state.can_undo) {
+    if item(
+        ui,
+        &labeled(icons::UNDO, "Undo"),
+        shortcuts::UNDO,
+        state.can_undo,
+    ) {
         *action = Some(Action::Undo);
     }
-    if item(ui, "Redo", shortcuts::REDO, state.can_redo) {
+    if item(
+        ui,
+        &labeled(icons::REDO, "Redo"),
+        shortcuts::REDO,
+        state.can_redo,
+    ) {
         *action = Some(Action::Redo);
     }
     ui.separator();
-    placeholder(ui, "Cut", shortcuts::CUT);
-    placeholder(ui, "Copy", shortcuts::COPY);
-    placeholder(ui, "Paste", shortcuts::PASTE);
+    placeholder(ui, &labeled("", "Cut"), shortcuts::CUT);
+    placeholder(ui, &labeled("", "Copy"), shortcuts::COPY);
+    placeholder(ui, &labeled("", "Paste"), shortcuts::PASTE);
     ui.separator();
-    placeholder(ui, "Select All", shortcuts::SELECT_ALL);
+    placeholder(ui, &labeled("", "Select All"), shortcuts::SELECT_ALL);
 }
 
 fn view_menu(ui: &mut Ui, state: MenuState, action: &mut Option<Action>) {
-    ui.menu_button("Theme", theme_menu);
+    ui.menu_button(labeled(icons::THEME, "Theme"), theme_menu);
     ui.separator();
-    ui.menu_button("Text Width", |ui| {
+    ui.menu_button(labeled(icons::TEXT_WIDTH, "Text Width"), |ui| {
         for width in TextWidth::ALL {
             if ui
                 .radio(state.view.text_width == width, width.label())
@@ -86,7 +97,7 @@ fn view_menu(ui: &mut Ui, state: MenuState, action: &mut Option<Action>) {
     ui.separator();
     let mut show = state.view.show_syntax;
     if ui
-        .checkbox(&mut show, "Show Markdown Syntax")
+        .checkbox(&mut show, labeled(icons::SYNTAX, "Show Markdown Syntax"))
         .on_hover_text("When off, syntax such as # and ** only shows on the line being edited")
         .changed()
     {
@@ -115,4 +126,11 @@ fn item(ui: &mut Ui, label: &str, shortcut: KeyboardShortcut, enabled: bool) -> 
 /// Adds a disabled item for a feature that does not exist yet.
 fn placeholder(ui: &mut Ui, label: &str, shortcut: KeyboardShortcut) {
     item(ui, label, shortcut, false);
+}
+
+/// A menu label with an icon in front; items without an icon get a blank of the same width
+/// so all labels line up.
+fn labeled(icon: &str, label: &str) -> String {
+    let icon = if icon.is_empty() { "\u{2003}" } else { icon };
+    format!("{icon}  {label}")
 }

@@ -9,6 +9,7 @@ edition = "2024"
 # Versions are declared once here; crates opt in with `name.workspace = true`.
 [workspace.dependencies]
 eframe = "0.38.1"
+egui-phosphor = "0.15.0"
 pulldown-cmark = { version = "0.13.6", default-features = false }
 rfd = "0.18.0"
 

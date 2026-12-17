@@ -10,6 +10,7 @@ path = "src/main.rs"
 
 [dependencies]
 eframe.workspace = true
+egui-phosphor.workspace = true
 rusty-marko-core.workspace = true
 rusty-marko-storage.workspace = true
 rfd.workspace = true
