@@ -19,7 +19,7 @@ Finished features merge into `develop`. Details in [git-workflow.md](git-workflo
 
 | Milestone | Version | Goal | Status |
 |---|---|---|---|
-| M0 | `v0.0.1` | Foundations: project, documentation, empty window | 🟨 |
+| M0 | `v0.0.1` | Foundations: project, documentation, empty window | ✅ |
 | M1 | `v0.1.0` | MVP: type, see Markdown rendered live, open and save files | ⬜ |
 | M2 | `v0.2.0` | GFM, code highlighting, settings | ⬜ |
 | M3 | `v0.3.0` | Writing tools: search, outline, images, export | ⬜ |
@@ -29,16 +29,16 @@ Finished features merge into `develop`. Details in [git-workflow.md](git-workflo
 
 ## M0 — Foundations (`v0.0.1`)
 
-### F00 · Project setup — 🟨
+### F00 · Project setup — ✅
 Branch: `feature/00-project-setup`
 
 - [x] `task/00.1-docs` — `docs/` folder with rules, structure, stack and roadmap
 - [x] `task/00.2-dependencies` — Add `eframe` and `pulldown-cmark` to `Cargo.toml`
 - [x] `task/00.3-module-skeleton` — `lib.rs`, minimal `main.rs`, top-level modules as in [project-structure.md](project-structure.md)
-- [ ] `task/00.4-ci` — GitHub Actions: `fmt`, `clippy`, `test` on macOS, Windows and Linux
+- ⏸️ `task/00.4-ci` — GitHub Actions: `fmt`, `clippy`, `test` on macOS, Windows and Linux. *Postponed: the repository is local only for now; to be done once it is on GitHub.*
 - [x] `task/00.5-docs-english` — Translate all documentation to English
 
-**Done when:** `cargo run` opens an empty window titled "Rusty Marko" and CI is green.
+**Done when:** `cargo run` opens an empty window titled "Rusty Marko". (CI moved out of scope until the repository is on GitHub.)
 
 ---
 
@@ -163,6 +163,7 @@ Branch: `feature/15-packaging` — app icon, installers for macOS (`.dmg`), Wind
 
 Ideas not yet planned:
 
+- CI with GitHub Actions (`task/00.4-ci`), once the repository is published on GitHub
 - Tabs for multiple open files
 - Focus mode (only the current paragraph highlighted)
 - Math formulas (LaTeX)
@@ -182,3 +183,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `task/00.2-dependencies` | Added `eframe` and `pulldown-cmark` |
 | 2026-12-17 | `task/00.5-docs-english` | Translated all documentation to English |
 | 2026-12-17 | `task/00.3-module-skeleton` | Library/binary split, top-level modules, empty eframe window |
+| 2026-12-17 | `feature/00-project-setup` | F00 merged into `develop` (CI postponed) |
