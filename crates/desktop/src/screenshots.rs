@@ -6,9 +6,9 @@
 use std::path::PathBuf;
 
 use eframe::egui::{self, Theme};
-use egui_kittest::Harness;
+use egui_kittest::{Harness, kittest::Queryable};
 
-use crate::app::App;
+use crate::{app::App, views::icons};
 
 const SAMPLE: &str = "# Rusty Marko
 
@@ -34,6 +34,15 @@ fn output_dir() -> PathBuf {
 }
 
 fn capture(name: &str, theme: Theme, size: egui::Vec2) {
+    capture_after(name, theme, size, |_| {});
+}
+
+fn capture_after(
+    name: &str,
+    theme: Theme,
+    size: egui::Vec2,
+    interact: impl FnOnce(&mut Harness<'_, App>),
+) {
     let dir = output_dir();
     std::fs::create_dir_all(&dir).expect("create screenshot dir");
     let file = dir.join("sample.md");
@@ -45,6 +54,8 @@ fn capture(name: &str, theme: Theme, size: egui::Vec2) {
         .with_theme(theme)
         .wgpu()
         .build_eframe(|cc| App::new(cc, Some(file)));
+    harness.run_steps(4);
+    interact(&mut harness);
     harness.run_steps(4);
     let image = harness.render().expect("render");
     image
@@ -58,4 +69,9 @@ fn screenshots() {
     capture("light", Theme::Light, egui::vec2(900.0, 650.0));
     capture("dark", Theme::Dark, egui::vec2(900.0, 650.0));
     capture("wide", Theme::Light, egui::vec2(1400.0, 800.0));
+    capture_after("menu", Theme::Light, egui::vec2(900.0, 650.0), |harness| {
+        harness.get_by_label(icons::MORE).click();
+        harness.run_steps(2);
+        harness.get_by_label_contains("View").hover();
+    });
 }

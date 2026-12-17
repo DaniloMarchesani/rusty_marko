@@ -1,11 +1,11 @@
-//! Top menu bar.
+//! The app menu: every command, grouped as File, Edit and View.
 //!
 //! Items whose feature does not exist yet are disabled placeholders
 //! (see `docs/roadmap.md`).
 
-use eframe::egui::{self, Button, Frame, KeyboardShortcut, Margin, ThemePreference, Ui};
+use eframe::egui::{Atoms, Button, KeyboardShortcut, ThemePreference, Ui};
 
-use super::icons;
+use super::icons::{self, labeled};
 use crate::{
     platform::shortcuts,
     state::{
@@ -22,36 +22,51 @@ pub struct MenuState {
     pub view: ViewOptions,
 }
 
-/// Shows the menu bar in a panel at the top of the window and returns the chosen command.
-pub fn show(ui: &mut Ui, state: MenuState) -> Option<Action> {
-    let mut action = None;
-    let frame = Frame::side_top_panel(ui.style()).inner_margin(Margin::symmetric(8, 4));
-    egui::Panel::top("menu_bar").frame(frame).show(ui, |ui| {
-        egui::MenuBar::new().ui(ui, |ui| {
-            ui.menu_button("File", |ui| file_menu(ui, &mut action));
-            ui.menu_button("Edit", |ui| edit_menu(ui, state, &mut action));
-            ui.menu_button("View", |ui| view_menu(ui, state, &mut action));
-        });
+/// The whole menu as submenus, for the toolbar's "more" button.
+pub fn show_all(ui: &mut Ui, state: MenuState, action: &mut Option<Action>) {
+    ui.menu_button(labeled(Some(icons::FILE_MENU), "File"), |ui| {
+        file_menu(ui, action)
     });
-    action
+    ui.menu_button(labeled(Some(icons::EDIT_MENU), "Edit"), |ui| {
+        edit_menu(ui, state, action)
+    });
+    ui.menu_button(labeled(Some(icons::VIEW_MENU), "View"), |ui| {
+        view_menu(ui, state, action)
+    });
 }
 
 fn file_menu(ui: &mut Ui, action: &mut Option<Action>) {
     for (label, shortcut, command) in [
-        (labeled(icons::NEW, "New"), shortcuts::NEW, Action::New),
-        (labeled(icons::OPEN, "Open…"), shortcuts::OPEN, Action::Open),
-        (labeled(icons::SAVE, "Save"), shortcuts::SAVE, Action::Save),
-        (labeled("", "Save As…"), shortcuts::SAVE_AS, Action::SaveAs),
+        (
+            labeled(Some(icons::NEW), "New"),
+            shortcuts::NEW,
+            Action::New,
+        ),
+        (
+            labeled(Some(icons::OPEN), "Open…"),
+            shortcuts::OPEN,
+            Action::Open,
+        ),
+        (
+            labeled(Some(icons::SAVE), "Save"),
+            shortcuts::SAVE,
+            Action::Save,
+        ),
+        (
+            labeled(None, "Save As…"),
+            shortcuts::SAVE_AS,
+            Action::SaveAs,
+        ),
     ] {
         if command == Action::Save {
             ui.separator();
         }
-        if item(ui, &label, shortcut, true) {
+        if item(ui, label, shortcut, true) {
             *action = Some(command);
         }
     }
     ui.separator();
-    if item(ui, &labeled("", "Quit"), shortcuts::QUIT, true) {
+    if item(ui, labeled(None, "Quit"), shortcuts::QUIT, true) {
         *action = Some(Action::Quit);
     }
 }
@@ -59,7 +74,7 @@ fn file_menu(ui: &mut Ui, action: &mut Option<Action>) {
 fn edit_menu(ui: &mut Ui, state: MenuState, action: &mut Option<Action>) {
     if item(
         ui,
-        &labeled(icons::UNDO, "Undo"),
+        labeled(Some(icons::UNDO), "Undo"),
         shortcuts::UNDO,
         state.can_undo,
     ) {
@@ -67,24 +82,24 @@ fn edit_menu(ui: &mut Ui, state: MenuState, action: &mut Option<Action>) {
     }
     if item(
         ui,
-        &labeled(icons::REDO, "Redo"),
+        labeled(Some(icons::REDO), "Redo"),
         shortcuts::REDO,
         state.can_redo,
     ) {
         *action = Some(Action::Redo);
     }
     ui.separator();
-    placeholder(ui, &labeled("", "Cut"), shortcuts::CUT);
-    placeholder(ui, &labeled("", "Copy"), shortcuts::COPY);
-    placeholder(ui, &labeled("", "Paste"), shortcuts::PASTE);
+    placeholder(ui, labeled(None, "Cut"), shortcuts::CUT);
+    placeholder(ui, labeled(None, "Copy"), shortcuts::COPY);
+    placeholder(ui, labeled(None, "Paste"), shortcuts::PASTE);
     ui.separator();
-    placeholder(ui, &labeled("", "Select All"), shortcuts::SELECT_ALL);
+    placeholder(ui, labeled(None, "Select All"), shortcuts::SELECT_ALL);
 }
 
 fn view_menu(ui: &mut Ui, state: MenuState, action: &mut Option<Action>) {
-    ui.menu_button(labeled(icons::THEME, "Theme"), theme_menu);
+    ui.menu_button(labeled(Some(icons::THEME), "Theme"), theme_menu);
     ui.separator();
-    ui.menu_button(labeled(icons::TEXT_WIDTH, "Text Width"), |ui| {
+    ui.menu_button(labeled(Some(icons::TEXT_WIDTH), "Text Width"), |ui| {
         for width in TextWidth::ALL {
             if ui
                 .radio(state.view.text_width == width, width.label())
@@ -97,7 +112,10 @@ fn view_menu(ui: &mut Ui, state: MenuState, action: &mut Option<Action>) {
     ui.separator();
     let mut show = state.view.show_syntax;
     if ui
-        .checkbox(&mut show, labeled(icons::SYNTAX, "Show Markdown Syntax"))
+        .checkbox(
+            &mut show,
+            labeled(Some(icons::SYNTAX), "Show Markdown Syntax"),
+        )
         .on_hover_text("When off, syntax such as # and ** only shows on the line being edited")
         .changed()
     {
@@ -118,19 +136,12 @@ fn theme_menu(ui: &mut Ui) {
 }
 
 /// Adds a menu item showing its shortcut, and returns whether it was clicked.
-fn item(ui: &mut Ui, label: &str, shortcut: KeyboardShortcut, enabled: bool) -> bool {
+fn item(ui: &mut Ui, label: Atoms<'_>, shortcut: KeyboardShortcut, enabled: bool) -> bool {
     let button = Button::new(label).shortcut_text(ui.ctx().format_shortcut(&shortcut));
     ui.add_enabled(enabled, button).clicked()
 }
 
 /// Adds a disabled item for a feature that does not exist yet.
-fn placeholder(ui: &mut Ui, label: &str, shortcut: KeyboardShortcut) {
+fn placeholder(ui: &mut Ui, label: Atoms<'_>, shortcut: KeyboardShortcut) {
     item(ui, label, shortcut, false);
-}
-
-/// A menu label with an icon in front; items without an icon get a blank of the same width
-/// so all labels line up.
-fn labeled(icon: &str, label: &str) -> String {
-    let icon = if icon.is_empty() { "\u{2003}" } else { icon };
-    format!("{icon}  {label}")
 }

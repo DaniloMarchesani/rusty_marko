@@ -11,7 +11,7 @@ use crate::{
         shortcuts,
     },
     state::{action::Action, document::DocumentState, status::StatusTracker, view::ViewOptions},
-    views::{self, editor::EditorRequest, menu::MenuState},
+    views::{self, editor::EditorRequest, menu::MenuState, toolbar::ToolbarState},
 };
 
 /// Window size on first launch, in logical points.
@@ -159,7 +159,7 @@ fn open_or_report(path: PathBuf) -> Option<DocumentState> {
 }
 
 impl eframe::App for App {
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         // Closing the window (button, Quit, Cmd+Q) must not lose unsaved changes.
         let close_requested = ui.input(|input| input.viewport().close_requested());
         if close_requested && !self.confirm_discard() {
@@ -174,7 +174,12 @@ impl eframe::App for App {
             can_redo: self.document.buffer.can_redo(),
             view: self.view,
         };
-        let menu_action = views::menu::show(ui, menu_state);
+        let toolbar = ToolbarState {
+            menu: menu_state,
+            document_name: &self.document.name(),
+            modified: self.document.buffer.is_modified(),
+        };
+        let menu_action = views::toolbar::show(ui, frame, toolbar);
         views::status_bar::show(ui, &self.document.name(), self.status.info());
 
         let action = shortcut_action.or(menu_action);
