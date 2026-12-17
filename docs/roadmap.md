@@ -191,7 +191,7 @@ Branch: `feat/dist` — released as `v0.1.1`
 
 **Done when:** pushing a `v*` tag publishes a GitHub Release with downloads for macOS, Windows and Linux.
 
-### F25 · App icon — 🚧
+### F25 · App icon — ✅
 Branch: `feat/icon` — the "hash" concept: a `#` in the app's azure and mint on a dark rounded square
 
 - [x] **25.1** `icon/assets` — Master SVG and a generator for the macOS `.icns`, Windows `.ico` and PNG files
@@ -354,3 +354,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `fix/readme-install` | README: first-launch steps for unsigned builds (macOS Open Anyway / `xattr`, Windows Run anyway / Unblock, Smart App Control) |
 | 2026-12-17 | `icon/assets` | assets/icon: master SVG, AppIcon.icns, rusty-marko.ico, 512 px PNGs (full and macOS grid); scripts/make-icons.sh regenerates them with Swift + iconutil |
 | 2026-12-17 | `icon/platforms` | Icon in the .app (CFBundleIconFile), embedded in the Windows .exe by build.rs (winresource), window icon from the PNG, icon in the Linux archive |
+| 2026-12-17 | `feat/icon` | F25 merged: the hash icon on macOS (checked in Finder), Windows (.exe resource, built by CI only) and the window |
