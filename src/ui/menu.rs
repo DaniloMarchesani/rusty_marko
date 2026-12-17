@@ -1,46 +1,65 @@
 //! Top menu bar.
 //!
-//! Most items are disabled placeholders until the features behind them exist
-//! (see `docs/roadmap.md`); their shortcuts are only displayed for now.
+//! Items whose feature does not exist yet are disabled placeholders
+//! (see `docs/roadmap.md`).
 
-use eframe::egui::{
-    self, Button, Frame, Key, KeyboardShortcut, Margin, Modifiers, ThemePreference, Ui,
-};
+use eframe::egui::{self, Button, Frame, KeyboardShortcut, Margin, ThemePreference, Ui};
 
-/// Shows the menu bar in a panel at the top of the window.
-pub fn show(ui: &mut Ui) {
+use super::shortcuts;
+
+/// What the menu needs to know to enable or disable its items.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct MenuState {
+    pub can_undo: bool,
+    pub can_redo: bool,
+}
+
+/// A command chosen from the menu, for the app to carry out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MenuAction {
+    Undo,
+    Redo,
+}
+
+/// Shows the menu bar in a panel at the top of the window and returns the chosen command.
+pub fn show(ui: &mut Ui, state: MenuState) -> Option<MenuAction> {
+    let mut action = None;
     let frame = Frame::side_top_panel(ui.style()).inner_margin(Margin::symmetric(8, 4));
     egui::Panel::top("menu_bar").frame(frame).show(ui, |ui| {
         egui::MenuBar::new().ui(ui, |ui| {
             ui.menu_button("File", file_menu);
-            ui.menu_button("Edit", edit_menu);
+            ui.menu_button("Edit", |ui| edit_menu(ui, state, &mut action));
             ui.menu_button("View", view_menu);
         });
     });
+    action
 }
 
 fn file_menu(ui: &mut Ui) {
-    placeholder(ui, "New", Some(command(Key::N)));
-    placeholder(ui, "Open…", Some(command(Key::O)));
+    placeholder(ui, "New", shortcuts::NEW);
+    placeholder(ui, "Open…", shortcuts::OPEN);
     ui.separator();
-    placeholder(ui, "Save", Some(command(Key::S)));
-    placeholder(ui, "Save As…", Some(command_shift(Key::S)));
+    placeholder(ui, "Save", shortcuts::SAVE);
+    placeholder(ui, "Save As…", shortcuts::SAVE_AS);
     ui.separator();
-    let quit = Button::new("Quit").shortcut_text(ui.ctx().format_shortcut(&command(Key::Q)));
-    if ui.add(quit).clicked() {
+    if item(ui, "Quit", shortcuts::QUIT, true) {
         ui.send_viewport_cmd(egui::ViewportCommand::Close);
     }
 }
 
-fn edit_menu(ui: &mut Ui) {
-    placeholder(ui, "Undo", Some(command(Key::Z)));
-    placeholder(ui, "Redo", Some(command_shift(Key::Z)));
+fn edit_menu(ui: &mut Ui, state: MenuState, action: &mut Option<MenuAction>) {
+    if item(ui, "Undo", shortcuts::UNDO, state.can_undo) {
+        *action = Some(MenuAction::Undo);
+    }
+    if item(ui, "Redo", shortcuts::REDO, state.can_redo) {
+        *action = Some(MenuAction::Redo);
+    }
     ui.separator();
-    placeholder(ui, "Cut", Some(command(Key::X)));
-    placeholder(ui, "Copy", Some(command(Key::C)));
-    placeholder(ui, "Paste", Some(command(Key::V)));
+    placeholder(ui, "Cut", shortcuts::CUT);
+    placeholder(ui, "Copy", shortcuts::COPY);
+    placeholder(ui, "Paste", shortcuts::PASTE);
     ui.separator();
-    placeholder(ui, "Select All", Some(command(Key::A)));
+    placeholder(ui, "Select All", shortcuts::SELECT_ALL);
 }
 
 fn view_menu(ui: &mut Ui) {
@@ -59,21 +78,13 @@ fn theme_menu(ui: &mut Ui) {
     }
 }
 
-/// Adds a disabled menu item, optionally showing its future shortcut.
-fn placeholder(ui: &mut Ui, label: &str, shortcut: Option<KeyboardShortcut>) {
-    let mut button = Button::new(label);
-    if let Some(shortcut) = shortcut {
-        button = button.shortcut_text(ui.ctx().format_shortcut(&shortcut));
-    }
-    ui.add_enabled(false, button);
+/// Adds a menu item showing its shortcut, and returns whether it was clicked.
+fn item(ui: &mut Ui, label: &str, shortcut: KeyboardShortcut, enabled: bool) -> bool {
+    let button = Button::new(label).shortcut_text(ui.ctx().format_shortcut(&shortcut));
+    ui.add_enabled(enabled, button).clicked()
 }
 
-/// `Cmd` on macOS, `Ctrl` elsewhere, plus `key`.
-fn command(key: Key) -> KeyboardShortcut {
-    KeyboardShortcut::new(Modifiers::COMMAND, key)
-}
-
-/// `Cmd+Shift` on macOS, `Ctrl+Shift` elsewhere, plus `key`.
-fn command_shift(key: Key) -> KeyboardShortcut {
-    KeyboardShortcut::new(Modifiers::COMMAND | Modifiers::SHIFT, key)
+/// Adds a disabled item for a feature that does not exist yet.
+fn placeholder(ui: &mut Ui, label: &str, shortcut: KeyboardShortcut) {
+    item(ui, label, shortcut, false);
 }

@@ -7,7 +7,17 @@ use std::{
 
 use eframe::egui;
 
-use crate::{APP_NAME, ui as views};
+use crate::{
+    APP_NAME,
+    editor::{Buffer, stats},
+    ui::{
+        self as views,
+        editor_view::EditorRequest,
+        menu::{MenuAction, MenuState},
+        shortcuts,
+        status_bar::StatusInfo,
+    },
+};
 
 /// Window size on first launch, in logical points.
 pub const DEFAULT_WINDOW_SIZE: [f32; 2] = [900.0, 650.0];
@@ -23,6 +33,14 @@ const UNTITLED: &str = "Untitled";
 pub struct App {
     /// Path of the open document, `None` for a new unsaved one.
     file_path: Option<PathBuf>,
+    /// Text of the open document.
+    buffer: Buffer,
+    /// Whether the editor should take keyboard focus on the next frame.
+    focus_editor: bool,
+    /// Last known cursor position (character index), kept while the editor is unfocused.
+    cursor: usize,
+    /// Cached status bar content, recomputed only when the text or cursor change.
+    status: StatusInfo,
     /// Title currently shown by the window, so it is only sent again when it changes.
     shown_title: String,
 }
@@ -33,13 +51,65 @@ impl App {
         views::theme::install(&cc.egui_ctx);
         Self {
             file_path: None,
-            shown_title: window_title(None),
+            buffer: Buffer::new(),
+            focus_editor: true,
+            cursor: 0,
+            status: StatusInfo::default(),
+            shown_title: window_title(None, false),
         }
+    }
+
+    /// Handles undo/redo shortcuts before the editor sees them, so they go through
+    /// our history instead of the text widget's own.
+    fn consume_shortcuts(ctx: &egui::Context) -> Option<MenuAction> {
+        ctx.input_mut(|input| {
+            // Most specific first: Cmd+Shift+Z would also match Cmd+Z.
+            if input.consume_shortcut(&shortcuts::REDO)
+                || input.consume_shortcut(&shortcuts::REDO_ALT)
+            {
+                Some(MenuAction::Redo)
+            } else if input.consume_shortcut(&shortcuts::UNDO) {
+                Some(MenuAction::Undo)
+            } else {
+                None
+            }
+        })
+    }
+
+    /// Carries out a command and returns where the editor cursor should move, if anywhere.
+    fn apply(&mut self, action: MenuAction) -> Option<usize> {
+        match action {
+            MenuAction::Undo => self.buffer.undo(),
+            MenuAction::Redo => self.buffer.redo(),
+        }
+    }
+
+    /// Recomputes the status bar content if needed and returns whether it changed.
+    fn update_status(&mut self, text_changed: bool, cursor: usize) -> bool {
+        if !text_changed && cursor == self.cursor {
+            return false;
+        }
+        self.cursor = cursor;
+        let text = self.buffer.text();
+        let (line, column) = stats::line_column(text, cursor);
+        let words = if text_changed {
+            stats::word_count(text)
+        } else {
+            self.status.words
+        };
+        let status = StatusInfo {
+            line,
+            column,
+            words,
+        };
+        let changed = status != self.status;
+        self.status = status;
+        changed
     }
 
     /// Updates the OS window title if the open document changed.
     fn sync_window_title(&mut self, ctx: &egui::Context) {
-        let title = window_title(self.file_path.as_deref());
+        let title = window_title(self.file_path.as_deref(), self.buffer.is_modified());
         if title != self.shown_title {
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.clone()));
             self.shown_title = title;
@@ -49,12 +119,45 @@ impl App {
 
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        self.sync_window_title(ui.ctx());
+        let shortcut_action = Self::consume_shortcuts(ui.ctx());
 
         // Side panels must be added before the central one, which takes the remaining space.
-        views::menu::show(ui);
-        views::status_bar::show(ui, &document_name(self.file_path.as_deref()));
-        egui::CentralPanel::default().show(ui, |_ui| {});
+        let menu_state = MenuState {
+            can_undo: self.buffer.can_undo(),
+            can_redo: self.buffer.can_redo(),
+        };
+        let menu_action = views::menu::show(ui, menu_state);
+        views::status_bar::show(ui, &document_name(self.file_path.as_deref()), self.status);
+
+        let cursor = shortcut_action
+            .or(menu_action)
+            .and_then(|action| self.apply(action));
+        let request = EditorRequest {
+            // After a menu click the focus is on the menu: give it back to the text.
+            focus: self.focus_editor || menu_action.is_some(),
+            cursor,
+        };
+        let output = views::editor_view::show(ui, &mut self.buffer, request);
+        self.focus_editor = false;
+
+        if output.changed {
+            let cursor = output
+                .cursor
+                .unwrap_or_else(|| self.buffer.text().chars().count());
+            let now = ui.input(|input| input.time);
+            self.buffer.commit_edit(cursor, now);
+        }
+
+        // Undo/redo replace the text too.
+        let text_changed = output.changed || cursor.is_some();
+        let new_cursor = output.cursor.or(cursor).unwrap_or(self.cursor);
+        if self.update_status(text_changed, new_cursor) {
+            // The status bar was drawn before the editor: show the new values right away.
+            ui.ctx().request_repaint();
+        }
+
+        // After the editor, so the title reflects this frame's edits.
+        self.sync_window_title(ui.ctx());
     }
 }
 
@@ -64,9 +167,11 @@ pub fn document_name(path: Option<&Path>) -> Cow<'_, str> {
         .map_or_else(|| UNTITLED.into(), |name| name.to_string_lossy())
 }
 
-/// Builds the window title: the document's name followed by the app name.
-pub fn window_title(path: Option<&Path>) -> String {
-    format!("{} — {APP_NAME}", document_name(path))
+/// Builds the window title: the document's name followed by the app name,
+/// with a leading dot when there are unsaved changes.
+pub fn window_title(path: Option<&Path>, modified: bool) -> String {
+    let marker = if modified { "● " } else { "" };
+    format!("{marker}{} — {APP_NAME}", document_name(path))
 }
 
 #[cfg(test)]
@@ -75,17 +180,25 @@ mod tests {
 
     #[test]
     fn new_document_is_untitled() {
-        assert_eq!(window_title(None), "Untitled — Rusty Marko");
+        assert_eq!(window_title(None, false), "Untitled — Rusty Marko");
     }
 
     #[test]
     fn title_shows_file_name_only() {
         let path = Path::new("/home/user/notes/todo.md");
-        assert_eq!(window_title(Some(path)), "todo.md — Rusty Marko");
+        assert_eq!(window_title(Some(path), false), "todo.md — Rusty Marko");
     }
 
     #[test]
     fn path_without_file_name_is_untitled() {
-        assert_eq!(window_title(Some(Path::new("/"))), "Untitled — Rusty Marko");
+        assert_eq!(
+            window_title(Some(Path::new("/")), false),
+            "Untitled — Rusty Marko"
+        );
+    }
+
+    #[test]
+    fn modified_document_shows_a_dot() {
+        assert_eq!(window_title(None, true), "● Untitled — Rusty Marko");
     }
 }

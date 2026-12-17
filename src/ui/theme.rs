@@ -10,6 +10,9 @@ use eframe::egui::{
     Shadow, Stroke, Style, TextStyle, Theme, ThemePreference, Visuals,
 };
 
+/// Font size of the document text in the editor.
+pub const EDITOR_FONT_SIZE: f32 = 16.0;
+
 /// Font family name of the semibold UI font, used for headings.
 pub const SEMIBOLD: &str = "Inter-SemiBold";
 
