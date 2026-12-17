@@ -343,3 +343,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `dist/docs` | README Download section (unsigned-build warnings), releasing.md: dry run on release/* push, publish on tag, package table; project structure and roadmap (setup/ci done), CHANGELOG Unreleased |
 | 2026-12-17 | `feat/dist` | F24 merged: license, macOS .app/.dmg script, CI and release workflows (untested until pushed) |
 | 2026-12-17 | `release/0.1.1` | **v0.1.1**: first downloadable release (macOS, Windows, Linux) built by GitHub Actions |
+| 2026-12-17 | `fix/readme-install` | README: first-launch steps for unsigned builds (macOS Open Anyway / `xattr`, Windows Run anyway / Unblock, Smart App Control) |

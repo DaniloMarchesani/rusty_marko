@@ -15,11 +15,36 @@ Ready-to-run builds for macOS, Windows and Linux are on the
 | Windows 10+ | `…-windows-x86_64.zip` | Unzip and run **Rusty Marko.exe** |
 | Linux | `…-linux-x86_64.tar.gz` | Unpack and run `rusty_marko` |
 
-The builds are not signed yet, so the first launch shows a warning:
+### First launch: the "unverified app" warning
 
-- **macOS**: right-click the app → **Open** → **Open** (or System Settings → Privacy & Security →
-  **Open Anyway**).
-- **Windows**: on "Windows protected your PC", click **More info** → **Run anyway**.
+The builds are not signed by Apple or Microsoft yet (signing needs paid developer accounts), so macOS
+and Windows warn before opening them. The app is safe to open; this only has to be done once.
+
+**macOS** — "Apple could not verify that Rusty Marko is free of malware":
+
+1. Drag **Rusty Marko** to Applications and open it once. At the warning, click **Done**.
+2. Open **System Settings → Privacy & Security**, scroll to **Security**, and click **Open Anyway**
+   next to the message about Rusty Marko.
+3. Confirm with your password or Touch ID, then click **Open**.
+
+Or, in Terminal, after copying the app to Applications:
+
+```sh
+xattr -dr com.apple.quarantine "/Applications/Rusty Marko.app"
+```
+
+This also fixes the message "Rusty Marko is damaged and can't be opened".
+
+**Windows** — "Windows protected your PC" (SmartScreen):
+
+- Click **More info** → **Run anyway**.
+- To avoid the warning: before unzipping, right-click the `.zip` → **Properties** → tick **Unblock** →
+  **OK**, then unzip.
+
+On Windows 11 with **Smart App Control** turned on, unsigned apps are blocked with no way to run them;
+until the builds are signed, Rusty Marko cannot be used there.
+
+**Linux**: no warning. If the file manager does not start it, run `chmod +x rusty_marko` once.
 
 ## Run from source
 
