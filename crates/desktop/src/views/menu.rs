@@ -5,14 +5,20 @@
 
 use eframe::egui::{self, Button, Frame, KeyboardShortcut, Margin, ThemePreference, Ui};
 
-use crate::{platform::shortcuts, state::action::Action};
+use crate::{
+    platform::shortcuts,
+    state::{
+        action::Action,
+        view::{TextWidth, ViewOptions},
+    },
+};
 
 /// What the menu needs to know to enable or disable its items.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct MenuState {
     pub can_undo: bool,
     pub can_redo: bool,
-    pub show_syntax: bool,
+    pub view: ViewOptions,
 }
 
 /// Shows the menu bar in a panel at the top of the window and returns the chosen command.
@@ -67,7 +73,18 @@ fn edit_menu(ui: &mut Ui, state: MenuState, action: &mut Option<Action>) {
 fn view_menu(ui: &mut Ui, state: MenuState, action: &mut Option<Action>) {
     ui.menu_button("Theme", theme_menu);
     ui.separator();
-    let mut show = state.show_syntax;
+    ui.menu_button("Text Width", |ui| {
+        for width in TextWidth::ALL {
+            if ui
+                .radio(state.view.text_width == width, width.label())
+                .clicked()
+            {
+                *action = Some(Action::SetTextWidth(width));
+            }
+        }
+    });
+    ui.separator();
+    let mut show = state.view.show_syntax;
     if ui
         .checkbox(&mut show, "Show Markdown Syntax")
         .on_hover_text("When off, syntax such as # and ** only shows on the line being edited")
