@@ -9,29 +9,37 @@ logic without opening the UI.
 rusty_marko/
 ├── Cargo.toml
 ├── Cargo.lock
-├── assets/                 # fonts, icons, resources bundled into the app
+├── assets/
+│   └── fonts/              # Inter and JetBrains Mono (SIL OFL 1.1, licenses alongside)
 ├── docs/                   # project documentation (this folder)
 ├── src/
-│   ├── main.rs             # entry point: creates the eframe window and runs App
+│   ├── main.rs             # entry point: reads the file argument, opens the eframe window
 │   ├── lib.rs              # declares the public modules
-│   ├── app.rs              # struct App: global state and the UI update loop
+│   ├── app.rs              # struct App: state, commands, shortcuts, the per-frame UI loop
 │   ├── editor.rs           # editor module (declares its submodules)
 │   ├── editor/
-│   │   ├── buffer.rs       # document text, edits, "modified" state
-│   │   └── history.rs      # undo / redo
-│   ├── markdown.rs         # markdown module
+│   │   ├── buffer.rs       # document text, "modified" state, undo/redo entry points
+│   │   ├── history.rs      # undo / redo snapshots grouped by typing pauses
+│   │   └── stats.rs        # cursor line/column and word count
+│   ├── markdown.rs         # markdown module: `highlight(text)` runs the whole pipeline
 │   ├── markdown/
-│   │   ├── parser.rs       # text → list of elements with their position (byte range)
-│   │   └── style.rs        # element → logical style (H1, bold, code, marker to dim...)
+│   │   ├── parser.rs       # text → elements with their byte ranges (pulldown-cmark)
+│   │   ├── markers.rs      # where the syntax characters are inside each element
+│   │   ├── style.rs        # nested elements → consecutive spans with a logical style
+│   │   └── cache.rs        # re-parse only when the text changes
 │   ├── ui.rs               # ui module
 │   ├── ui/
-│   │   ├── editor_view.rs  # editor widget: applies styles to the text (egui layouter)
-│   │   ├── menu.rs         # menu bar
-│   │   ├── status_bar.rs   # status bar (line, column, words)
-│   │   └── theme.rs        # colors, fonts, light/dark theme
-│   ├── io.rs               # open, save, save as, recent files
-│   └── config.rs           # user settings (read from and written to disk)
-└── tests/                  # integration tests (e.g. "## x" yields an H2 style)
+│   │   ├── editor_view.rs  # centered writing column (egui TextEdit + layouter)
+│   │   ├── render.rs       # logical style → fonts, sizes, colors; hides markers if asked
+│   │   ├── menu.rs         # menu bar, returns the chosen command
+│   │   ├── shortcuts.rs    # every keyboard shortcut in one place
+│   │   ├── status_bar.rs   # status bar (document, line, column, words)
+│   │   ├── dialogs.rs      # native open/save/error/"save changes?" dialogs
+│   │   └── theme.rs        # palettes, fonts, light/dark styles
+│   ├── io.rs               # read/write files (atomic saves, line endings, BOM, errors)
+│   └── config.rs           # user settings (empty until F08)
+└── tests/
+    └── markdown.rs         # every M1 Markdown element and edge case, via the public API
 ```
 
 The structure grows step by step following the [roadmap](roadmap.md): top-level modules exist from the
