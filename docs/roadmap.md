@@ -160,7 +160,7 @@ Branch: `feat/palette`
 
 **Done when:** no violet is left, and both themes pass the contrast tests.
 
-### F21 · Prototype polish — 🟨
+### F21 · Prototype polish — ✅
 Branch: `feat/polish`
 
 - [x] **21.1** `polish/chrome` — Square icon buttons with the glyph centered on its visible shape; on macOS, the top strip takes the page color when the sidebar is hidden, so the window buttons sit on one surface
@@ -307,3 +307,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `palette/colors` | Grays unchanged; accent is frozen azure (#1C72AE light, #6CC4F2 dark); new accent_soft frozen mint (#5CCB9F / #7FE0BE) for quote bars and text selection |
 | 2026-12-17 | `feat/palette` | F20 merged: azure accent and mint details on the neutral grays |
 | 2026-12-17 | `polish/chrome` | Hand-drawn 30×30 icon buttons centered on the glyph's mesh bounds, with accessibility labels; ⋯ menu uses the same button; page-colored top strip on macOS without the sidebar |
+| 2026-12-17 | `feat/polish` | F21 merged: even icon buttons, clean title strip on macOS |
