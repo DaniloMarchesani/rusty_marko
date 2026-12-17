@@ -9,10 +9,19 @@ rusty_marko/
 ├── Cargo.toml                  # workspace manifest: members and shared dependency versions
 ├── Cargo.lock                  # exact dependency versions (committed: this is an app)
 ├── rustfmt.toml                # shared formatting rules
-├── .gitignore                  # ignores /target
+├── .gitignore                  # ignores /target, /dist and generated license lists
 ├── README.md
+├── CHANGELOG.md                # what changed in each version (Keep a Changelog)
+├── LICENSE-MIT, LICENSE-APACHE # the project's dual license
+├── about.toml, about.hbs       # cargo-about: accepted licenses, THIRD-PARTY-LICENSES.txt template
+├── cliff.toml                  # git-cliff: drafts changelog entries from commits (optional)
+├── .github/workflows/
+│   ├── ci.yml                  # fmt, clippy, test on every push to main/develop and every PR
+│   └── release.yml             # downloads for macOS/Windows/Linux; GitHub Release on v* tags
+├── scripts/
+│   └── package-macos.sh        # builds Rusty Marko.app and its .dmg into dist/
 ├── assets/
-│   └── fonts/                  # Inter and JetBrains Mono (SIL OFL 1.1, licenses alongside)
+│   └── fonts/                  # Inter, JetBrains Mono (OFL 1.1) and the Phosphor icons' license
 ├── docs/                       # project documentation (this folder)
 └── crates/
     ├── core/                   # rusty-marko-core: pure domain, no UI or OS dependency
