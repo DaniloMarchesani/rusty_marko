@@ -33,7 +33,7 @@ Le feature finite si uniscono in `develop`. Dettagli in [git-workflow.md](git-wo
 Branch: `feature/00-project-setup`
 
 - [x] `task/00.1-docs` — Cartella `docs/` con regole, struttura, stack e roadmap
-- [ ] `task/00.2-dependencies` — Aggiungere `eframe` e `pulldown-cmark` al `Cargo.toml`
+- [x] `task/00.2-dependencies` — Aggiungere `eframe` e `pulldown-cmark` al `Cargo.toml`
 - [ ] `task/00.3-module-skeleton` — `lib.rs`, `main.rs` minimo, moduli vuoti come in [project-structure.md](project-structure.md)
 - [ ] `task/00.4-ci` — GitHub Actions: `fmt`, `clippy`, `test` su macOS, Windows e Linux
 

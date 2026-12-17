@@ -14,8 +14,8 @@ Si aggiungono quando la feature corrispondente della [roadmap](roadmap.md) viene
 
 | Crate | Uso | Feature roadmap |
 |---|---|---|
-| `eframe` | Finestra, ciclo dell'app, egui incluso | F01 |
-| `pulldown-cmark` | Parsing Markdown | F03 |
+| `eframe` 0.38 | Finestra, ciclo dell'app, egui incluso. Feature di default (backend `wgpu`) | F00 ✅ |
+| `pulldown-cmark` 0.13 | Parsing Markdown. Senza feature di default: niente HTML né CLI. La feature `html` si aggiungerà per l'esportazione (F12) | F00 ✅ |
 | `anyhow` | Gestione degli errori ai confini dell'app | F05 |
 | `rfd` | Finestre native "Apri" e "Salva" | F05 |
 | `serde` + `toml` | Salvataggio delle impostazioni | F08 |
@@ -40,3 +40,4 @@ Si aggiungono quando la feature corrispondente della [roadmap](roadmap.md) viene
 | Data | Decisione |
 |---|---|
 | 2026-12-17 | Scelti egui/eframe e pulldown-cmark per la prima versione |
+| 2026-12-17 | Aggiunti `eframe` 0.38.1 e `pulldown-cmark` 0.13.6 (senza feature di default) |
