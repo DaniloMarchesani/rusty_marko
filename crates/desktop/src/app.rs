@@ -8,13 +8,13 @@ use std::{
 
 use eframe::egui::{self, KeyboardShortcut};
 use rusty_marko_core::{
-    models::Buffer,
+    models::{Buffer, FileFormat},
     services::{HighlightCache, stats},
 };
+use rusty_marko_storage::files;
 
 use crate::{
     APP_NAME,
-    io::{self, FileFormat},
     ui::{
         self as views,
         dialogs::{self, SaveChoice},
@@ -172,7 +172,7 @@ impl App {
 
     /// Loads `path` as the current document, reporting errors to the user.
     fn load(&mut self, path: PathBuf) -> Option<usize> {
-        match io::read(&path) {
+        match files::read(&path) {
             Ok(document) => {
                 self.buffer = Buffer::from_saved(document.text);
                 self.file_format = document.format;
@@ -207,7 +207,7 @@ impl App {
     }
 
     fn write_to(&mut self, path: PathBuf) -> bool {
-        match io::write(&path, self.buffer.text(), self.file_format) {
+        match files::write(&path, self.buffer.text(), self.file_format) {
             Ok(()) => {
                 self.buffer.mark_saved();
                 self.file_path = Some(path);

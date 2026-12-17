@@ -14,7 +14,7 @@ name = "rusty_marko"
 path = "src/main.rs"
 
 [dependencies]
-anyhow.workspace = true
 eframe.workspace = true
 rusty-marko-core.workspace = true
+rusty-marko-storage.workspace = true
 rfd.workspace = true

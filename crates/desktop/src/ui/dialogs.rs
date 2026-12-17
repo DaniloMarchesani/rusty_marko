@@ -63,11 +63,11 @@ pub fn pick_save_location(current: Option<&Path>, suggested_name: &str) -> Optio
 }
 
 /// Shows an error message.
-pub fn show_error(title: &str, error: &anyhow::Error) {
+pub fn show_error(title: &str, error: &rusty_marko_core::Error) {
     MessageDialog::new()
         .set_level(MessageLevel::Error)
         .set_title(title)
-        .set_description(crate::io::user_message(error))
+        .set_description(error.user_message())
         .set_buttons(MessageButtons::Ok)
         .show();
 }

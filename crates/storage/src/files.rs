@@ -5,42 +5,27 @@
 
 use std::{
     fs,
-    io::{ErrorKind, Write},
+    io::Write,
     path::{Path, PathBuf},
 };
 
-use anyhow::{Context, Result};
+use rusty_marko_core::{
+    Error, Result,
+    models::{Document, FileFormat, LineEnding},
+};
 
 const BOM: &str = "\u{feff}";
 
-/// Line ending style of a file on disk.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum LineEnding {
-    #[default]
-    Lf,
-    CrLf,
-}
-
-/// How a file was encoded on disk, besides its text.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct FileFormat {
-    pub line_ending: LineEnding,
-    /// The file started with a UTF-8 byte order mark.
-    pub bom: bool,
-}
-
-/// A document as loaded from disk: normalized text plus how to write it back.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Document {
-    pub text: String,
-    pub format: FileFormat,
-}
-
 /// Reads a UTF-8 text file, normalizing line endings to `\n`.
 pub fn read(path: &Path) -> Result<Document> {
-    let bytes = fs::read(path).with_context(|| format!("Could not open “{}”", path.display()))?;
-    let raw = String::from_utf8(bytes)
-        .with_context(|| format!("“{}” is not a UTF-8 text file", path.display()))?;
+    let bytes = fs::read(path).map_err(|source| Error::Open {
+        path: path.to_owned(),
+        source,
+    })?;
+    let raw = String::from_utf8(bytes).map_err(|source| Error::NotUtf8 {
+        path: path.to_owned(),
+        source,
+    })?;
 
     let bom = raw.starts_with(BOM);
     let raw = raw.strip_prefix(BOM).unwrap_or(&raw);
@@ -75,7 +60,10 @@ pub fn write(path: &Path, text: &str, format: FileFormat) -> Result<()> {
         // Best effort: the temporary file may not even exist.
         let _ = fs::remove_file(&temp);
     }
-    result.with_context(|| format!("Could not save “{}”", path.display()))
+    result.map_err(|source| Error::Save {
+        path: path.to_owned(),
+        source,
+    })
 }
 
 fn write_and_replace(temp: &Path, path: &Path, contents: &[u8]) -> std::io::Result<()> {
@@ -88,30 +76,6 @@ fn write_and_replace(temp: &Path, path: &Path, contents: &[u8]) -> std::io::Resu
         fs::set_permissions(temp, metadata.permissions())?;
     }
     fs::rename(temp, path)
-}
-
-/// A message for the user: what failed (e.g. `Could not open “a.md”`) and why, in plain
-/// words rather than the operating system's error text when the cause is a common one.
-pub fn user_message(error: &anyhow::Error) -> String {
-    let reason = error
-        .chain()
-        .find_map(|cause| cause.downcast_ref::<std::io::Error>())
-        .and_then(|io_error| plain_reason(io_error.kind()));
-    match reason {
-        Some(reason) => format!("{error}.\n\n{reason}"),
-        None => format!("{error:#}."),
-    }
-}
-
-fn plain_reason(kind: ErrorKind) -> Option<&'static str> {
-    Some(match kind {
-        ErrorKind::NotFound => "The file or its folder does not exist.",
-        ErrorKind::PermissionDenied => "You don't have permission to access it.",
-        ErrorKind::IsADirectory => "It is a folder, not a file.",
-        ErrorKind::StorageFull => "The disk is full.",
-        ErrorKind::ReadOnlyFilesystem => "The disk or folder is read-only.",
-        _ => return None,
-    })
 }
 
 /// A hidden sibling of `path`, unique to this process.
@@ -205,39 +169,19 @@ mod tests {
     }
 
     #[test]
-    fn common_errors_get_a_plain_explanation() {
+    fn missing_file_is_explained_in_plain_words() {
         let path = test_dir("plain").join("nope.md");
-        let message = user_message(&read(&path).expect_err("must fail"));
+        let message = read(&path).expect_err("must fail").user_message();
         assert!(message.starts_with("Could not open"), "{message}");
         assert!(message.contains("does not exist"), "{message}");
-        assert!(!message.contains("os error"), "{message}");
     }
 
     #[test]
-    fn permission_errors_are_explained() {
-        let error = anyhow::Error::from(std::io::Error::from(ErrorKind::PermissionDenied))
-            .context("Could not save “a.md”");
-        assert_eq!(
-            user_message(&error),
-            "Could not save “a.md”.\n\nYou don't have permission to access it."
-        );
-    }
-
-    #[test]
-    fn other_errors_keep_their_details() {
-        let path = test_dir("details").join("image.md");
-        fs::write(&path, [0xFF, 0xFE]).expect("write raw");
-        let message = user_message(&read(&path).expect_err("must fail"));
-        assert!(message.contains("not a UTF-8 text file"), "{message}");
-        assert!(message.contains("invalid utf-8"), "{message}");
-    }
-
-    #[test]
-    fn saving_over_a_folder_is_explained() {
+    fn saving_over_a_folder_fails_cleanly() {
         let dir = test_dir("folder");
-        let message =
-            user_message(&write(&dir, "x", FileFormat::default()).expect_err("must fail"));
-        assert!(message.starts_with("Could not save"), "{message}");
+        let error = write(&dir, "x", FileFormat::default()).expect_err("must fail");
+        assert!(matches!(error, Error::Save { .. }));
+        assert!(dir.is_dir());
     }
 
     #[test]

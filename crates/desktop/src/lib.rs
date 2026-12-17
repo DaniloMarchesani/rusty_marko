@@ -4,7 +4,6 @@
 
 pub mod app;
 pub mod config;
-pub mod io;
 pub mod ui;
 
 /// Application name, used for the window title and the eframe app id.
