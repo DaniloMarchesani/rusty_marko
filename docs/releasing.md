@@ -98,9 +98,12 @@ The macOS package can be built locally with [`scripts/package-macos.sh`](../scri
 The downloads are free to make but **not signed** by Apple or Microsoft (that needs paid developer
 accounts), so the systems warn the first time:
 
-- **macOS**: "Apple cannot check it for malicious software". Right-click the app → **Open** → **Open**;
-  on recent macOS, if there is no Open button: System Settings → Privacy & Security → **Open Anyway**.
-- **Windows**: SmartScreen says "Windows protected your PC". Click **More info** → **Run anyway**.
+- **macOS**: "Apple could not verify…". Right-click → Open no longer bypasses it on recent macOS:
+  System Settings → Privacy & Security → **Open Anyway**, or `xattr -dr com.apple.quarantine` on the app.
+- **Windows**: SmartScreen says "Windows protected your PC": **More info** → **Run anyway**, or
+  **Unblock** in the `.zip`'s properties before unzipping. Smart App Control blocks unsigned apps outright.
+
+The step-by-step instructions for users are in the README's *Download* section.
 
 Signing and notarization are part of roadmap F15 (Distribution), together with an app icon, installers
 and opening `.md` files from the file manager.
