@@ -125,6 +125,7 @@ Branch: `feat/ui`
 - [x] **17.4** `ui/icons` — Phosphor icon font
 - [x] **17.5** `ui/toolbar` — Native-looking window: unified title bar on macOS, toolbar with icon buttons, menus behind an icon
 - [x] **17.6** `ui/status-bar` — Cleaner status bar with icons
+- [x] **17.7** `ui/docs` — Docs for the new UI files and the screenshot workflow
 
 **Done when:** the app looks like a modern native editor in light and dark mode, and headings, bold and links show no
 syntax unless the cursor is on their line.
@@ -251,3 +252,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `ui/icons` | Phosphor icon font installed after Inter; `views::icons` names the icons; menu items show them |
 | 2026-12-17 | `ui/toolbar` | Toolbar replaces the menu bar: New/Open/Save, centered document name with "Edited", Undo/Redo, syntax and theme toggles, File/Edit/View behind ⋯; on macOS it is the title bar (traffic lights inside, drag to move, double-click to zoom) |
 | 2026-12-17 | `ui/status-bar` | Status bar without the file name (now in the toolbar): Markdown badge, position, words and reading time, each with a small icon |
+| 2026-12-17 | `ui/docs` | Project structure lists toolbar, icons, view state and screenshots; guidelines explain how to review the UI |
