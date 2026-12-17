@@ -53,7 +53,7 @@ jobs:
         with:
           targets: aarch64-apple-darwin, x86_64-apple-darwin
       - uses: Swatinem/rust-cache@v2
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v7
         with:
           name: licenses
       - run: scripts/package-macos.sh
@@ -73,7 +73,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v7
         with:
           name: licenses
       - run: cargo build --release --locked -p rusty-marko-desktop
@@ -103,7 +103,7 @@ jobs:
             libxkbcommon-dev libwayland-dev libssl-dev
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v7
         with:
           name: licenses
       - run: cargo build --release --locked -p rusty-marko-desktop
@@ -128,7 +128,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v7
         with:
           pattern: package-*
           path: dist
