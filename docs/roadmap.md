@@ -69,7 +69,7 @@ Branch: `feat/editor`
 **Done when:** you can type plain text in a full-page editor, undo/redo works and the status bar shows
 cursor position and word count.
 
-### F03 · Markdown parser — 🟨
+### F03 · Markdown parser — ✅
 Branch: `feat/parser`
 
 - [x] **03.1** `parser/core` — `markdown::parse(&str)` using `pulldown-cmark` with source offsets
@@ -200,3 +200,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `parser/markers` | Syntax markers (heading #, emphasis delimiters, backticks, fences, quote >, link brackets/URL, escapes) and list markers |
 | 2026-12-17 | `parser/tests` | 25 integration tests in `tests/markdown.rs` covering every M1 element and edge case; `markdown::highlight` helper |
 | 2026-12-17 | `parser/cache` | `HighlightCache` re-parses only when the text changes |
+| 2026-12-17 | `feat/parser` | F03 merged into `develop`: parser, styled spans, markers, tests, cache |
