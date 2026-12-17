@@ -112,6 +112,7 @@ jobs:
           name="Rusty-Marko-$(cargo pkgid -p rusty-marko-desktop | sed 's/.*[#@]//')-linux-x86_64"
           mkdir -p "dist/$name/Licenses"
           cp target/release/rusty_marko "dist/$name/rusty_marko"
+          cp assets/icon/rusty-marko.png "dist/$name/rusty-marko.png"
           cp LICENSE-MIT LICENSE-APACHE assets/fonts/*-LICENSE.txt THIRD-PARTY-LICENSES.txt "dist/$name/Licenses/"
           tar -C dist -czf "dist/$name.tar.gz" "$name"
       - uses: actions/upload-artifact@v6
