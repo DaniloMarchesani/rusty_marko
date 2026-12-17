@@ -27,6 +27,11 @@ cargo test
 | `rusty-marko-storage` | `crates/storage` | Reading and writing files on disk |
 | `rusty-marko-desktop` | `crates/desktop` | The `rusty_marko` app: window, UI, OS integration |
 
+## Versions
+
+Releases are tagged `vX.Y.Z` ([SemVer](https://semver.org/)); what changed in each one is in
+[CHANGELOG.md](CHANGELOG.md).
+
 ## Documentation
 
 Project rules, structure, stack and roadmap live in [`docs/`](docs/README.md).
