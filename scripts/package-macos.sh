@@ -8,7 +8,9 @@
 # Mac only. It is signed ad hoc: free, enough for the app to run, but not notarized by Apple, so
 # macOS asks for confirmation the first time it is opened (see docs/releasing.md).
 #
-# Needs cargo-about (`cargo install --locked cargo-about --features cli`) for the license list.
+# The license list is THIRD-PARTY-LICENSES.txt if it exists (the release workflow makes it once for
+# every platform), otherwise it is generated with cargo-about
+# (`cargo install --locked cargo-about --features cli`).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -80,7 +82,11 @@ PLIST
 licenses="$app/Contents/Resources/Licenses"
 mkdir -p "$licenses"
 cp LICENSE-MIT LICENSE-APACHE assets/fonts/*-LICENSE.txt "$licenses/"
-cargo about generate --workspace about.hbs -o "$licenses/THIRD-PARTY-LICENSES.txt"
+if [[ -f THIRD-PARTY-LICENSES.txt ]]; then
+    cp THIRD-PARTY-LICENSES.txt "$licenses/"
+else
+    cargo about generate --workspace about.hbs -o "$licenses/THIRD-PARTY-LICENSES.txt"
+fi
 
 # 4. Ad-hoc signature: required for the arm64 binary to launch, costs nothing.
 codesign --force --deep --sign - "$app"

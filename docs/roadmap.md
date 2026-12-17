@@ -186,7 +186,7 @@ Branch: `feat/dist` — released as `v0.1.1`
 
 - [x] **24.1** `dist/license` — MIT OR Apache-2.0 license, font and icon notices, third-party licenses generated with `cargo about`
 - [x] **24.2** `dist/macos` — Script that builds `Rusty Marko.app` (universal when both Mac targets are installed) and a `.dmg`
-- [ ] **24.3** `dist/ci` — GitHub Actions: checks on every push and pull request; on a `v*` tag, builds macOS, Windows and Linux and publishes a GitHub Release with the changelog notes
+- [x] **24.3** `dist/ci` — GitHub Actions: checks on every push and pull request; on a `v*` tag, builds macOS, Windows and Linux and publishes a GitHub Release with the changelog notes
 - [ ] **24.4** `dist/docs` — How to download and open the app, how releases are built
 
 **Done when:** pushing a `v*` tag publishes a GitHub Release with downloads for macOS, Windows and Linux.
@@ -340,3 +340,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `release/0.1.0` | **v0.1.0 released** (M1 · MVP): CHANGELOG.md, release procedure in releasing.md, git-cliff config |
 | 2026-12-17 | `dist/license` | LICENSE-MIT, LICENSE-APACHE, license metadata in every crate, Phosphor notice, about.toml/about.hbs (permissive licenses only, no dev/build deps, 4 targets) |
 | 2026-12-17 | `dist/macos` | scripts/package-macos.sh: release build per installed Mac target (lipo when both), .app with Info.plist, licenses in Resources, ad-hoc signature, UDZO .dmg with Applications link; tried locally: app launches, dmg mounts (7.4 MB, arm64) |
+| 2026-12-17 | `dist/ci` | ci.yml (fmt, clippy, test on ubuntu-22.04); release.yml: licenses once, macOS universal .dmg, Windows .zip, Linux .tar.gz; dry run on release/* branches, GitHub Release on v* tags with notes from CHANGELOG; no console window on Windows release builds |
