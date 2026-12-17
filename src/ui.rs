@@ -2,6 +2,7 @@
 
 pub mod editor_view;
 pub mod menu;
+pub mod render;
 pub mod shortcuts;
 pub mod status_bar;
 pub mod theme;

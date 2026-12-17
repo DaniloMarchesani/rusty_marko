@@ -10,6 +10,7 @@ use eframe::egui;
 use crate::{
     APP_NAME,
     editor::{Buffer, stats},
+    markdown::HighlightCache,
     ui::{
         self as views,
         editor_view::EditorRequest,
@@ -35,8 +36,12 @@ pub struct App {
     file_path: Option<PathBuf>,
     /// Text of the open document.
     buffer: Buffer,
+    /// Parsed Markdown of the document, reused across frames.
+    highlight_cache: HighlightCache,
     /// Whether the editor should take keyboard focus on the next frame.
     focus_editor: bool,
+    /// Hide Markdown syntax except on the cursor line (experimental, off by default).
+    hide_markers: bool,
     /// Last known cursor position (character index), kept while the editor is unfocused.
     cursor: usize,
     /// Cached status bar content, recomputed only when the text or cursor change.
@@ -52,7 +57,9 @@ impl App {
         Self {
             file_path: None,
             buffer: Buffer::new(),
+            highlight_cache: HighlightCache::new(),
             focus_editor: true,
+            hide_markers: false,
             cursor: 0,
             status: StatusInfo::default(),
             shown_title: window_title(None, false),
@@ -81,6 +88,10 @@ impl App {
         match action {
             MenuAction::Undo => self.buffer.undo(),
             MenuAction::Redo => self.buffer.redo(),
+            MenuAction::ToggleHideMarkers => {
+                self.hide_markers = !self.hide_markers;
+                None
+            }
         }
     }
 
@@ -125,6 +136,7 @@ impl eframe::App for App {
         let menu_state = MenuState {
             can_undo: self.buffer.can_undo(),
             can_redo: self.buffer.can_redo(),
+            hide_markers: self.hide_markers,
         };
         let menu_action = views::menu::show(ui, menu_state);
         views::status_bar::show(ui, &document_name(self.file_path.as_deref()), self.status);
@@ -136,8 +148,11 @@ impl eframe::App for App {
             // After a menu click the focus is on the menu: give it back to the text.
             focus: self.focus_editor || menu_action.is_some(),
             cursor,
+            hide_markers: self.hide_markers,
+            last_cursor: cursor.unwrap_or(self.cursor),
         };
-        let output = views::editor_view::show(ui, &mut self.buffer, request);
+        let output =
+            views::editor_view::show(ui, &mut self.buffer, &mut self.highlight_cache, request);
         self.focus_editor = false;
 
         if output.changed {
