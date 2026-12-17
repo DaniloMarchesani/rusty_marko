@@ -94,12 +94,15 @@ fn screenshots() {
         Theme::Light,
         egui::vec2(1200.0, 780.0),
         |harness| {
-            let typed = "\n## Typed heading\n\nSome **bold** and *italic* words";
-            for piece in typed.split_inclusive(' ') {
-                harness
-                    .input_mut()
-                    .events
-                    .push(egui::Event::Text(piece.to_owned()));
+            // No space after `##`: the app adds it as soon as the `T` is typed.
+            let typed = "\n##Typed heading\n\nSome **bold** and *italic* words";
+            for character in typed.chars() {
+                if character == '\n' {
+                    harness.key_press(egui::Key::Enter);
+                } else {
+                    let event = egui::Event::Text(character.to_string());
+                    harness.input_mut().events.push(event);
+                }
                 harness.step();
             }
         },
