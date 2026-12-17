@@ -2,6 +2,7 @@
 //!
 //! This module must not depend on egui.
 
+mod markers;
 mod parser;
 mod style;
 
