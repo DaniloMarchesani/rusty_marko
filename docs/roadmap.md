@@ -20,7 +20,7 @@ Finished features merge into `develop`. Details in [git-workflow.md](git-workflo
 | Milestone | Version | Goal | Status |
 |---|---|---|---|
 | M0 | `v0.0.1` | Foundations: project, documentation, empty window | ✅ |
-| M1 | `v0.1.0` | MVP: type, see Markdown rendered live, open and save files | ⬜ |
+| M1 | `v0.1.0` | MVP: type, see Markdown rendered live, open and save files | 🟨 |
 | M2 | `v0.2.0` | GFM, code highlighting, settings | ⬜ |
 | M3 | `v0.3.0` | Writing tools: search, outline, images, export | ⬜ |
 | M4 | `v1.0.0` | Polish, performance, installers | ⬜ |
@@ -47,10 +47,10 @@ Branch: `feature/00-project-setup`
 Suggested order: F01 → F02 → F03 → F04 → F05. F03 has no UI dependency and can be developed in parallel
 with F01/F02.
 
-### F01 · App shell — ⬜
+### F01 · App shell — 🟨
 Branch: `feature/01-app-shell`
 
-- [ ] `task/01.1-window` — Default and minimum window size, title showing the file name (`Untitled` for a new document)
+- [x] `task/01.1-window` — Default and minimum window size, title showing the file name (`Untitled` for a new document)
 - [ ] `task/01.2-layout` — Top menu bar (File, Edit, View — items can be disabled placeholders), central area, bottom status bar
 - [ ] `task/01.3-theme` — Light and dark theme following the system setting, base fonts and sizes in `ui/theme.rs`
 
@@ -184,3 +184,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `task/00.5-docs-english` | Translated all documentation to English |
 | 2026-12-17 | `task/00.3-module-skeleton` | Library/binary split, top-level modules, empty eframe window |
 | 2026-12-17 | `feature/00-project-setup` | F00 merged into `develop` (CI postponed) |
+| 2026-12-17 | `task/01.1-window` | Default (900×650) and minimum (400×300) window size, title with file name |
