@@ -18,6 +18,10 @@ pub struct MenuState {
 /// A command chosen from the menu, for the app to carry out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MenuAction {
+    New,
+    Open,
+    Save,
+    SaveAs,
     Undo,
     Redo,
     ToggleHideMarkers,
@@ -29,7 +33,7 @@ pub fn show(ui: &mut Ui, state: MenuState) -> Option<MenuAction> {
     let frame = Frame::side_top_panel(ui.style()).inner_margin(Margin::symmetric(8, 4));
     egui::Panel::top("menu_bar").frame(frame).show(ui, |ui| {
         egui::MenuBar::new().ui(ui, |ui| {
-            ui.menu_button("File", file_menu);
+            ui.menu_button("File", |ui| file_menu(ui, &mut action));
             ui.menu_button("Edit", |ui| edit_menu(ui, state, &mut action));
             ui.menu_button("View", |ui| view_menu(ui, state, &mut action));
         });
@@ -37,12 +41,20 @@ pub fn show(ui: &mut Ui, state: MenuState) -> Option<MenuAction> {
     action
 }
 
-fn file_menu(ui: &mut Ui) {
-    placeholder(ui, "New", shortcuts::NEW);
-    placeholder(ui, "Open…", shortcuts::OPEN);
-    ui.separator();
-    placeholder(ui, "Save", shortcuts::SAVE);
-    placeholder(ui, "Save As…", shortcuts::SAVE_AS);
+fn file_menu(ui: &mut Ui, action: &mut Option<MenuAction>) {
+    for (label, shortcut, command) in [
+        ("New", shortcuts::NEW, MenuAction::New),
+        ("Open…", shortcuts::OPEN, MenuAction::Open),
+        ("Save", shortcuts::SAVE, MenuAction::Save),
+        ("Save As…", shortcuts::SAVE_AS, MenuAction::SaveAs),
+    ] {
+        if command == MenuAction::Save {
+            ui.separator();
+        }
+        if item(ui, label, shortcut, true) {
+            *action = Some(command);
+        }
+    }
     ui.separator();
     if item(ui, "Quit", shortcuts::QUIT, true) {
         ui.send_viewport_cmd(egui::ViewportCommand::Close);
