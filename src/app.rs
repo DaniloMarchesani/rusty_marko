@@ -2,6 +2,7 @@
 
 use std::{
     borrow::Cow,
+    ffi::OsString,
     path::{Path, PathBuf},
 };
 
@@ -68,9 +69,24 @@ pub struct App {
 }
 
 impl App {
-    /// Creates the app. Called once by eframe before the first frame.
-    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+    /// Creates the app, opening `file` if given. Called once by eframe before the first frame.
+    ///
+    /// A `file` that does not exist yet starts an empty document that will be saved there.
+    pub fn new(cc: &eframe::CreationContext<'_>, file: Option<PathBuf>) -> Self {
         views::theme::install(&cc.egui_ctx);
+        let mut app = Self::empty();
+        if let Some(path) = file {
+            if path.exists() {
+                app.load(path);
+            } else {
+                app.file_path = Some(path);
+            }
+            app.update_status(true, 0);
+        }
+        app
+    }
+
+    fn empty() -> Self {
         Self {
             file_path: None,
             file_format: FileFormat::default(),
@@ -291,6 +307,16 @@ impl eframe::App for App {
     }
 }
 
+/// The file to open, from the command line arguments (without the program name).
+///
+/// The first argument not starting with `-` is the file; flags are ignored, including the
+/// `-psn_…` argument macOS may add when launching from the Finder.
+pub fn file_argument(args: impl IntoIterator<Item = OsString>) -> Option<PathBuf> {
+    args.into_iter()
+        .find(|arg| !arg.to_string_lossy().starts_with('-'))
+        .map(PathBuf::from)
+}
+
 /// Name to display for a document: its file name, or "Untitled" if it has none.
 pub fn document_name(path: Option<&Path>) -> Cow<'_, str> {
     path.and_then(Path::file_name)
@@ -325,6 +351,32 @@ mod tests {
         for (i, (a, _)) in SHORTCUTS.iter().enumerate() {
             assert!(SHORTCUTS[i + 1..].iter().all(|(b, _)| a != b), "{a:?}");
         }
+    }
+
+    fn args(list: &[&str]) -> Vec<OsString> {
+        list.iter().map(OsString::from).collect()
+    }
+
+    #[test]
+    fn no_arguments_means_no_file() {
+        assert_eq!(file_argument(args(&[])), None);
+    }
+
+    #[test]
+    fn first_argument_is_the_file() {
+        assert_eq!(
+            file_argument(args(&["notes.md", "other.md"])),
+            Some(PathBuf::from("notes.md"))
+        );
+    }
+
+    #[test]
+    fn flags_are_skipped() {
+        assert_eq!(
+            file_argument(args(&["-psn_0_12345", "--verbose", "a.md"])),
+            Some(PathBuf::from("a.md"))
+        );
+        assert_eq!(file_argument(args(&["-psn_0_12345"])), None);
     }
 
     #[test]
