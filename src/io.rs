@@ -5,7 +5,7 @@
 
 use std::{
     fs,
-    io::Write,
+    io::{ErrorKind, Write},
     path::{Path, PathBuf},
 };
 
@@ -88,6 +88,30 @@ fn write_and_replace(temp: &Path, path: &Path, contents: &[u8]) -> std::io::Resu
         fs::set_permissions(temp, metadata.permissions())?;
     }
     fs::rename(temp, path)
+}
+
+/// A message for the user: what failed (e.g. `Could not open “a.md”`) and why, in plain
+/// words rather than the operating system's error text when the cause is a common one.
+pub fn user_message(error: &anyhow::Error) -> String {
+    let reason = error
+        .chain()
+        .find_map(|cause| cause.downcast_ref::<std::io::Error>())
+        .and_then(|io_error| plain_reason(io_error.kind()));
+    match reason {
+        Some(reason) => format!("{error}.\n\n{reason}"),
+        None => format!("{error:#}."),
+    }
+}
+
+fn plain_reason(kind: ErrorKind) -> Option<&'static str> {
+    Some(match kind {
+        ErrorKind::NotFound => "The file or its folder does not exist.",
+        ErrorKind::PermissionDenied => "You don't have permission to access it.",
+        ErrorKind::IsADirectory => "It is a folder, not a file.",
+        ErrorKind::StorageFull => "The disk is full.",
+        ErrorKind::ReadOnlyFilesystem => "The disk or folder is read-only.",
+        _ => return None,
+    })
 }
 
 /// A hidden sibling of `path`, unique to this process.
@@ -178,6 +202,42 @@ mod tests {
         fs::write(&path, [0xFF, 0xFE, 0x00, 0x80]).expect("write raw");
         let error = read(&path).expect_err("must fail");
         assert!(format!("{error}").contains("not a UTF-8 text file"));
+    }
+
+    #[test]
+    fn common_errors_get_a_plain_explanation() {
+        let path = test_dir("plain").join("nope.md");
+        let message = user_message(&read(&path).expect_err("must fail"));
+        assert!(message.starts_with("Could not open"), "{message}");
+        assert!(message.contains("does not exist"), "{message}");
+        assert!(!message.contains("os error"), "{message}");
+    }
+
+    #[test]
+    fn permission_errors_are_explained() {
+        let error = anyhow::Error::from(std::io::Error::from(ErrorKind::PermissionDenied))
+            .context("Could not save “a.md”");
+        assert_eq!(
+            user_message(&error),
+            "Could not save “a.md”.\n\nYou don't have permission to access it."
+        );
+    }
+
+    #[test]
+    fn other_errors_keep_their_details() {
+        let path = test_dir("details").join("image.md");
+        fs::write(&path, [0xFF, 0xFE]).expect("write raw");
+        let message = user_message(&read(&path).expect_err("must fail"));
+        assert!(message.contains("not a UTF-8 text file"), "{message}");
+        assert!(message.contains("invalid utf-8"), "{message}");
+    }
+
+    #[test]
+    fn saving_over_a_folder_is_explained() {
+        let dir = test_dir("folder");
+        let message =
+            user_message(&write(&dir, "x", FileFormat::default()).expect_err("must fail"));
+        assert!(message.starts_with("Could not save"), "{message}");
     }
 
     #[test]
