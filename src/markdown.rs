@@ -3,5 +3,7 @@
 //! This module must not depend on egui.
 
 mod parser;
+mod style;
 
 pub use parser::{Element, ElementKind, parse};
+pub use style::{Style, StyledSpan, styled_spans};
