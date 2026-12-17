@@ -174,7 +174,7 @@ Branch: `feat/float`
 
 **Done when:** the side panels look like cards floating above the page, in both themes.
 
-### F23 · Smooth theme switch — 🟨
+### F23 · Smooth theme switch — ✅
 Branch: `feat/theme-switch`
 
 - [x] **23.1** `theme-switch/fast` — Cache the laid-out text and its decorations, locate positions in one pass, optimize dependencies in dev builds, fade between themes
@@ -325,3 +325,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `float/panels` | chrome::floating_card (radius 12, shadow, border, gaps); ribbon on the page color; one title-bar strip for the whole window; status box as a rounded card, left of the outline when shown; outline screenshot |
 | 2026-12-17 | `feat/float` | F22 merged: rounded, shadowed cards for sidebar, outline and status box |
 | 2026-12-17 | `theme-switch/fast` | ~250 KB doc, release: idle frame 39→~10 ms, theme switch 55→~30 ms; debug: switch 640→~44 ms. EditorCache (galley + decorations), single-pass Locator, dev opt-level 2 for deps, 0.22 s fade; perf test |
+| 2026-12-17 | `feat/theme-switch` | F23 merged: cached layout and decorations, fade between themes |
