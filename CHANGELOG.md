@@ -7,6 +7,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Downloads for macOS (universal `.dmg`), Windows (`.zip`) and Linux (`.tar.gz`) on each GitHub Release,
+  with the licenses of everything they contain.
+- Licensed under MIT OR Apache-2.0.
+
+### Fixed
+
+- Windows builds no longer open a console window next to the editor.
+
 ## [0.1.0] - 2026-12-17
 
 First usable version: a Markdown note editor that renders as you type.

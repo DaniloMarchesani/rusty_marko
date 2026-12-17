@@ -1,0 +1,152 @@
+# Builds the downloads for macOS, Windows and Linux.
+#
+# - On a release branch (release/X.Y.Z): a dry run. Everything is built and packaged, nothing is
+#   published; the packages can be downloaded from the run's page to try them.
+# - On a version tag (vX.Y.Z): the same, then a GitHub Release is published with the packages
+#   and, as notes, that version's section of CHANGELOG.md.
+#
+# See docs/releasing.md.
+name: Release
+
+on:
+  push:
+    branches: ["release/**"]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  licenses:
+    name: Check version, list licenses
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Version from Cargo.toml matches the tag or branch, and has a changelog section
+        run: |
+          version=$(cargo pkgid -p rusty-marko-desktop | sed 's/.*[#@]//')
+          case "$GITHUB_REF_NAME" in
+            "v$version" | "release/$version") ;;
+            *) echo "::error::$GITHUB_REF_NAME does not match version $version in Cargo.toml"; exit 1 ;;
+          esac
+          grep -q "^## \[$version\]" CHANGELOG.md \
+            || { echo "::error::CHANGELOG.md has no section for $version"; exit 1; }
+
+      - run: cargo install --locked cargo-about --features cli
+      - run: cargo about generate --workspace about.hbs -o THIRD-PARTY-LICENSES.txt
+      - uses: actions/upload-artifact@v6
+        with:
+          name: licenses
+          path: THIRD-PARTY-LICENSES.txt
+
+  macos:
+    name: macOS (universal)
+    needs: licenses
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/download-artifact@v6
+        with:
+          name: licenses
+      - run: scripts/package-macos.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: package-macos
+          path: dist/*.dmg
+
+  windows:
+    name: Windows (x86_64)
+    needs: licenses
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/download-artifact@v6
+        with:
+          name: licenses
+      - run: cargo build --release --locked -p rusty-marko-desktop
+      - name: Package
+        run: |
+          name="Rusty-Marko-$(cargo pkgid -p rusty-marko-desktop | sed 's/.*[#@]//')-windows-x86_64"
+          mkdir -p "dist/$name/Licenses"
+          cp target/release/rusty_marko.exe "dist/$name/Rusty Marko.exe"
+          cp LICENSE-MIT LICENSE-APACHE assets/fonts/*-LICENSE.txt THIRD-PARTY-LICENSES.txt "dist/$name/Licenses/"
+          cd dist && 7z a -tzip "$name.zip" "$name"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: package-windows
+          path: dist/*.zip
+
+  linux:
+    name: Linux (x86_64)
+    needs: licenses
+    # The oldest supported runner: the binary then runs on distributions with an older glibc too.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+            libxkbcommon-dev libwayland-dev libssl-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/download-artifact@v6
+        with:
+          name: licenses
+      - run: cargo build --release --locked -p rusty-marko-desktop
+      - name: Package
+        run: |
+          name="Rusty-Marko-$(cargo pkgid -p rusty-marko-desktop | sed 's/.*[#@]//')-linux-x86_64"
+          mkdir -p "dist/$name/Licenses"
+          cp target/release/rusty_marko "dist/$name/rusty_marko"
+          cp LICENSE-MIT LICENSE-APACHE assets/fonts/*-LICENSE.txt THIRD-PARTY-LICENSES.txt "dist/$name/Licenses/"
+          tar -C dist -czf "dist/$name.tar.gz" "$name"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: package-linux
+          path: dist/*.tar.gz
+
+  release:
+    name: Publish the GitHub Release
+    needs: [macos, windows, linux]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: package-*
+          path: dist
+          merge-multiple: true
+      - name: Release notes from CHANGELOG.md
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v heading="## [$version]" '
+            index($0, heading) == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found && /^\[.*\]: / { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          cat notes.md
+          test -s notes.md
+      - uses: softprops/action-gh-release@v3
+        with:
+          name: ${{ github.ref_name }}
+          body_path: notes.md
+          files: dist/*
+          fail_on_unmatched_files: true
