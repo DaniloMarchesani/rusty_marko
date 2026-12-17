@@ -13,7 +13,8 @@ use crate::{
     io::{self, FileFormat},
     markdown::HighlightCache,
     ui::{
-        self as views, dialogs,
+        self as views,
+        dialogs::{self, SaveChoice},
         editor_view::EditorRequest,
         menu::{MenuAction, MenuState},
         shortcuts,
@@ -97,8 +98,14 @@ impl App {
     /// Carries out a command and returns where the editor cursor should move, if anywhere.
     fn apply(&mut self, action: MenuAction) -> Option<usize> {
         match action {
-            MenuAction::New => Some(self.new_document()),
-            MenuAction::Open => self.open_document(),
+            MenuAction::New => self.confirm_discard().then(|| self.new_document()),
+            MenuAction::Open => {
+                if self.confirm_discard() {
+                    self.open_document()
+                } else {
+                    None
+                }
+            }
             MenuAction::Save => {
                 self.save();
                 None
@@ -115,6 +122,19 @@ impl App {
                 self.hide_markers = !self.hide_markers;
                 None
             }
+        }
+    }
+
+    /// Makes sure unsaved changes are not lost: asks the user to save them, discard them or
+    /// cancel. Returns whether it is OK to replace or close the document.
+    fn confirm_discard(&mut self) -> bool {
+        if !self.buffer.is_modified() {
+            return true;
+        }
+        match dialogs::ask_save_changes(&document_name(self.file_path.as_deref())) {
+            SaveChoice::Save => self.save(),
+            SaveChoice::Discard => true,
+            SaveChoice::Cancel => false,
         }
     }
 
@@ -217,6 +237,12 @@ impl App {
 
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        // Closing the window (button, Quit, Cmd+Q) must not lose unsaved changes.
+        let close_requested = ui.input(|input| input.viewport().close_requested());
+        if close_requested && !self.confirm_discard() {
+            ui.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+        }
+
         let shortcut_action = Self::consume_shortcuts(ui.ctx());
 
         // Side panels must be added before the central one, which takes the remaining space.
