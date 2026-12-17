@@ -33,6 +33,7 @@ rusty_marko/
     │   │       ├── spans.rs    # nested elements → consecutive spans with a logical style
     │   │       ├── highlight.rs# the whole pipeline + a cache that re-parses only on change
     │   │       ├── outline.rs  # the document's headings, and the section holding a position
+    │   │       ├── autoformat.rs # fixes while typing: the space after a heading's #s
     │   │       └── stats.rs    # cursor line/column and word count
     │   └── tests/
     │       └── markdown.rs     # every M1 Markdown element and edge case, via the public API
@@ -58,16 +59,16 @@ rusty_marko/
             │   └── view.rs     # View menu choices: syntax, text width, sidebar, outline
             ├── views.rs
             ├── views/
-            │   ├── chrome.rs   # header height, icon buttons, macOS title-bar integration
-            │   ├── ribbon.rs   # thin icon column on the left edge
+            │   ├── chrome.rs   # title-strip height, icon buttons, macOS title-bar integration
+            │   ├── ribbon.rs   # thin icon column on the left edge: every control and the ⋯ menu
             │   ├── sidebar.rs  # file explorer panel
-            │   ├── header.rs   # editor header: folder / file breadcrumb, view toggles, ⋯ menu
             │   ├── editor.rs   # inline title + text column (TextEdit + layouter), code boxes,
             │   │               # quote bars, bullet dots
-            │   ├── render.rs   # logical style → fonts, sizes, colors; hides syntax if asked
-            │   ├── outline.rs  # right panel listing the headings
+            │   ├── render.rs   # logical style → fonts, sizes, colors; hides the syntax the
+            │   │               # cursor does not touch
+            │   ├── outline.rs  # right panel listing the headings (hidden by default)
             │   ├── status_bar.rs # small status box in the bottom-right corner
-            │   ├── menu.rs     # File/Edit/View menus, behind the header's ⋯ button
+            │   ├── menu.rs     # File/Edit/View menus, behind the ribbon's ⋯ button
             │   ├── icons.rs    # Phosphor icons and helpers to draw them
             │   └── theme.rs    # palettes, fonts, light/dark styles
             ├── screenshots.rs  # test only: renders the UI to PNG files (ignored by default)
@@ -123,14 +124,17 @@ Check with `cargo tree -p rusty-marko-core -e normal`.
 ## Window layout
 
 ```
-┌────┬──────────────┬──────────────────────────────────┬──────────────┐
-│    │  [+][📂][◧]  │      Folder / note.md     </> ☰ ⋯│   Outline    │  ← header row (title bar on macOS)
-│ ri │ FOLDER       │                                  │ Heading 1    │
-│ bb │ ▸ Subfolder  │   Note title                     │   Heading 2  │
-│ on │   Note       │   text…                          │              │
-│    │ explorer     │   editor                         │    status ▢  │
-└────┴──────────────┴──────────────────────────────────┴──────────────┘
+┌────┬──────────────┬──────────────────────────────────────┐
+│ ◧  │ [+][📂]      │   (empty strip: title bar on macOS)  │
+│ +  │ FOLDER       │                                      │
+│ 📂 │ ▸ Subfolder  │   Note title                         │
+│ 💾 │   Note       │   text…                              │
+│ </>│              │                                      │
+│ ☰  │              │                                      │
+│ ☾ ⋯│ explorer     │   editor                  status ▢   │
+└────┴──────────────┴──────────────────────────────────────┘
 ```
 
-Panels are added in this order, because each egui panel takes its space from what is left: ribbon, sidebar,
-outline, header, then the editor in the central area. The status box floats above everything.
+There is no header bar: the ribbon holds every control. Panels are added in this order, because each egui
+panel takes its space from what is left: ribbon, sidebar, outline (when shown), then the editor in the central
+area. The status box floats above everything.

@@ -7,9 +7,12 @@ References: the [CommonMark Spec](https://spec.commonmark.org/) and
 
 1. The document is **always plain Markdown text**. What gets saved is exactly what was typed.
 2. After every edit the text is parsed and every element gets a style based on its position.
-3. Syntax **markers** (`#`, `**`, `` ` ``, `>`...) are **dimmed** (light gray, smaller).
-4. Next goal: **hide** the markers and show them only on the line holding the cursor,
-   as Typora and Obsidian do.
+3. Syntax **markers** (`#`, `**`, `` ` ``, `>`...) are **hidden** as soon as the cursor leaves them,
+   also on the line being edited. A marker shows again only while the cursor is inside it or right
+   next to it, so it can be edited. View → Show Markdown Syntax shows them all, dimmed.
+4. List bullets (`-`, `+`, `*`) become dots; numbers stay as typed.
+5. Typing `##Title` inserts the missing space (`## Title`), so the heading forms immediately and the
+   file stays valid Markdown.
 
 ## Syntax and status
 
