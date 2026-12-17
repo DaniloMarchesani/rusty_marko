@@ -16,6 +16,7 @@ use rusty_marko_core::{
 use crate::{
     state::view::ViewOptions,
     views::{
+        chrome,
         render::{self, BlockKind, RenderOptions},
         theme::{self, Palette},
     },
@@ -23,8 +24,9 @@ use crate::{
 
 /// Smallest gap between the text and the window edges; leaves room for block decorations.
 const MIN_SIDE_GAP: f32 = 40.0;
-/// Space between the header and the inline title.
-const TOP_PADDING: f32 = 28.0;
+/// Space above the inline title. Leaves the window's top strip, which acts as the title bar
+/// on macOS, free of text.
+const TOP_PADDING: f32 = chrome::HEADER_HEIGHT + 24.0;
 /// Size of the inline title, and the space under it.
 const INLINE_TITLE_SIZE: f32 = 30.0;
 const INLINE_TITLE_GAP: f32 = 18.0;
@@ -89,6 +91,11 @@ fn text_column(
     if let Some(cursor) = request.cursor {
         move_cursor(ui.ctx(), id, cursor);
     }
+
+    let title_strip = ui
+        .max_rect()
+        .with_max_y(ui.max_rect().top() + chrome::HEADER_HEIGHT);
+    chrome::title_bar_area(ui, title_strip, "editor_title_bar");
 
     // Read before the scroll area: inside it the available height is unbounded.
     let viewport_height = ui.available_height();

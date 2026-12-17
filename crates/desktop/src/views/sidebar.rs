@@ -58,7 +58,6 @@ pub fn show(ui: &mut Ui, state: SidebarState<'_>) -> Option<Action> {
                 |ui| {
                     ui.spacing_mut().item_spacing.x = 2.0;
                     let buttons = [
-                        (icons::SIDEBAR, "Hide Sidebar", None, Action::ToggleSidebar),
                         (icons::OPEN_FOLDER, "Open Folder…", None, Action::OpenFolder),
                         (icons::NEW, "New Note", Some(shortcuts::NEW), Action::New),
                     ];

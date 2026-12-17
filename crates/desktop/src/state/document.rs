@@ -64,12 +64,6 @@ impl DocumentState {
         document_name(self.path.as_deref())
     }
 
-    /// Name of the folder holding the document, if it has been saved.
-    pub fn folder_name(&self) -> Option<Cow<'_, str>> {
-        let folder = self.path.as_deref()?.parent()?.file_name()?;
-        Some(folder.to_string_lossy())
-    }
-
     /// Title shown above the text: the file name without its extension.
     pub fn display_title(&self) -> Cow<'_, str> {
         match self.path.as_deref().and_then(Path::file_stem) {
@@ -135,13 +129,10 @@ mod tests {
     }
 
     #[test]
-    fn folder_and_title_come_from_the_path() {
+    fn title_comes_from_the_file_name() {
         let document = DocumentState::at(PathBuf::from("/home/me/notes/ideas.md"));
-        assert_eq!(document.folder_name().as_deref(), Some("notes"));
         assert_eq!(document.display_title(), "ideas");
-        let untitled = DocumentState::untitled();
-        assert_eq!(untitled.folder_name(), None);
-        assert_eq!(untitled.display_title(), "Untitled");
+        assert_eq!(DocumentState::untitled().display_title(), "Untitled");
     }
 
     #[test]

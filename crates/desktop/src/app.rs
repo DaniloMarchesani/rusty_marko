@@ -15,8 +15,8 @@ use crate::{
         view::ViewOptions,
     },
     views::{
-        self, chrome, editor::EditorRequest, header::HeaderState, menu::MenuState,
-        outline::OutlineState, sidebar::SidebarState,
+        self, chrome, editor::EditorRequest, menu::MenuState, outline::OutlineState,
+        sidebar::SidebarState,
     },
 };
 
@@ -241,9 +241,7 @@ impl eframe::App for App {
             view: self.view,
         };
         chrome::place_window_buttons(ui, frame);
-        let document_name = self.document.name();
-        let folder_name = self.document.folder_name();
-        let mut menu_action = views::ribbon::show(ui);
+        let mut menu_action = views::ribbon::show(ui, menu_state);
         if self.view.show_sidebar {
             self.explorer.refresh(ui.input(|input| input.time));
             let root_name = self.explorer.root().map(|root| match root.file_name() {
@@ -270,17 +268,8 @@ impl eframe::App for App {
             };
             menu_action = views::outline::show(ui, outline).or(menu_action);
         }
-        views::status_bar::show(ui, self.status.info());
-        let header = HeaderState {
-            menu: menu_state,
-            folder_name: folder_name.as_deref(),
-            document_name: &document_name,
-            modified: self.document.buffer.is_modified(),
-            at_window_corner: !self.view.show_sidebar,
-        };
-        menu_action = views::header::show(ui, header).or(menu_action);
+        views::status_bar::show(ui, self.status.info(), self.document.buffer.is_modified());
         let title = self.document.display_title().into_owned();
-        drop((document_name, folder_name));
 
         let clicked_in_panels = menu_action.is_some();
         let action = shortcut_action.or(menu_action);
