@@ -271,7 +271,7 @@ fn block_decorations(
                 shapes.push(Shape::rect_filled(
                     rect,
                     CornerRadius::same(2),
-                    palette.accent.gamma_multiply(0.45),
+                    palette.accent_soft.gamma_multiply(0.7),
                 ));
             }
         }
