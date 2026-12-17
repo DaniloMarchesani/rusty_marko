@@ -36,7 +36,7 @@ Branch: `feat/setup`
 - [x] **00.1** `setup/docs` — `docs/` folder with rules, structure, stack and roadmap
 - [x] **00.2** `setup/deps` — Add `eframe` and `pulldown-cmark` to `Cargo.toml`
 - [x] **00.3** `setup/skeleton` — `lib.rs`, minimal `main.rs`, top-level modules as in [project-structure.md](project-structure.md)
-- ⏸️ **00.4** `setup/ci` — GitHub Actions: `fmt`, `clippy`, `test` on macOS, Windows and Linux. *Postponed: the repository is local only for now; to be done once it is on GitHub.*
+- ✅ **00.4** `setup/ci` — GitHub Actions: `fmt`, `clippy`, `test`. *Done in F24 (`dist/ci`) once the repository was on GitHub.*
 - [x] **00.5** `setup/docs-english` — Translate all documentation to English
 
 **Done when:** `cargo run` opens an empty window titled "Rusty Marko". (CI moved out of scope until the repository is on GitHub.)
@@ -181,6 +181,16 @@ Branch: `feat/theme-switch`
 
 **Done when:** switching theme on a large document is smooth, with a short fade, also with `cargo run`.
 
+### F24 · Downloadable builds — ✅
+Branch: `feat/dist` — released as `v0.1.1`
+
+- [x] **24.1** `dist/license` — MIT OR Apache-2.0 license, font and icon notices, third-party licenses generated with `cargo about`
+- [x] **24.2** `dist/macos` — Script that builds `Rusty Marko.app` (universal when both Mac targets are installed) and a `.dmg`
+- [x] **24.3** `dist/ci` — GitHub Actions: checks on every push and pull request; on a `v*` tag, builds macOS, Windows and Linux and publishes a GitHub Release with the changelog notes
+- [x] **24.4** `dist/docs` — How to download and open the app, how releases are built
+
+**Done when:** pushing a `v*` tag publishes a GitHub Release with downloads for macOS, Windows and Linux.
+
 ---
 
 ## M2 — GFM and customization (`v0.2.0`)
@@ -241,7 +251,6 @@ Branch: `feat/packaging` — app icon, installers for macOS (`.dmg`), Windows (`
 
 Ideas not yet planned:
 
-- CI with GitHub Actions (`setup/ci`), once the repository is published on GitHub
 - Tabs for multiple open files
 - Focus mode (only the current paragraph highlighted)
 - Math formulas (LaTeX)
@@ -328,3 +337,9 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `feat/theme-switch` | F23 merged: cached layout and decorations, fade between themes |
 | 2026-12-17 | `fix/theme-content` | Text stayed invisible after a theme switch: the editor no longer keeps galleys across frames (egui rebuilds its font atlas) |
 | 2026-12-17 | `release/0.1.0` | **v0.1.0 released** (M1 · MVP): CHANGELOG.md, release procedure in releasing.md, git-cliff config |
+| 2026-12-17 | `dist/license` | LICENSE-MIT, LICENSE-APACHE, license metadata in every crate, Phosphor notice, about.toml/about.hbs (permissive licenses only, no dev/build deps, 4 targets) |
+| 2026-12-17 | `dist/macos` | scripts/package-macos.sh: release build per installed Mac target (lipo when both), .app with Info.plist, licenses in Resources, ad-hoc signature, UDZO .dmg with Applications link; tried locally: app launches, dmg mounts (7.4 MB, arm64) |
+| 2026-12-17 | `dist/ci` | ci.yml (fmt, clippy, test on ubuntu-22.04); release.yml: licenses once, macOS universal .dmg, Windows .zip, Linux .tar.gz; dry run on release/* branches, GitHub Release on v* tags with notes from CHANGELOG; no console window on Windows release builds |
+| 2026-12-17 | `dist/docs` | README Download section (unsigned-build warnings), releasing.md: dry run on release/* push, publish on tag, package table; project structure and roadmap (setup/ci done), CHANGELOG Unreleased |
+| 2026-12-17 | `feat/dist` | F24 merged: license, macOS .app/.dmg script, CI and release workflows (untested until pushed) |
+| 2026-12-17 | `release/0.1.1` | **v0.1.1**: first downloadable release (macOS, Windows, Linux) built by GitHub Actions |

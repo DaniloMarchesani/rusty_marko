@@ -7,6 +7,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-17
+
+First downloadable version.
+
+### Added
+
+- Downloads for macOS (universal `.dmg`), Windows (`.zip`) and Linux (`.tar.gz`) on each GitHub Release,
+  with the licenses of everything they contain.
+- Licensed under MIT OR Apache-2.0.
+
+### Fixed
+
+- Windows builds no longer open a console window next to the editor.
+
 ## [0.1.0] - 2026-12-17
 
 First usable version: a Markdown note editor that renders as you type.
@@ -38,5 +52,6 @@ First usable version: a Markdown note editor that renders as you type.
 - The document's text no longer disappears after switching theme.
 - Large documents no longer slow down every frame.
 
-[Unreleased]: https://github.com/OWNER/rusty_marko/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/OWNER/rusty_marko/releases/tag/v0.1.0
+[Unreleased]: https://github.com/DaniloMarchesani/rusty_marko/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/DaniloMarchesani/rusty_marko/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/DaniloMarchesani/rusty_marko/releases/tag/v0.1.0
