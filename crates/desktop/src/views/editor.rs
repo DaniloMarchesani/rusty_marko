@@ -1,26 +1,39 @@
 //! The main writing area: a centered text column that fills the window.
 
-use std::sync::Arc;
-
 use eframe::egui::{
-    self, FontId, Frame, Galley, Id, Margin, RichText, ScrollArea, TextBuffer, TextEdit, Ui,
+    self, Align2, CornerRadius, FontId, Frame, Galley, Id, Margin, Pos2, Rect, RichText,
+    ScrollArea, Shape, TextBuffer, TextEdit, Ui, pos2,
     text::{CCursor, CCursorRange, CharIndex},
     text_edit::TextEditState,
+    vec2,
 };
 
-use rusty_marko_core::{models::Buffer, services::HighlightCache};
-
-use crate::views::{
-    render::{self, RenderOptions},
-    theme,
+use rusty_marko_core::{
+    models::{Buffer, StyledSpan},
+    services::HighlightCache,
 };
 
-/// Widest the text column gets, so lines stay comfortable to read on wide windows.
-const MAX_COLUMN_WIDTH: f32 = 760.0;
-/// Smallest gap between the text and the window edges.
-const MIN_SIDE_GAP: f32 = 24.0;
-/// Space above the first line and below the last one.
-const VERTICAL_PADDING: i8 = 32;
+use crate::{
+    state::view::ViewOptions,
+    views::{
+        render::{self, BlockKind, RenderOptions},
+        theme::{self, Palette},
+    },
+};
+
+/// Smallest gap between the text and the window edges; leaves room for block decorations.
+const MIN_SIDE_GAP: f32 = 40.0;
+/// Space between the toolbar and the first line.
+const TOP_PADDING: f32 = 36.0;
+/// Space after the last line, so it never sits on the status bar.
+const BOTTOM_PADDING: f32 = 48.0;
+/// How far a code block's box reaches beyond the text, horizontally and vertically.
+const CODE_BOX_PADDING: Margin = Margin::symmetric(14, 10);
+/// Corner radius of a code block's box.
+const CODE_BOX_RADIUS: u8 = 8;
+/// Quote bar: width, and distance from the text.
+const QUOTE_BAR_WIDTH: f32 = 3.0;
+const QUOTE_BAR_GAP: f32 = 14.0;
 
 /// What the app asks of the editor for this frame.
 #[derive(Debug, Clone, Copy, Default)]
@@ -29,8 +42,8 @@ pub struct EditorRequest {
     pub focus: bool,
     /// Move the cursor to this character index (e.g. after undo).
     pub cursor: Option<usize>,
-    /// Hide Markdown syntax except on the cursor line.
-    pub hide_markers: bool,
+    /// Display options from the View menu.
+    pub view: ViewOptions,
     /// Where the cursor was last seen, as a character index; decides which line is revealed.
     pub last_cursor: usize,
 }
@@ -65,17 +78,6 @@ fn text_column(
     request: EditorRequest,
 ) -> EditorOutput {
     let palette = theme::palette(ui.ctx().theme());
-    let mut layouter = |ui: &Ui, text: &dyn TextBuffer, wrap_width: f32| -> Arc<Galley> {
-        let text = text.as_str();
-        let options = RenderOptions {
-            hide_markers: request.hide_markers,
-            cursor: Some(byte_offset(text, request.last_cursor)),
-        };
-        let mut job = render::layout_job(text, cache.get(text), palette, options);
-        job.wrap.max_width = wrap_width;
-        ui.fonts_mut(|fonts| fonts.layout_job(job))
-    };
-
     let id = Id::unique("editor");
     if let Some(cursor) = request.cursor {
         move_cursor(ui.ctx(), id, cursor);
@@ -87,35 +89,117 @@ fn text_column(
     ScrollArea::vertical()
         .auto_shrink(false)
         .show(ui, |ui| {
-            let (side_gap, width) = column_layout(ui.available_width());
-            ui.horizontal_top(|ui| {
-                ui.spacing_mut().item_spacing.x = 0.0;
-                ui.add_space(side_gap);
+            let max_width = request.view.text_width.max_points();
+            let (side_gap, width) = column_layout(ui.available_width(), max_width);
+            ui.add_space(TOP_PADDING);
+            let output = ui
+                .horizontal_top(|ui| {
+                    ui.spacing_mut().item_spacing.x = 0.0;
+                    ui.add_space(side_gap);
+                    // Reserved now, filled once the text is laid out: decorations go behind it.
+                    let decorations = ui.painter().add(Shape::Noop);
 
-                let output = TextEdit::multiline(buffer.text_mut())
-                    .id(id)
-                    .frame(Frame::NONE)
-                    .margin(Margin::symmetric(0, VERTICAL_PADDING))
-                    .font(FontId::proportional(theme::EDITOR_FONT_SIZE))
-                    .layouter(&mut layouter)
-                    .hint_text(RichText::new("Start writing…").weak())
-                    .desired_width(width)
-                    // Fill the viewport so a click anywhere below the text still focuses it.
-                    .min_size(egui::vec2(width, viewport_height))
-                    .lock_focus(true)
-                    .show(ui);
+                    let mut layouter = |ui: &Ui, text: &dyn TextBuffer, wrap_width: f32| {
+                        let text = text.as_str();
+                        let options = RenderOptions {
+                            hide_markers: !request.view.show_syntax,
+                            cursor: Some(byte_offset(text, request.last_cursor)),
+                        };
+                        let mut job = render::layout_job(text, cache.get(text), palette, options);
+                        job.wrap.max_width = wrap_width;
+                        ui.fonts_mut(|fonts| fonts.layout_job(job))
+                    };
+                    let min_height = (viewport_height - TOP_PADDING).max(0.0);
+                    let output = TextEdit::multiline(buffer.text_mut())
+                        .id(id)
+                        .frame(Frame::NONE)
+                        .margin(Margin::ZERO)
+                        .font(FontId::proportional(theme::EDITOR_FONT_SIZE))
+                        .layouter(&mut layouter)
+                        .hint_text(RichText::new("Start writing…").weak())
+                        .desired_width(width)
+                        // Fill the viewport so a click anywhere below the text still focuses it.
+                        .min_size(vec2(width, min_height))
+                        .lock_focus(true)
+                        .show(ui);
 
-                if request.focus {
-                    output.response.request_focus();
-                }
-                EditorOutput {
-                    changed: output.response.changed(),
-                    cursor: output.cursor_range.map(|range| range.primary.index.0),
-                }
-            })
-            .inner
+                    let text = buffer.text();
+                    let shapes = block_decorations(
+                        ui,
+                        &output.galley,
+                        output.galley_pos,
+                        width,
+                        text,
+                        cache.get(text),
+                        palette,
+                    );
+                    ui.painter().set(decorations, Shape::Vec(shapes));
+
+                    if request.focus {
+                        output.response.request_focus();
+                    }
+                    EditorOutput {
+                        changed: output.response.changed(),
+                        cursor: output.cursor_range.map(|range| range.primary.index.0),
+                    }
+                })
+                .inner;
+            ui.add_space(BOTTOM_PADDING);
+            output
         })
         .inner
+}
+
+/// A box behind each code block and a bar beside each quote, in screen coordinates.
+fn block_decorations(
+    ui: &Ui,
+    galley: &Galley,
+    origin: Pos2,
+    width: f32,
+    text: &str,
+    spans: &[StyledSpan],
+    palette: &Palette,
+) -> Vec<Shape> {
+    let mut shapes = Vec::new();
+    for block in render::blocks(text, spans) {
+        let row_rect = |byte: usize| {
+            let cursor = CCursor::new(CharIndex(text[..byte].chars().count()));
+            galley.pos_from_cursor(cursor).translate(origin.to_vec2())
+        };
+        let top = row_rect(block.range.start).min.y;
+        let bottom = row_rect(block.range.end).max.y;
+        match block.kind {
+            BlockKind::Code => {
+                let rect = Rect::from_min_max(pos2(origin.x, top), pos2(origin.x + width, bottom))
+                    + CODE_BOX_PADDING;
+                shapes.push(Shape::rect_filled(
+                    rect,
+                    CornerRadius::same(CODE_BOX_RADIUS),
+                    palette.code_background,
+                ));
+                if let Some(language) = block.language {
+                    let label = ui.painter().layout_no_wrap(
+                        language.to_owned(),
+                        FontId::proportional(11.5),
+                        palette.text_muted,
+                    );
+                    let anchor = rect.right_top() + vec2(-10.0, 6.0);
+                    let position = Align2::RIGHT_TOP.anchor_size(anchor, label.size()).min;
+                    shapes.push(Shape::galley(position, label, palette.text_muted));
+                }
+            }
+            BlockKind::Quote => {
+                let x = origin.x - QUOTE_BAR_GAP;
+                let rect = Rect::from_min_max(pos2(x - QUOTE_BAR_WIDTH, top), pos2(x, bottom));
+                shapes.push(Shape::rect_filled(
+                    rect,
+                    CornerRadius::same(2),
+                    palette.accent.gamma_multiply(0.45),
+                ));
+            }
+        }
+    }
+    shapes
 }
 
 /// Places the editor's cursor at a character index before it is drawn.
@@ -135,9 +219,12 @@ fn byte_offset(text: &str, char_index: usize) -> usize {
         .map_or(text.len(), |(byte, _)| byte)
 }
 
-/// Splits the available width into the left gap and the text column width.
-fn column_layout(available_width: f32) -> (f32, f32) {
-    let width = (available_width - 2.0 * MIN_SIDE_GAP).clamp(0.0, MAX_COLUMN_WIDTH);
+/// Splits the available width into the left gap and the text column width, centering a
+/// column at most `max_width` wide (`None`: as wide as the window allows).
+fn column_layout(available_width: f32, max_width: Option<f32>) -> (f32, f32) {
+    let width = (available_width - 2.0 * MIN_SIDE_GAP)
+        .max(0.0)
+        .min(max_width.unwrap_or(f32::INFINITY));
     let side_gap = ((available_width - width) / 2.0).max(0.0);
     (side_gap, width)
 }
@@ -149,14 +236,22 @@ mod tests {
     #[test]
     fn narrow_window_keeps_minimum_gaps() {
         assert_eq!(
-            column_layout(600.0),
+            column_layout(600.0, Some(800.0)),
             (MIN_SIDE_GAP, 600.0 - 2.0 * MIN_SIDE_GAP)
         );
     }
 
     #[test]
     fn wide_window_centers_a_capped_column() {
-        assert_eq!(column_layout(1760.0), (500.0, MAX_COLUMN_WIDTH));
+        assert_eq!(column_layout(1800.0, Some(800.0)), (500.0, 800.0));
+    }
+
+    #[test]
+    fn unlimited_column_fills_the_window() {
+        assert_eq!(
+            column_layout(1800.0, None),
+            (MIN_SIDE_GAP, 1800.0 - 2.0 * MIN_SIDE_GAP)
+        );
     }
 
     #[test]
@@ -169,7 +264,7 @@ mod tests {
 
     #[test]
     fn tiny_window_never_goes_negative() {
-        let (side_gap, width) = column_layout(10.0);
+        let (side_gap, width) = column_layout(10.0, None);
         assert!(side_gap >= 0.0 && width >= 0.0);
     }
 }

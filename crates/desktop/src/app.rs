@@ -10,7 +10,7 @@ use crate::{
         dialogs::{self, SaveChoice},
         shortcuts,
     },
-    state::{action::Action, document::DocumentState, status::StatusTracker},
+    state::{action::Action, document::DocumentState, status::StatusTracker, view::ViewOptions},
     views::{self, editor::EditorRequest, menu::MenuState},
 };
 
@@ -29,8 +29,7 @@ pub struct App {
     status: StatusTracker,
     /// Whether the editor should take keyboard focus on the next frame.
     focus_editor: bool,
-    /// Show Markdown syntax everywhere. Off by default: syntax only shows on the cursor line.
-    show_syntax: bool,
+    view: ViewOptions,
     /// Title currently shown by the window, so it is only sent again when it changes.
     shown_title: String,
 }
@@ -54,7 +53,7 @@ impl App {
             highlight_cache: HighlightCache::new(),
             status,
             focus_editor: true,
-            show_syntax: false,
+            view: ViewOptions::default(),
         }
     }
 
@@ -85,7 +84,11 @@ impl App {
             Action::Undo => self.document.buffer.undo(),
             Action::Redo => self.document.buffer.redo(),
             Action::ToggleSyntax => {
-                self.show_syntax = !self.show_syntax;
+                self.view.show_syntax = !self.view.show_syntax;
+                None
+            }
+            Action::SetTextWidth(width) => {
+                self.view.text_width = width;
                 None
             }
         }
@@ -169,7 +172,7 @@ impl eframe::App for App {
         let menu_state = MenuState {
             can_undo: self.document.buffer.can_undo(),
             can_redo: self.document.buffer.can_redo(),
-            show_syntax: self.show_syntax,
+            view: self.view,
         };
         let menu_action = views::menu::show(ui, menu_state);
         views::status_bar::show(ui, &self.document.name(), self.status.info());
@@ -183,7 +186,7 @@ impl eframe::App for App {
             // After a menu click the focus is on the menu: give it back to the text.
             focus: self.focus_editor || menu_action.is_some(),
             cursor,
-            hide_markers: !self.show_syntax,
+            view: self.view,
             last_cursor: cursor.unwrap_or(self.status.cursor()),
         };
         let buffer = &mut self.document.buffer;
