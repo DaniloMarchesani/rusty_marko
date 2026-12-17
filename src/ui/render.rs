@@ -3,7 +3,7 @@
 //! The text itself is never changed (what you see is still the Markdown you typed);
 //! only fonts, sizes and colors vary.
 
-use eframe::egui::{FontFamily, FontId, TextFormat, text::LayoutJob};
+use eframe::egui::{CornerRadius, FontFamily, FontId, Stroke, TextFormat, text::LayoutJob};
 
 use super::theme::{self, Palette};
 use crate::markdown::{Style, StyledSpan};
@@ -12,6 +12,8 @@ use crate::markdown::{Style, StyledSpan};
 const LINE_SPACING: f32 = 1.5;
 /// Headings are large already: tighter lines look better.
 const HEADING_LINE_SPACING: f32 = 1.3;
+/// Code font size relative to the surrounding text: monospace looks larger at equal size.
+const CODE_SCALE: f32 = 0.9;
 /// Font size of each heading level (H1 to H6), relative to body text.
 const HEADING_SCALE: [f32; 6] = [2.0, 1.6, 1.35, 1.2, 1.05, 1.0];
 
@@ -31,20 +33,36 @@ pub fn layout_job(text: &str, spans: &[StyledSpan], palette: &Palette) -> Layout
 /// How a span with the given logical style looks.
 fn text_format(style: Style, palette: &Palette) -> TextFormat {
     let base = theme::EDITOR_FONT_SIZE;
-    let (size, spacing, family) = match style.heading {
-        Some(level) => (
-            base * heading_scale(level),
-            HEADING_LINE_SPACING,
-            semibold(),
-        ),
-        None => (base, LINE_SPACING, FontFamily::Proportional),
+    let (size, spacing) = match style.heading {
+        Some(level) => (base * heading_scale(level), HEADING_LINE_SPACING),
+        None => (base, LINE_SPACING),
     };
-    TextFormat {
+    let family = if style.heading.is_some() || style.strong {
+        semibold()
+    } else {
+        FontFamily::Proportional
+    };
+    let mut format = TextFormat {
         font_id: FontId::new(size, family),
+        // Computed from the surrounding size so code or markers never change the row height.
         line_height: Some((size * spacing).round()),
         color: palette.text,
+        italics: style.emphasis,
         ..TextFormat::default()
+    };
+
+    if style.inline_code {
+        format.font_id = FontId::monospace(size * CODE_SCALE);
+        format.background = palette.code_background;
+        format.background_corner_radius = CornerRadius::same(3);
     }
+    if style.link || style.image {
+        format.color = palette.accent;
+    }
+    if style.link {
+        format.underline = Stroke::new(1.0, palette.accent.gamma_multiply(0.5));
+    }
+    format
 }
 
 /// Size multiplier of a heading level; out-of-range levels are clamped to 1-6.
@@ -109,6 +127,72 @@ mod tests {
             h1.line_height
                 .is_some_and(|height| height >= h1.font_id.size)
         );
+    }
+
+    fn styled(style: Style) -> TextFormat {
+        text_format(style, &LIGHT)
+    }
+
+    #[test]
+    fn emphasis_is_italic() {
+        assert!(
+            styled(Style {
+                emphasis: true,
+                ..Style::default()
+            })
+            .italics
+        );
+        assert!(!styled(Style::default()).italics);
+    }
+
+    #[test]
+    fn strong_is_semibold() {
+        let format = styled(Style {
+            strong: true,
+            ..Style::default()
+        });
+        assert_eq!(format.font_id.family, semibold());
+    }
+
+    #[test]
+    fn strong_emphasis_is_semibold_italic() {
+        let format = styled(Style {
+            strong: true,
+            emphasis: true,
+            ..Style::default()
+        });
+        assert_eq!(format.font_id.family, semibold());
+        assert!(format.italics);
+    }
+
+    #[test]
+    fn inline_code_is_monospace_on_a_background() {
+        let format = styled(Style {
+            inline_code: true,
+            ..Style::default()
+        });
+        assert_eq!(format.font_id.family, FontFamily::Monospace);
+        assert_eq!(format.background, LIGHT.code_background);
+    }
+
+    #[test]
+    fn inline_code_keeps_the_row_height() {
+        let plain = styled(Style::default());
+        let code = styled(Style {
+            inline_code: true,
+            ..Style::default()
+        });
+        assert_eq!(code.line_height, plain.line_height);
+    }
+
+    #[test]
+    fn links_are_accented_and_underlined() {
+        let format = styled(Style {
+            link: true,
+            ..Style::default()
+        });
+        assert_eq!(format.color, LIGHT.accent);
+        assert!(format.underline.width > 0.0);
     }
 
     #[test]
