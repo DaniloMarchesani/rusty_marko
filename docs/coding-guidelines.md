@@ -22,14 +22,16 @@
 - No `unwrap()` or `expect()` in app code, unless an error is impossible by construction (with a comment
   explaining why). They are allowed in tests.
 - I/O errors (file not found, permissions...) are shown to the user and must never crash the app.
-- Use `anyhow::Result` at the app boundaries (`app`, `io`), and dedicated error types in library modules
-  when needed.
+- Errors are typed: `rusty_marko_core::Error` (built with `thiserror`) covers what can go wrong with a
+  document, and `Error::user_message()` turns it into plain words for dialogs. Add a variant rather than
+  passing strings around.
 
 ## Tests
 
 - Every Markdown rendering rule has at least one test in `markdown` (input → expected styles with positions).
 - Every bug fix comes with a test that reproduces the bug.
-- Tests never open windows: the logic under test lives outside `ui`.
+- Tests never open windows: logic under test lives in `core`, `storage` or `desktop::state`, not in views.
+- `core` must stay free of UI and OS dependencies (see [project-structure.md](project-structure.md)).
 
 ## Performance
 

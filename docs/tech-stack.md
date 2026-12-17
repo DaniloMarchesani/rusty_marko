@@ -5,6 +5,7 @@
 | Area | Choice | Reason |
 |---|---|---|
 | Language | Rust (edition 2024) | Performance, memory safety, single executable |
+| Layout | Cargo workspace: `core`, `storage`, `desktop` | Pure, testable domain; UI and disk access isolated |
 | UI | `eframe` / `egui` | Pure Rust, easy to start with. `TextEdit` has a customizable *layouter* to style text while typing |
 | Markdown parser | `pulldown-cmark` | Fast, CommonMark compliant, supports GFM extensions and returns the **position** of every element in the text (`into_offset_iter`), which live rendering needs |
 
@@ -18,7 +19,7 @@ Each one is added when the matching [roadmap](roadmap.md) feature is developed.
 | `pulldown-cmark` 0.13 | Markdown parsing. No default features: no HTML renderer, no CLI. The `html` feature will be added for export (F12) | F00 ✅ |
 | Inter 4.1 (font) | UI and body text. Regular and SemiBold bundled in `assets/fonts/`, SIL OFL 1.1 | F01 ✅ |
 | JetBrains Mono 2.304 (font) | Code and monospace text. Bundled in `assets/fonts/`, SIL OFL 1.1 | F01 ✅ |
-| `anyhow` 1.0 | Error handling and error messages with context | F05 ✅ |
+| `thiserror` 2.0 | Typed domain errors in `core` (replaced `anyhow`) | F16 ✅ |
 | `rfd` 0.18 | Native open/save dialogs and message boxes | F05 ✅ |
 | `serde` + `toml` | Persisting settings | F08 |
 | `directories` | Correct config folder on every operating system | F08 |
@@ -45,3 +46,4 @@ Each one is added when the matching [roadmap](roadmap.md) feature is developed.
 | 2026-12-17 | Added `eframe` 0.38.1 and `pulldown-cmark` 0.13.6 (without default features) |
 | 2026-12-17 | Bundled Inter and JetBrains Mono (SIL OFL 1.1, licenses next to the files) for a modern look; indigo accent, light and dark palettes checked for WCAG contrast by unit tests |
 | 2026-12-17 | Added `rfd` 0.18 and `anyhow` 1.0 for file management; saves are atomic (temporary file + rename) |
+| 2026-12-17 | Moved to a Cargo workspace (`core`, `storage`, `desktop`); replaced `anyhow` with typed `thiserror` errors |

@@ -1,78 +1,109 @@
 # Project structure
 
-A single Cargo package with a **library** (`src/lib.rs`) holding all the logic and a minimal **binary**
-(`src/main.rs`) that opens the window. This follows the
-[official Cargo guide](https://doc.rust-lang.org/cargo/guide/project-layout.html) and lets us test the
-logic without opening the UI.
+The project is a **Cargo workspace** with three crates. The domain logic lives in a pure library with no UI
+or OS dependency, storage is isolated, and the desktop app wires everything together. This keeps the core
+fully testable and lets the UI be replaced (e.g. with GPUI) without touching the rest.
 
 ```
 rusty_marko/
-├── Cargo.toml
-├── Cargo.lock
+├── Cargo.toml                  # workspace manifest: members and shared dependency versions
+├── Cargo.lock                  # exact dependency versions (committed: this is an app)
+├── rustfmt.toml                # shared formatting rules
+├── .gitignore                  # ignores /target
+├── README.md
 ├── assets/
-│   └── fonts/              # Inter and JetBrains Mono (SIL OFL 1.1, licenses alongside)
-├── docs/                   # project documentation (this folder)
-├── src/
-│   ├── main.rs             # entry point: reads the file argument, opens the eframe window
-│   ├── lib.rs              # declares the public modules
-│   ├── app.rs              # struct App: state, commands, shortcuts, the per-frame UI loop
-│   ├── editor.rs           # editor module (declares its submodules)
-│   ├── editor/
-│   │   ├── buffer.rs       # document text, "modified" state, undo/redo entry points
-│   │   ├── history.rs      # undo / redo snapshots grouped by typing pauses
-│   │   └── stats.rs        # cursor line/column and word count
-│   ├── markdown.rs         # markdown module: `highlight(text)` runs the whole pipeline
-│   ├── markdown/
-│   │   ├── parser.rs       # text → elements with their byte ranges (pulldown-cmark)
-│   │   ├── markers.rs      # where the syntax characters are inside each element
-│   │   ├── style.rs        # nested elements → consecutive spans with a logical style
-│   │   └── cache.rs        # re-parse only when the text changes
-│   ├── ui.rs               # ui module
-│   ├── ui/
-│   │   ├── editor_view.rs  # centered writing column (egui TextEdit + layouter)
-│   │   ├── render.rs       # logical style → fonts, sizes, colors; hides markers if asked
-│   │   ├── menu.rs         # menu bar, returns the chosen command
-│   │   ├── shortcuts.rs    # every keyboard shortcut in one place
-│   │   ├── status_bar.rs   # status bar (document, line, column, words)
-│   │   ├── dialogs.rs      # native open/save/error/"save changes?" dialogs
-│   │   └── theme.rs        # palettes, fonts, light/dark styles
-│   ├── io.rs               # read/write files (atomic saves, line endings, BOM, errors)
-│   └── config.rs           # user settings (empty until F08)
-└── tests/
-    └── markdown.rs         # every M1 Markdown element and edge case, via the public API
+│   └── fonts/                  # Inter and JetBrains Mono (SIL OFL 1.1, licenses alongside)
+├── docs/                       # project documentation (this folder)
+└── crates/
+    ├── core/                   # rusty-marko-core: pure domain, no UI or OS dependency
+    │   ├── Cargo.toml
+    │   ├── src/
+    │   │   ├── lib.rs          # public modules and re-exports
+    │   │   ├── error.rs        # typed errors (thiserror) with user-facing messages
+    │   │   ├── models.rs
+    │   │   ├── models/
+    │   │   │   ├── buffer.rs   # document text, "modified" state, undo/redo entry points
+    │   │   │   ├── history.rs  # undo/redo snapshots grouped by typing pauses
+    │   │   │   ├── document.rs # text + file format (line endings, BOM) as stored on disk
+    │   │   │   └── markdown.rs # Element, ElementKind, Style, StyledSpan
+    │   │   ├── services.rs
+    │   │   └── services/
+    │   │       ├── parser.rs   # text → elements with byte ranges (pulldown-cmark)
+    │   │       ├── markers.rs  # where the syntax characters are inside each element
+    │   │       ├── spans.rs    # nested elements → consecutive spans with a logical style
+    │   │       ├── highlight.rs# the whole pipeline + a cache that re-parses only on change
+    │   │       └── stats.rs    # cursor line/column and word count
+    │   └── tests/
+    │       └── markdown.rs     # every M1 Markdown element and edge case, via the public API
+    │
+    ├── storage/                # rusty-marko-storage: everything that touches the disk
+    │   ├── Cargo.toml
+    │   └── src/
+    │       ├── lib.rs
+    │       └── files.rs        # read/write documents: atomic saves, line endings, BOM
+    │
+    └── desktop/                # rusty-marko-desktop: the `rusty_marko` binary
+        ├── Cargo.toml
+        └── src/
+            ├── main.rs         # bootstrap: command line, window options, launch
+            ├── app.rs          # main state and per-frame UI loop, wires everything together
+            ├── state.rs
+            ├── state/
+            │   ├── action.rs   # commands from menu or keyboard
+            │   ├── document.rs # the open document: path, format, buffer, open/save, title
+            │   └── status.rs   # status bar data, recomputed only on change
+            ├── views.rs
+            ├── views/
+            │   ├── editor.rs   # centered writing column (egui TextEdit + layouter)
+            │   ├── render.rs   # logical style → fonts, sizes, colors; hides markers if asked
+            │   ├── menu.rs     # menu bar, returns the chosen action
+            │   ├── status_bar.rs
+            │   └── theme.rs    # palettes, fonts, light/dark styles
+            ├── platform.rs
+            └── platform/
+                ├── shortcuts.rs# every keyboard shortcut and its action
+                ├── dialogs.rs  # native open/save/error/"save changes?" dialogs
+                └── cli.rs      # command line arguments
 ```
 
-The structure grows step by step following the [roadmap](roadmap.md): top-level modules exist from the
-start, submodule files are added when they are actually needed.
+Folders from the reference layout that are not needed yet are created when they are: `assets/icons/` with the
+app icon (F15), and in `storage` a settings module (F08) or `db.rs` / `migrations/` should a database ever be
+needed.
 
-## Module responsibilities and dependencies
+## Crate dependencies
 
 ```
-main.rs ──► app ──► ui ──► markdown
-                │     └──► editor
-                ├──► io
-                └──► config
+desktop ──► storage ──► core
+   └──────────────────► core
 ```
 
-| Module | Does | Does not |
+| Crate | May depend on | Must not depend on |
 |---|---|---|
-| `markdown` | Parses text and produces **logical** styles with their positions | Know about egui: no colors, fonts or widgets |
-| `editor` | Manages text, edits, undo/redo | Draw anything |
-| `ui` | Turns logical styles into visual styles and draws | Parse or touch files |
-| `io` | Reads and writes files | Show dialogs by itself: it receives paths |
-| `config` | Loads and saves settings | — |
-| `app` | Wires everything together and holds state | Complex logic: that is delegated to modules |
+| `core` | `pulldown-cmark`, `thiserror` | egui/eframe, rfd, the filesystem, any other workspace crate |
+| `storage` | `core`, `std::fs` | egui/eframe, rfd |
+| `desktop` | everything | — |
 
-The most important rule: **`markdown` and `editor` do not depend on `egui`**. They can be tested on their
-own, and if the GUI framework ever changes (e.g. to GPUI), only `ui` needs rewriting.
+Check with `cargo tree -p rusty-marko-core -e normal`.
 
-## Module conventions
+## Responsibilities
 
+| Place | Does | Does not |
+|---|---|---|
+| `core::models` | Hold domain data and keep it consistent | Parse, draw or touch files |
+| `core::services` | Pure logic: parsing, styling, statistics | Know about colors, fonts or widgets |
+| `storage` | Read and write files, report typed errors | Show dialogs |
+| `desktop::state` | Hold app state and operations on it | Draw |
+| `desktop::views` | Turn state into widgets; return what the user did | Change state directly or touch files |
+| `desktop::platform` | Talk to the OS: keys, native dialogs, command line | Hold state |
+| `desktop::app` | Wire state, views and platform; run the frame loop | Complex logic: delegate it |
+
+## Conventions
+
+- Crates are named `rusty-marko-<name>` (`core` alone would clash with Rust's built-in `core` crate).
+- Shared dependency versions live in the root `Cargo.toml` under `[workspace.dependencies]`; crates use
+  `name.workspace = true`.
 - A module with submodules is declared with `name.rs` next to the `name/` folder, **not** with `name/mod.rs`.
-- Unit tests live in the same file, at the bottom, inside `#[cfg(test)] mod tests { ... }`.
-- Tests that span several modules live in `tests/`.
-
-## When to move to a workspace
-
-If the project grows (for example a second frontend or a CLI), split it into a Cargo workspace with crates
-under `crates/` (`crates/marko-core`, `crates/marko-gui`). Until then a single package is simpler.
+- Unit tests live at the bottom of the file they test, in `#[cfg(test)] mod tests`; tests that use a crate
+  only through its public API live in that crate's `tests/` folder.
+- Commands from the workspace root apply to every crate: `cargo test`, `cargo clippy --all-targets`.
+  Add `-p <crate>` to target one.
