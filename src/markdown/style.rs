@@ -40,6 +40,8 @@ impl Style {
             ElementKind::Image => self.image = true,
             ElementKind::ThematicBreak => self.thematic_break = true,
             ElementKind::Html => self.html = true,
+            ElementKind::ListMarker => self.list_marker = true,
+            ElementKind::Marker => self.marker = true,
         }
     }
 }
@@ -130,6 +132,13 @@ mod tests {
         }
     }
 
+    fn marker(style: Style) -> Style {
+        Style {
+            marker: true,
+            ..style
+        }
+    }
+
     #[test]
     fn empty_text_has_no_spans() {
         assert!(styled_spans(0, &[]).is_empty());
@@ -147,8 +156,10 @@ mod tests {
             spans(text),
             [
                 ("a ", Style::default()),
-                ("**b**", strong()),
-                (" c", Style::default())
+                ("**", marker(strong())),
+                ("b", strong()),
+                ("**", marker(strong())),
+                (" c", Style::default()),
             ]
         );
     }
@@ -166,7 +177,13 @@ mod tests {
         };
         assert_eq!(
             spans("## A [b](c)"),
-            [("## A ", heading), ("[b](c)", heading_link)]
+            [
+                ("## ", marker(heading)),
+                ("A ", heading),
+                ("[", marker(heading_link)),
+                ("b", heading_link),
+                ("](c)", marker(heading_link)),
+            ]
         );
     }
 
