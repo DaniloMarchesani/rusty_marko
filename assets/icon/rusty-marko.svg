@@ -1,0 +1,7 @@
+<!-- Rusty Marko app icon: a "#" in azure and mint on a dark rounded square.
+     The master drawing: scripts/make-icons.swift draws the same shapes to make every size. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024">
+  <rect width="100" height="100" rx="22" fill="#1E2126"/>
+  <path d="M43 22 L36 78 M65 22 L58 78" stroke="#6CC4F2" stroke-width="9" stroke-linecap="round"/>
+  <path d="M25 40 H78 M22 60 H75" stroke="#7FE0BE" stroke-width="9" stroke-linecap="round"/>
+</svg>

@@ -67,6 +67,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
     <key>CFBundleIdentifier</key>           <string>$BUNDLE_ID</string>
     <key>CFBundleExecutable</key>           <string>$BINARY</string>
     <key>CFBundlePackageType</key>          <string>APPL</string>
+    <key>CFBundleIconFile</key>             <string>AppIcon</string>
     <key>CFBundleShortVersionString</key>   <string>$version</string>
     <key>CFBundleVersion</key>              <string>$version</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
@@ -79,6 +80,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
 PLIST
 
 # 3. Licenses travel with the app.
+cp assets/icon/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
+
 licenses="$app/Contents/Resources/Licenses"
 mkdir -p "$licenses"
 cp LICENSE-MIT LICENSE-APACHE assets/fonts/*-LICENSE.txt "$licenses/"
