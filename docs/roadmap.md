@@ -143,7 +143,7 @@ Branch: `feat/look` — a layout in the spirit of Obsidian-style note apps (own 
 
 **Done when:** the window shows ribbon, explorer, editor and outline like a modern note-taking app, in light and dark.
 
-### F19 · Focused writing — 🟨
+### F19 · Focused writing — ✅
 Branch: `feat/focus`
 
 - [x] **19.1** `focus/sidebar-only` — No header bar: only the sidebar; syntax, outline and menu buttons move to the ribbon; outline off by default; "Edited" in the status box
@@ -289,3 +289,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `focus/reveal` | Syntax is revealed only where the cursor touches it (inside or at either end of the marker), so it disappears as soon as it is typed, even on the current line; typing screenshot scenario |
 | 2026-12-17 | `focus/heading-space` | Typing the first character after 1–6 #s at a line start inserts the missing space, so the heading forms at once; single typed characters only, not pastes |
 | 2026-12-17 | `focus/docs` | Project structure without the header; syntax-hiding and heading auto-space rules in markdown-support |
+| 2026-12-17 | `feat/focus` | F19 merged: no header bar, syntax hidden as soon as the cursor leaves it, space inserted after # while typing |
