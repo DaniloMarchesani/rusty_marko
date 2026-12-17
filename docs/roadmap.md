@@ -104,6 +104,18 @@ Branch: `feat/files`
 
 **Done when:** a `.md` file can be opened, edited and saved without ever losing changes by accident.
 
+### F16 · Workspace layout — 🟨
+Branch: `feat/workspace`
+
+- [x] **16.1** `workspace/setup` — Root workspace manifest with shared dependency versions, `rustfmt.toml`, `README.md`; app moved to `crates/desktop`
+- [ ] **16.2** `workspace/core` — `crates/core`: models and services (buffer, history, Markdown pipeline, stats) with no UI or OS dependency
+- [ ] **16.3** `workspace/storage` — `crates/storage`: reading and writing files; typed errors in `core::error` with `thiserror`
+- [ ] **16.4** `workspace/desktop` — `crates/desktop` organized into `state/`, `views/` and `platform/`
+- [ ] **16.5** `workspace/docs` — Documentation updated for the workspace
+
+**Done when:** the three crates build and test independently, `core` depends on no UI or OS crate, and the app
+behaves exactly as before.
+
 ---
 
 ## M2 — GFM and customization (`v0.2.0`)
@@ -214,3 +226,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `files/cli-open` | `rusty_marko file.md` opens the file; a missing file starts a new document saved there; flags like `-psn_…` ignored |
 | 2026-12-17 | `files/errors` | Plain-language error messages (missing file, permission, folder, disk full, read-only) shown in native dialogs |
 | 2026-12-17 | `feat/files` | F05 merged into `develop`: open/save with atomic writes, shortcuts, unsaved-changes guard, CLI open, clear errors |
+| 2026-12-17 | `workspace/setup` | Cargo workspace root (shared versions), `rustfmt.toml`, `README.md`; app moved unchanged to `crates/desktop` |
