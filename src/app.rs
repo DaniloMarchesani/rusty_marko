@@ -7,7 +7,7 @@ use std::{
 
 use eframe::egui;
 
-use crate::{APP_NAME, ui as views};
+use crate::{APP_NAME, editor::Buffer, ui as views};
 
 /// Window size on first launch, in logical points.
 pub const DEFAULT_WINDOW_SIZE: [f32; 2] = [900.0, 650.0];
@@ -23,6 +23,10 @@ const UNTITLED: &str = "Untitled";
 pub struct App {
     /// Path of the open document, `None` for a new unsaved one.
     file_path: Option<PathBuf>,
+    /// Text of the open document.
+    buffer: Buffer,
+    /// Whether the editor should take keyboard focus on the next frame.
+    focus_editor: bool,
     /// Title currently shown by the window, so it is only sent again when it changes.
     shown_title: String,
 }
@@ -33,13 +37,15 @@ impl App {
         views::theme::install(&cc.egui_ctx);
         Self {
             file_path: None,
-            shown_title: window_title(None),
+            buffer: Buffer::new(),
+            focus_editor: true,
+            shown_title: window_title(None, false),
         }
     }
 
     /// Updates the OS window title if the open document changed.
     fn sync_window_title(&mut self, ctx: &egui::Context) {
-        let title = window_title(self.file_path.as_deref());
+        let title = window_title(self.file_path.as_deref(), self.buffer.is_modified());
         if title != self.shown_title {
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.clone()));
             self.shown_title = title;
@@ -49,12 +55,14 @@ impl App {
 
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        self.sync_window_title(ui.ctx());
-
         // Side panels must be added before the central one, which takes the remaining space.
         views::menu::show(ui);
         views::status_bar::show(ui, &document_name(self.file_path.as_deref()));
-        egui::CentralPanel::default().show(ui, |_ui| {});
+        views::editor_view::show(ui, &mut self.buffer, self.focus_editor);
+        self.focus_editor = false;
+
+        // After the editor, so the title reflects this frame's edits.
+        self.sync_window_title(ui.ctx());
     }
 }
 
@@ -64,9 +72,11 @@ pub fn document_name(path: Option<&Path>) -> Cow<'_, str> {
         .map_or_else(|| UNTITLED.into(), |name| name.to_string_lossy())
 }
 
-/// Builds the window title: the document's name followed by the app name.
-pub fn window_title(path: Option<&Path>) -> String {
-    format!("{} — {APP_NAME}", document_name(path))
+/// Builds the window title: the document's name followed by the app name,
+/// with a leading dot when there are unsaved changes.
+pub fn window_title(path: Option<&Path>, modified: bool) -> String {
+    let marker = if modified { "● " } else { "" };
+    format!("{marker}{} — {APP_NAME}", document_name(path))
 }
 
 #[cfg(test)]
@@ -75,17 +85,25 @@ mod tests {
 
     #[test]
     fn new_document_is_untitled() {
-        assert_eq!(window_title(None), "Untitled — Rusty Marko");
+        assert_eq!(window_title(None, false), "Untitled — Rusty Marko");
     }
 
     #[test]
     fn title_shows_file_name_only() {
         let path = Path::new("/home/user/notes/todo.md");
-        assert_eq!(window_title(Some(path)), "todo.md — Rusty Marko");
+        assert_eq!(window_title(Some(path), false), "todo.md — Rusty Marko");
     }
 
     #[test]
     fn path_without_file_name_is_untitled() {
-        assert_eq!(window_title(Some(Path::new("/"))), "Untitled — Rusty Marko");
+        assert_eq!(
+            window_title(Some(Path::new("/")), false),
+            "Untitled — Rusty Marko"
+        );
+    }
+
+    #[test]
+    fn modified_document_shows_a_dot() {
+        assert_eq!(window_title(None, true), "● Untitled — Rusty Marko");
     }
 }
