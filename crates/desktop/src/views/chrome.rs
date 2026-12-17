@@ -14,8 +14,6 @@ use super::icons;
 
 /// Height of the header row at the top of every panel.
 pub const HEADER_HEIGHT: f32 = 40.0;
-/// Room taken by the macOS window buttons, from the window's left edge.
-pub const WINDOW_BUTTONS_WIDTH: f32 = 78.0;
 /// Distance of the macOS close button from the window's left edge.
 const WINDOW_BUTTONS_MARGIN: f32 = 14.0;
 /// Size of an icon button.
