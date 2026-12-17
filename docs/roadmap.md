@@ -116,7 +116,7 @@ Branch: `feat/workspace`
 **Done when:** the three crates build and test independently, `core` depends on no UI or OS crate, and the app
 behaves exactly as before.
 
-### F17 · Modern UI — 🟨
+### F17 · Modern UI — ✅
 Branch: `feat/ui`
 
 - [x] **17.1** `ui/snapshots` — Off-screen screenshots of the app (`egui_kittest`) to review the UI without opening a window
@@ -253,3 +253,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `ui/toolbar` | Toolbar replaces the menu bar: New/Open/Save, centered document name with "Edited", Undo/Redo, syntax and theme toggles, File/Edit/View behind ⋯; on macOS it is the title bar (traffic lights inside, drag to move, double-click to zoom) |
 | 2026-12-17 | `ui/status-bar` | Status bar without the file name (now in the toolbar): Markdown badge, position, words and reading time, each with a small icon |
 | 2026-12-17 | `ui/docs` | Project structure lists toolbar, icons, view state and screenshots; guidelines explain how to review the UI |
+| 2026-12-17 | `feat/ui` | F17 merged: toolbar, icons, hidden syntax, code boxes and quote bars, text width, restyled status bar |
