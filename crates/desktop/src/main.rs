@@ -28,10 +28,10 @@ fn main() -> eframe::Result {
             .with_title(state::document::window_title(file.as_deref(), false))
             .with_inner_size(app::DEFAULT_WINDOW_SIZE)
             .with_min_inner_size(app::MIN_WINDOW_SIZE)
-            // macOS: the toolbar replaces the title bar (see `views::toolbar`).
-            .with_fullsize_content_view(views::toolbar::replaces_title_bar())
-            .with_titlebar_shown(!views::toolbar::replaces_title_bar())
-            .with_title_shown(!views::toolbar::replaces_title_bar()),
+            // macOS: the panels' header rows replace the title bar (see `views::chrome`).
+            .with_fullsize_content_view(views::chrome::replaces_title_bar())
+            .with_titlebar_shown(!views::chrome::replaces_title_bar())
+            .with_title_shown(!views::chrome::replaces_title_bar()),
         ..Default::default()
     };
 

@@ -45,7 +45,19 @@ fn capture_after(
 ) {
     let dir = output_dir();
     std::fs::create_dir_all(&dir).expect("create screenshot dir");
-    let file = dir.join("sample.md");
+    let notes = dir.join("Notes");
+    for (name, text) in [
+        ("Ideas.md", "# Ideas\n"),
+        ("Reading list.md", "# Reading\n"),
+        ("Projects/Roadmap.md", "# Roadmap\n"),
+        ("Projects/Design.md", "# Design\n"),
+        ("Journal/2026-12-17.md", "# Today\n"),
+    ] {
+        let path = notes.join(name);
+        std::fs::create_dir_all(path.parent().expect("parent")).expect("create folder");
+        std::fs::write(path, text).expect("write note");
+    }
+    let file = notes.join("Welcome.md");
     std::fs::write(&file, SAMPLE).expect("write sample");
 
     let mut harness = Harness::builder()
@@ -66,10 +78,18 @@ fn capture_after(
 #[test]
 #[ignore = "renders with the GPU; run on demand"]
 fn screenshots() {
-    capture("light", Theme::Light, egui::vec2(900.0, 650.0));
-    capture("dark", Theme::Dark, egui::vec2(900.0, 650.0));
-    capture("wide", Theme::Light, egui::vec2(1400.0, 800.0));
-    capture_after("menu", Theme::Light, egui::vec2(900.0, 650.0), |harness| {
+    capture("light", Theme::Light, egui::vec2(1200.0, 780.0));
+    capture("dark", Theme::Dark, egui::vec2(1200.0, 780.0));
+    capture("wide", Theme::Light, egui::vec2(1600.0, 900.0));
+    capture_after(
+        "no-sidebar",
+        Theme::Dark,
+        egui::vec2(1200.0, 780.0),
+        |harness| {
+            harness.get_by_label(icons::SIDEBAR).click();
+        },
+    );
+    capture_after("menu", Theme::Light, egui::vec2(1200.0, 780.0), |harness| {
         harness.get_by_label(icons::MORE).click();
         harness.run_steps(2);
         harness.get_by_label_contains("View").hover();

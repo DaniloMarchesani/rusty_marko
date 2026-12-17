@@ -32,6 +32,7 @@ rusty_marko/
     │   │       ├── markers.rs  # where the syntax characters are inside each element
     │   │       ├── spans.rs    # nested elements → consecutive spans with a logical style
     │   │       ├── highlight.rs# the whole pipeline + a cache that re-parses only on change
+    │   │       ├── outline.rs  # the document's headings, and the section holding a position
     │   │       └── stats.rs    # cursor line/column and word count
     │   └── tests/
     │       └── markdown.rs     # every M1 Markdown element and edge case, via the public API
@@ -40,7 +41,8 @@ rusty_marko/
     │   ├── Cargo.toml
     │   └── src/
     │       ├── lib.rs
-    │       └── files.rs        # read/write documents: atomic saves, line endings, BOM
+    │       ├── files.rs        # read/write documents: atomic saves, line endings, BOM
+    │       └── folders.rs      # list a folder's documents for the file explorer
     │
     └── desktop/                # rusty-marko-desktop: the `rusty_marko` binary
         ├── Cargo.toml
@@ -51,16 +53,22 @@ rusty_marko/
             ├── state/
             │   ├── action.rs   # commands from menu or keyboard
             │   ├── document.rs # the open document: path, format, buffer, open/save, title
+            │   ├── explorer.rs # folder shown in the sidebar, re-read every few seconds
             │   ├── status.rs   # status bar data, recomputed only on change
-            │   └── view.rs     # View menu choices: syntax shown or hidden, text width
+            │   └── view.rs     # View menu choices: syntax, text width, sidebar, outline
             ├── views.rs
             ├── views/
-            │   ├── editor.rs   # centered writing column (TextEdit + layouter), code boxes, quote bars
-            │   ├── render.rs   # logical style → fonts, sizes, colors; hides markers if asked
-            │   ├── toolbar.rs  # top bar: icon buttons, document name; the title bar on macOS
-            │   ├── menu.rs     # File/Edit/View menus, behind the toolbar's ⋯ button
+            │   ├── chrome.rs   # header height, icon buttons, macOS title-bar integration
+            │   ├── ribbon.rs   # thin icon column on the left edge
+            │   ├── sidebar.rs  # file explorer panel
+            │   ├── header.rs   # editor header: folder / file breadcrumb, view toggles, ⋯ menu
+            │   ├── editor.rs   # inline title + text column (TextEdit + layouter), code boxes,
+            │   │               # quote bars, bullet dots
+            │   ├── render.rs   # logical style → fonts, sizes, colors; hides syntax if asked
+            │   ├── outline.rs  # right panel listing the headings
+            │   ├── status_bar.rs # small status box in the bottom-right corner
+            │   ├── menu.rs     # File/Edit/View menus, behind the header's ⋯ button
             │   ├── icons.rs    # Phosphor icons and helpers to draw them
-            │   ├── status_bar.rs
             │   └── theme.rs    # palettes, fonts, light/dark styles
             ├── screenshots.rs  # test only: renders the UI to PNG files (ignored by default)
             ├── platform.rs
@@ -111,3 +119,18 @@ Check with `cargo tree -p rusty-marko-core -e normal`.
   only through its public API live in that crate's `tests/` folder.
 - Commands from the workspace root apply to every crate: `cargo test`, `cargo clippy --all-targets`.
   Add `-p <crate>` to target one.
+
+## Window layout
+
+```
+┌────┬──────────────┬──────────────────────────────────┬──────────────┐
+│    │  [+][📂][◧]  │      Folder / note.md     </> ☰ ⋯│   Outline    │  ← header row (title bar on macOS)
+│ ri │ FOLDER       │                                  │ Heading 1    │
+│ bb │ ▸ Subfolder  │   Note title                     │   Heading 2  │
+│ on │   Note       │   text…                          │              │
+│    │ explorer     │   editor                         │    status ▢  │
+└────┴──────────────┴──────────────────────────────────┴──────────────┘
+```
+
+Panels are added in this order, because each egui panel takes its space from what is left: ribbon, sidebar,
+outline, header, then the editor in the central area. The status box floats above everything.

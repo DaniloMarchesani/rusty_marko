@@ -36,11 +36,26 @@ impl TextWidth {
 }
 
 /// Display options of the editor.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ViewOptions {
     /// Show Markdown syntax everywhere. Off by default: syntax only shows on the cursor line.
     pub show_syntax: bool,
     pub text_width: TextWidth,
+    /// Show the file sidebar on the left.
+    pub show_sidebar: bool,
+    /// Show the outline panel on the right.
+    pub show_outline: bool,
+}
+
+impl Default for ViewOptions {
+    fn default() -> Self {
+        Self {
+            show_syntax: false,
+            text_width: TextWidth::default(),
+            show_sidebar: true,
+            show_outline: true,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -58,5 +73,7 @@ mod tests {
         let options = ViewOptions::default();
         assert!(!options.show_syntax);
         assert_eq!(options.text_width, TextWidth::Normal);
+        assert!(options.show_sidebar);
+        assert!(options.show_outline);
     }
 }

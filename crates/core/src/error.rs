@@ -23,6 +23,13 @@ pub enum Error {
         #[source]
         source: FromUtf8Error,
     },
+    /// The folder's contents could not be listed.
+    #[error("Could not open the folder “{}”", .path.display())]
+    ListFolder {
+        path: PathBuf,
+        #[source]
+        source: io::Error,
+    },
     /// The file could not be written.
     #[error("Could not save “{}”", .path.display())]
     Save {
@@ -40,7 +47,9 @@ impl Error {
     /// system's error text when the cause is a common one.
     pub fn user_message(&self) -> String {
         let detail = match self {
-            Self::Open { source, .. } | Self::Save { source, .. } => {
+            Self::Open { source, .. }
+            | Self::Save { source, .. }
+            | Self::ListFolder { source, .. } => {
                 plain_reason(source.kind()).map_or_else(|| source.to_string(), str::to_owned)
             }
             Self::NotUtf8 { source, .. } => source.to_string(),

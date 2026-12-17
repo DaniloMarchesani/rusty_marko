@@ -41,18 +41,46 @@ pub fn layout_job(
     let mut job = LayoutJob::default();
     for span in spans {
         let source = &text[span.range.clone()];
-        let on_cursor_line = revealed
-            .as_ref()
-            .is_some_and(|line| span.range.start <= line.end && span.range.end >= line.start);
-        let hide = options.hide_markers && !on_cursor_line && is_hideable(span.style);
-        let format = if hide {
+        let concealed = options.hide_markers && !touches(revealed.as_ref(), &span.range);
+        let format = if concealed && is_hideable(span.style) {
             hidden_format()
+        } else if concealed && is_bullet(span.style, source) {
+            // Keeps its width so the text does not move; the editor draws a dot instead.
+            TextFormat {
+                color: Color32::TRANSPARENT,
+                ..text_format(span.style, palette)
+            }
         } else {
             text_format(span.style, palette)
         };
         job.append(source, 0.0, format);
     }
     job
+}
+
+/// Byte offsets of the list bullets (`-`, `+`, `*`) that [`layout_job`] makes invisible, for
+/// the editor to draw as dots.
+pub fn concealed_bullets(text: &str, spans: &[StyledSpan], options: RenderOptions) -> Vec<usize> {
+    if !options.hide_markers {
+        return Vec::new();
+    }
+    let revealed = options.cursor.map(|cursor| line_around(text, cursor));
+    spans
+        .iter()
+        .filter(|span| is_bullet(span.style, &text[span.range.clone()]))
+        .filter(|span| !touches(revealed.as_ref(), &span.range))
+        .map(|span| span.range.start)
+        .collect()
+}
+
+/// Whether `range` touches the cursor line, whose syntax stays visible.
+fn touches(line: Option<&Range<usize>>, range: &Range<usize>) -> bool {
+    line.is_some_and(|line| range.start <= line.end && range.end >= line.start)
+}
+
+/// An unordered list marker; numbers (`1.`) are kept as they are.
+fn is_bullet(style: Style, source: &str) -> bool {
+    style.list_marker && matches!(source, "-" | "+" | "*")
 }
 
 /// A block drawn with a decoration behind its text.
@@ -268,14 +296,38 @@ mod tests {
     }
 
     #[test]
-    fn block_markers_hide_but_list_markers_stay() {
+    fn block_markers_hide_and_numbered_list_markers_stay() {
         let quote = "> quoted";
         assert!(hidden_at(&hiding(quote, None), 0));
         let fence = "```\ncode\n```";
         assert!(hidden_at(&hiding(fence, None), 0));
         assert!(!hidden_at(&hiding(fence, None), 4));
-        let list = "- item";
-        assert!(!hidden_at(&hiding(list, None), 0));
+        let numbered = "1. item";
+        assert!(!hidden_at(&hiding(numbered, None), 0));
+    }
+
+    #[test]
+    fn bullets_are_concealed_away_from_the_cursor() {
+        let text = "- one\n- two\n1. three";
+        let spans = highlight(text);
+        let hide = |cursor| RenderOptions {
+            hide_markers: true,
+            cursor,
+        };
+        assert_eq!(concealed_bullets(text, &spans, hide(None)), [0, 6]);
+        assert_eq!(concealed_bullets(text, &spans, hide(Some(1))), [6]);
+        assert!(concealed_bullets(text, &spans, RenderOptions::default()).is_empty());
+
+        let job = layout_job(text, &spans, &LIGHT, hide(None));
+        assert!(hidden_at(&job, 0), "bullet is transparent");
+        let bullet = job.sections.iter().find(|s| s.byte_range.start.0 == 0);
+        let size = bullet.map(|s| s.format.font_id.size);
+        assert_eq!(
+            size,
+            Some(theme::EDITOR_FONT_SIZE),
+            "bullet keeps its width"
+        );
+        assert!(!hidden_at(&job, text.find("1.").unwrap_or_default()));
     }
 
     fn blocks_of(text: &str) -> Vec<Block<'_>> {

@@ -1,21 +1,27 @@
 //! The main state and the per-frame UI loop: wires state, views and platform together.
 
-use std::path::PathBuf;
+use std::{borrow::Cow, path::PathBuf};
 
 use eframe::egui;
-use rusty_marko_core::services::HighlightCache;
+use rusty_marko_core::services::{self as core_services, HighlightCache, OutlineItem};
 
 use crate::{
     platform::{
         dialogs::{self, SaveChoice},
         shortcuts,
     },
-    state::{action::Action, document::DocumentState, status::StatusTracker, view::ViewOptions},
-    views::{self, editor::EditorRequest, menu::MenuState, toolbar::ToolbarState},
+    state::{
+        action::Action, document::DocumentState, explorer::Explorer, status::StatusTracker,
+        view::ViewOptions,
+    },
+    views::{
+        self, chrome, editor::EditorRequest, header::HeaderState, menu::MenuState,
+        outline::OutlineState, sidebar::SidebarState,
+    },
 };
 
 /// Window size on first launch, in logical points.
-pub const DEFAULT_WINDOW_SIZE: [f32; 2] = [900.0, 650.0];
+pub const DEFAULT_WINDOW_SIZE: [f32; 2] = [1200.0, 780.0];
 
 /// Smallest size the window can be resized to, in logical points.
 pub const MIN_WINDOW_SIZE: [f32; 2] = [400.0, 300.0];
@@ -24,9 +30,15 @@ pub const MIN_WINDOW_SIZE: [f32; 2] = [400.0, 300.0];
 #[derive(Debug)]
 pub struct App {
     document: DocumentState,
+    /// The folder listed in the sidebar.
+    explorer: Explorer,
     /// Parsed Markdown of the document, reused across frames.
     highlight_cache: HighlightCache,
     status: StatusTracker,
+    /// Headings of the document, and where each starts as a character index; recomputed
+    /// when the text changes.
+    outline: Vec<OutlineItem>,
+    outline_starts: Vec<usize>,
     /// Whether the editor should take keyboard focus on the next frame.
     focus_editor: bool,
     view: ViewOptions,
@@ -47,14 +59,33 @@ impl App {
         };
         let mut status = StatusTracker::default();
         status.update(document.buffer.text(), true, 0);
-        Self {
+        let mut explorer = Explorer::default();
+        if let Some(path) = &document.path {
+            explorer.reveal(path);
+        }
+        let mut app = Self {
+            explorer,
+            outline: Vec::new(),
+            outline_starts: Vec::new(),
             shown_title: document.title(),
             document,
             highlight_cache: HighlightCache::new(),
             status,
             focus_editor: true,
             view: ViewOptions::default(),
-        }
+        };
+        app.update_outline();
+        app
+    }
+
+    fn update_outline(&mut self) {
+        let text = self.document.buffer.text();
+        self.outline = core_services::outline(text);
+        self.outline_starts = self
+            .outline
+            .iter()
+            .map(|item| text[..item.start].chars().count())
+            .collect();
     }
 
     /// Carries out a command and returns where the editor cursor should move, if anywhere.
@@ -71,6 +102,20 @@ impl App {
                     None
                 }
             }
+            Action::OpenPath(path) => {
+                if self.confirm_discard() {
+                    self.open_path(path)
+                } else {
+                    None
+                }
+            }
+            Action::OpenFolder => {
+                if let Some(folder) = dialogs::pick_folder(self.explorer.root()) {
+                    self.explorer.open(folder);
+                    self.view.show_sidebar = true;
+                }
+                None
+            }
             Action::Save => {
                 self.save();
                 None
@@ -83,6 +128,15 @@ impl App {
             Action::Quit => None,
             Action::Undo => self.document.buffer.undo(),
             Action::Redo => self.document.buffer.redo(),
+            Action::ToggleOutline => {
+                self.view.show_outline = !self.view.show_outline;
+                None
+            }
+            Action::GoTo(cursor) => Some(cursor),
+            Action::ToggleSidebar => {
+                self.view.show_sidebar = !self.view.show_sidebar;
+                None
+            }
             Action::ToggleSyntax => {
                 self.view.show_syntax = !self.view.show_syntax;
                 None
@@ -109,8 +163,17 @@ impl App {
 
     /// Asks for a file and opens it. Returns the new cursor position if a file was opened.
     fn open(&mut self) -> Option<usize> {
-        let path = dialogs::pick_file_to_open(self.document.path.as_deref())?;
+        let near = self.document.path.as_deref().or(self.explorer.root());
+        let path = dialogs::pick_file_to_open(near)?;
+        self.open_path(path)
+    }
+
+    /// Opens `path` and shows it in the explorer. Returns the new cursor position.
+    fn open_path(&mut self, path: PathBuf) -> Option<usize> {
         self.document = open_or_report(path)?;
+        if let Some(path) = &self.document.path {
+            self.explorer.reveal(path);
+        }
         Some(0)
     }
 
@@ -132,8 +195,11 @@ impl App {
     }
 
     fn save_to(&mut self, path: PathBuf) -> bool {
-        match self.document.save_to(path) {
-            Ok(()) => true,
+        match self.document.save_to(path.clone()) {
+            Ok(()) => {
+                self.explorer.reveal(&path);
+                true
+            }
             Err(error) => {
                 dialogs::show_error("Could not save the file", &error);
                 false
@@ -174,14 +240,49 @@ impl eframe::App for App {
             can_redo: self.document.buffer.can_redo(),
             view: self.view,
         };
-        let toolbar = ToolbarState {
-            menu: menu_state,
-            document_name: &self.document.name(),
-            modified: self.document.buffer.is_modified(),
-        };
-        let menu_action = views::toolbar::show(ui, frame, toolbar);
+        chrome::place_window_buttons(ui, frame);
+        let document_name = self.document.name();
+        let folder_name = self.document.folder_name();
+        let mut menu_action = views::ribbon::show(ui);
+        if self.view.show_sidebar {
+            self.explorer.refresh(ui.input(|input| input.time));
+            let root_name = self.explorer.root().map(|root| match root.file_name() {
+                Some(name) => name.to_string_lossy(),
+                None => Cow::Owned(root.display().to_string()),
+            });
+            let sidebar = SidebarState {
+                folder_name: root_name.as_deref(),
+                entries: self.explorer.entries(),
+                current: self.document.path.as_deref(),
+            };
+            menu_action = views::sidebar::show(ui, sidebar).or(menu_action);
+        }
+        if self.view.show_outline {
+            let cursor = self.status.cursor();
+            let current = self
+                .outline_starts
+                .iter()
+                .rposition(|&start| start <= cursor);
+            let outline = OutlineState {
+                items: &self.outline,
+                starts: &self.outline_starts,
+                current,
+            };
+            menu_action = views::outline::show(ui, outline).or(menu_action);
+        }
         views::status_bar::show(ui, self.status.info());
+        let header = HeaderState {
+            menu: menu_state,
+            folder_name: folder_name.as_deref(),
+            document_name: &document_name,
+            modified: self.document.buffer.is_modified(),
+            at_window_corner: !self.view.show_sidebar,
+        };
+        menu_action = views::header::show(ui, header).or(menu_action);
+        let title = self.document.display_title().into_owned();
+        drop((document_name, folder_name));
 
+        let clicked_in_panels = menu_action.is_some();
         let action = shortcut_action.or(menu_action);
         if action == Some(Action::Quit) {
             ui.send_viewport_cmd(egui::ViewportCommand::Close);
@@ -189,10 +290,11 @@ impl eframe::App for App {
         let cursor = action.and_then(|action| self.apply(action));
         let request = EditorRequest {
             // After a menu click the focus is on the menu: give it back to the text.
-            focus: self.focus_editor || menu_action.is_some(),
+            focus: self.focus_editor || clicked_in_panels,
             cursor,
             view: self.view,
             last_cursor: cursor.unwrap_or(self.status.cursor()),
+            title: &title,
         };
         let buffer = &mut self.document.buffer;
         let output = views::editor::show(ui, buffer, &mut self.highlight_cache, request);
@@ -212,6 +314,9 @@ impl eframe::App for App {
         if self.status.update(buffer.text(), text_changed, new_cursor) {
             // The status bar was drawn before the editor: show the new values right away.
             ui.ctx().request_repaint();
+        }
+        if text_changed {
+            self.update_outline();
         }
 
         // After the editor, so the title reflects this frame's edits.
