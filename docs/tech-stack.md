@@ -1,0 +1,43 @@
+# Tech stack
+
+## Core choices
+
+| Area | Choice | Reason |
+|---|---|---|
+| Language | Rust (edition 2024) | Performance, memory safety, single executable |
+| UI | `eframe` / `egui` | Pure Rust, easy to start with. `TextEdit` has a customizable *layouter* to style text while typing |
+| Markdown parser | `pulldown-cmark` | Fast, CommonMark compliant, supports GFM extensions and returns the **position** of every element in the text (`into_offset_iter`), which live rendering needs |
+
+## Planned libraries
+
+Each one is added when the matching [roadmap](roadmap.md) feature is developed.
+
+| Crate | Use | Roadmap feature |
+|---|---|---|
+| `eframe` 0.38 | Window, app loop, egui included. Default features (`wgpu` backend) | F00 ✅ |
+| `pulldown-cmark` 0.13 | Markdown parsing. No default features: no HTML renderer, no CLI. The `html` feature will be added for export (F12) | F00 ✅ |
+| `anyhow` | Error handling at the app boundaries | F05 |
+| `rfd` | Native "Open" and "Save" dialogs | F05 |
+| `serde` + `toml` | Persisting settings | F08 |
+| `directories` | Correct config folder on every operating system | F08 |
+| `syntect` | Syntax highlighting in code blocks | F07 |
+| `ropey` | Efficient buffer for very large files (if needed) | F14 |
+| `notify` | Reload the file when it changes outside the app | F14 |
+| `cargo-packager` (tool) | Installers for macOS, Windows and Linux | F15 |
+
+## Alternatives considered
+
+| Option | Why not now |
+|---|---|
+| **GPUI** + gpui-component | The most powerful option for editors (Zed uses it), but still pre-1.0 with frequently changing APIs and a steep learning curve. Worth revisiting if egui cannot hide Markdown markers Typora-style. |
+| **Iced** | More limited rich text editing |
+| **Slint** | Poorly suited to a rich text editor, license needs evaluating |
+| **Tauri** | The UI would be HTML/JS, not Rust |
+| **comrak** | Great parser, but `pulldown-cmark` is lighter and makes source positions easier to get |
+
+## Decision log
+
+| Date | Decision |
+|---|---|
+| 2026-12-17 | Chose egui/eframe and pulldown-cmark for the first version |
+| 2026-12-17 | Added `eframe` 0.38.1 and `pulldown-cmark` 0.13.6 (without default features) |
