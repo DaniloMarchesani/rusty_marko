@@ -55,6 +55,16 @@ pub fn pick_file_to_open(current: Option<&Path>) -> Option<PathBuf> {
     with_filters(FileDialog::new(), current).pick_file()
 }
 
+/// Asks for a folder to show in the file explorer.
+pub fn pick_folder(current: Option<&Path>) -> Option<PathBuf> {
+    let dialog = FileDialog::new();
+    match current {
+        Some(folder) => dialog.set_directory(folder),
+        None => dialog,
+    }
+    .pick_folder()
+}
+
 /// Asks where to save the document, suggesting `suggested_name`.
 pub fn pick_save_location(current: Option<&Path>, suggested_name: &str) -> Option<PathBuf> {
     with_filters(FileDialog::new(), current)

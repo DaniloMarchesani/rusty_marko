@@ -1,12 +1,18 @@
 //! Commands the user can give, from the menu or the keyboard.
 
+use std::path::PathBuf;
+
 use super::view::TextWidth;
 
 /// A command for the app to carry out.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
     New,
     Open,
+    /// Open this document (from the file explorer).
+    OpenPath(PathBuf),
+    /// Choose the folder shown in the file explorer.
+    OpenFolder,
     Save,
     SaveAs,
     Quit,

@@ -2,5 +2,6 @@
 
 pub mod action;
 pub mod document;
+pub mod explorer;
 pub mod status;
 pub mod view;

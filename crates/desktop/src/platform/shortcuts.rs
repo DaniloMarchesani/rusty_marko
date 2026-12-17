@@ -51,7 +51,7 @@ pub fn consume(ctx: &Context) -> Option<Action> {
         BINDINGS
             .iter()
             .find(|(shortcut, _)| input.consume_shortcut(shortcut))
-            .map(|&(_, action)| action)
+            .map(|(_, action)| action.clone())
     })
 }
 
