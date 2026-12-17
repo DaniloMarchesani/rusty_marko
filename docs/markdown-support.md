@@ -19,22 +19,22 @@ Legend: ⬜ to do · 🟨 in progress · ✅ done
 
 | Element | Syntax | Rendering | Status |
 |---|---|---|---|
-| Headings 1-6 | `# H1` … `###### H6` | Larger bold text, shrinking with level | ⬜ |
-| Setext headings | text underlined with `===` (H1) or `---` (H2) | Same as headings | ⬜ |
-| Italic | `*text*` or `_text_` | Italic | ⬜ |
-| Bold | `**text**` or `__text__` | Bold | ⬜ |
-| Bold + italic | `***text***` | Both | ⬜ |
-| Inline code | `` `code` `` | Monospace font, background | ⬜ |
-| Code block | ```` ``` ```` or `~~~` (optionally with a language) or 4-space indent | Monospace, block background | ⬜ |
-| Blockquote | `> text` | Side bar, dimmed color | ⬜ |
-| Bullet list | `-`, `*` or `+` followed by a space | Marker replaced by a bullet | ⬜ |
-| Ordered list | `1.` or `1)` | Highlighted number | ⬜ |
-| Link | `[text](url "title")` | Colored, underlined text, dimmed url | ⬜ |
-| Autolink | `<https://...>` | Same as a link | ⬜ |
-| Image | `![alt](path)` | First as a link, later a preview (F09) | ⬜ |
-| Thematic break | `---`, `***` or `___` on its own line | Full-width line | ⬜ |
-| Escape | `\*` | The character stays literal | ⬜ |
-| Inline HTML | `<br>`, `<kbd>`... | Shown as dimmed text | ⬜ |
+| Headings 1-6 | `# H1` … `###### H6` | Larger bold text, shrinking with level | ✅ |
+| Setext headings | text underlined with `===` (H1) or `---` (H2) | Same as headings | ✅ |
+| Italic | `*text*` or `_text_` | Italic | ✅ |
+| Bold | `**text**` or `__text__` | Bold | ✅ |
+| Bold + italic | `***text***` | Both | ✅ |
+| Inline code | `` `code` `` | Monospace font, background | ✅ |
+| Code block | ```` ``` ```` or `~~~` (optionally with a language) or 4-space indent | Monospace, block background | ✅ |
+| Blockquote | `> text` | Muted text, dimmed `>` markers | ✅ |
+| Bullet list | `-`, `*` or `+` followed by a space | Accented marker | ✅ |
+| Ordered list | `1.` or `1)` | Highlighted number | ✅ |
+| Link | `[text](url "title")` | Colored, underlined text, dimmed url | ✅ |
+| Autolink | `<https://...>` | Same as a link | ✅ |
+| Image | `![alt](path)` | Accented like a link; a preview comes with F09 | ✅ |
+| Thematic break | `---`, `***` or `___` on its own line | Dashes drawn as a line | ✅ |
+| Escape | `\*` | The character stays literal, the backslash is dimmed | ✅ |
+| Inline HTML | `<br>`, `<kbd>`... | Shown as dimmed text | ✅ |
 
 ### GFM extensions (milestone M2)
 
