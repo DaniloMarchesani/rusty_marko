@@ -1,43 +1,48 @@
-//! Bottom status bar: quiet facts about the document, each with a small icon.
+//! The status box: a small box in the window's bottom-right corner with quiet facts about
+//! the document.
 
-use eframe::egui::{self, Align, Frame, Layout, Margin, RichText, Ui, WidgetAtom};
+use eframe::egui::{self, Align2, CornerRadius, Frame, Margin, Order, RichText, Stroke, Ui};
 
-use super::icons;
+use super::theme;
 use crate::state::status::StatusInfo;
 
 /// Gap between items.
-const ITEM_GAP: f32 = 18.0;
-/// Size of the item icons.
-const ICON_SIZE: f32 = 13.0;
+const ITEM_GAP: f32 = 16.0;
+/// Rounding of the corner that faces the content.
+const CORNER_RADIUS: u8 = 8;
 /// Average silent reading speed, in words per minute.
 const READING_WORDS_PER_MINUTE: usize = 230;
 
-/// Shows the status bar in a panel at the bottom of the window.
-pub fn show(ui: &mut Ui, info: StatusInfo) {
-    let frame = Frame::side_top_panel(ui.style()).inner_margin(Margin::symmetric(14, 5));
-    egui::Panel::bottom("status_bar")
-        .frame(frame)
-        .show_separator_line(false)
-        .show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = ITEM_GAP;
-                ui.add(item(icons::MARKDOWN, "Markdown"));
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+/// Shows the status box over the content, in the window's bottom-right corner.
+pub fn show(ui: &Ui, info: StatusInfo) {
+    let palette = theme::palette(ui.ctx().theme());
+    let frame = Frame::NONE
+        .fill(palette.sidebar)
+        .stroke(Stroke::new(1.0, palette.border))
+        .inner_margin(Margin::symmetric(12, 5))
+        .corner_radius(CornerRadius {
+            nw: CORNER_RADIUS,
+            ..CornerRadius::ZERO
+        });
+    egui::Area::new(egui::Id::unique("status_box"))
+        .order(Order::Foreground)
+        .anchor(Align2::RIGHT_BOTTOM, egui::vec2(1.0, 1.0))
+        .interactable(false)
+        .show(ui.ctx(), |ui| {
+            frame.show(ui, |ui| {
+                ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = ITEM_GAP;
-                    ui.add(item(icons::READING_TIME, &format_reading_time(info.words)));
-                    ui.add(item(icons::WORDS, &format_words(info.words)));
                     let position = format!("Ln {}, Col {}", info.line, info.column);
-                    ui.add(item(icons::POSITION, &position));
+                    for text in [
+                        position,
+                        format_words(info.words),
+                        format_reading_time(info.words),
+                    ] {
+                        ui.label(RichText::new(text).small().weak());
+                    }
                 });
             });
         });
-}
-
-/// An icon and a short text, both small and muted: the status bar should inform without
-/// drawing attention.
-fn item(glyph: &str, text: &str) -> WidgetAtom<'static> {
-    let icon = icons::icon(glyph, ICON_SIZE).weak();
-    WidgetAtom::new((icon, RichText::new(text.to_owned()).small().weak()))
 }
 
 /// "< 1 min read", "3 min read".
