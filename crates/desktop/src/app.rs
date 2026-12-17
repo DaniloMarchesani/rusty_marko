@@ -180,7 +180,7 @@ impl eframe::App for App {
             modified: self.document.buffer.is_modified(),
         };
         let menu_action = views::toolbar::show(ui, frame, toolbar);
-        views::status_bar::show(ui, &self.document.name(), self.status.info());
+        views::status_bar::show(ui, self.status.info());
 
         let action = shortcut_action.or(menu_action);
         if action == Some(Action::Quit) {
