@@ -2,10 +2,7 @@
 
 use std::path::Path;
 
-use eframe::egui::{
-    self, Align, Button, CollapsingHeader, Frame, Layout, Margin, RichText, ScrollArea, Stroke, Ui,
-    vec2,
-};
+use eframe::egui::{self, Align, Button, CollapsingHeader, Layout, RichText, ScrollArea, Ui, vec2};
 use rusty_marko_storage::folders::{Entry, EntryKind};
 
 use super::{chrome, icons, theme};
@@ -29,31 +26,17 @@ pub struct SidebarState<'a> {
 pub fn show(ui: &mut Ui, state: SidebarState<'_>) -> Option<Action> {
     let palette = theme::palette(ui.ctx().theme());
     let mut action = None;
-    let frame = Frame::NONE.fill(palette.sidebar).inner_margin(Margin {
-        left: 8,
-        right: 8,
-        top: 0,
-        bottom: 8,
-    });
+    // Flush against the ribbon on the left, with a gap on the page side.
+    let frame = chrome::floating_card(palette, 0, chrome::FLOAT_GAP);
     egui::Panel::left("sidebar")
         .frame(frame)
         .exact_size(WIDTH)
         .resizable(false)
         .show_separator_line(false)
         .show(ui, |ui| {
-            let rect = ui.max_rect().expand2(vec2(8.0, 0.0));
-            let header = rect.with_max_y(rect.top() + chrome::HEADER_HEIGHT);
-            chrome::title_bar_area(ui, header, "sidebar_header");
-            ui.painter().vline(
-                rect.right() - 0.5,
-                rect.y_range(),
-                Stroke::new(1.0, palette.border),
-            );
-
-            // Header row: buttons at its right end, clear of the window buttons that macOS
-            // draws on its left.
+            // Top row: the folder's name, and buttons at its right end.
             ui.allocate_ui_with_layout(
-                vec2(ui.available_width(), chrome::HEADER_HEIGHT),
+                vec2(ui.available_width(), chrome::BUTTON_SIZE.y),
                 Layout::right_to_left(Align::Center),
                 |ui| {
                     ui.spacing_mut().item_spacing.x = 2.0;
@@ -66,6 +49,10 @@ pub fn show(ui: &mut Ui, state: SidebarState<'_>) -> Option<Action> {
                             action = Some(command);
                         }
                     }
+                    ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                        ui.add_space(4.0);
+                        section_title(ui, state.folder_name.unwrap_or("No folder"));
+                    });
                 },
             );
 
@@ -74,10 +61,9 @@ pub fn show(ui: &mut Ui, state: SidebarState<'_>) -> Option<Action> {
             selection.bg_fill = palette.hover;
             selection.stroke.color = palette.text;
 
-            ui.add_space(6.0);
+            ui.add_space(4.0);
             match state.folder_name {
-                Some(folder) => {
-                    section_title(ui, folder);
+                Some(_) => {
                     ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
                         ui.spacing_mut().item_spacing.y = 1.0;
                         if state.entries.is_empty() {
@@ -87,7 +73,6 @@ pub fn show(ui: &mut Ui, state: SidebarState<'_>) -> Option<Action> {
                     });
                 }
                 None => {
-                    ui.label(RichText::new("No folder open").weak());
                     ui.add_space(4.0);
                     if ui.button("Open Folder…").clicked() {
                         action = Some(Action::OpenFolder);

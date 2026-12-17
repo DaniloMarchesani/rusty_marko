@@ -92,11 +92,6 @@ fn text_column(
         move_cursor(ui.ctx(), id, cursor);
     }
 
-    let title_strip = ui
-        .max_rect()
-        .with_max_y(ui.max_rect().top() + chrome::HEADER_HEIGHT);
-    chrome::title_bar_area(ui, title_strip, "editor_title_bar");
-
     // Read before the scroll area: inside it the available height is unbounded.
     let viewport_height = ui.available_height();
 

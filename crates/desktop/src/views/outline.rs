@@ -1,6 +1,6 @@
 //! The right side panel: the document's headings, to see its structure and jump around.
 
-use eframe::egui::{self, Button, Frame, Margin, RichText, ScrollArea, Stroke, Ui, vec2};
+use eframe::egui::{self, Button, Frame, Margin, RichText, ScrollArea, Ui, vec2};
 use rusty_marko_core::services::OutlineItem;
 
 use super::{chrome, theme};
@@ -26,31 +26,14 @@ pub struct OutlineState<'a> {
 pub fn show(ui: &mut Ui, state: OutlineState<'_>) -> Option<Action> {
     let palette = theme::palette(ui.ctx().theme());
     let mut action = None;
-    let frame = Frame::NONE.fill(palette.sidebar).inner_margin(Margin {
-        left: 10,
-        right: 10,
-        top: 0,
-        bottom: 8,
-    });
+    let frame = chrome::floating_card(palette, chrome::FLOAT_GAP, chrome::FLOAT_GAP);
     egui::Panel::right("outline")
         .frame(frame)
         .exact_size(WIDTH)
         .resizable(false)
         .show_separator_line(false)
         .show(ui, |ui| {
-            let rect = ui.max_rect().expand2(vec2(10.0, 0.0));
-            chrome::title_bar_area(
-                ui,
-                rect.with_max_y(rect.top() + chrome::HEADER_HEIGHT),
-                "outline_header",
-            );
-            ui.painter().vline(
-                rect.left() + 0.5,
-                rect.y_range(),
-                Stroke::new(1.0, palette.border),
-            );
-
-            ui.allocate_ui(vec2(ui.available_width(), chrome::HEADER_HEIGHT), |ui| {
+            ui.allocate_ui(vec2(ui.available_width(), chrome::BUTTON_SIZE.y), |ui| {
                 ui.centered_and_justified(|ui| {
                     ui.label(RichText::new("Outline").strong());
                 });

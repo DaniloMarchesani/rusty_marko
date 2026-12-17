@@ -6,8 +6,8 @@
 //! close/minimize/zoom buttons are placed in the top-left corner.
 
 use eframe::egui::{
-    self, CornerRadius, FontFamily, FontId, KeyboardShortcut, Rangef, Rect, Response, Sense, Ui,
-    ViewportCommand, WidgetInfo, vec2,
+    self, CornerRadius, FontFamily, FontId, Frame, KeyboardShortcut, Margin, Rangef, Rect,
+    Response, Sense, Shadow, Stroke, Ui, ViewportCommand, WidgetInfo, vec2,
 };
 
 /// Height of the header row at the top of every panel.
@@ -20,6 +20,35 @@ pub const BUTTON_SIZE: egui::Vec2 = vec2(30.0, 30.0);
 const BUTTON_RADIUS: u8 = 6;
 /// Icon glyph size in buttons.
 pub const ICON_SIZE: f32 = 16.5;
+
+/// Space between a floating panel and what surrounds it.
+pub const FLOAT_GAP: i8 = 8;
+/// Corner radius of a floating panel.
+const FLOAT_RADIUS: u8 = 12;
+
+/// The frame of a side panel floating above the page: a rounded card with a soft shadow,
+/// clear of the window's top strip (which holds the macOS window buttons) and of its edges.
+/// `left` and `right` are the gaps on each side, so a panel can sit flush against another.
+pub fn floating_card(palette: &super::theme::Palette, left: i8, right: i8) -> Frame {
+    let header = HEADER_HEIGHT as i8;
+    Frame::NONE
+        .fill(palette.sidebar)
+        .stroke(Stroke::new(1.0, palette.border))
+        .corner_radius(CornerRadius::same(FLOAT_RADIUS))
+        .shadow(Shadow {
+            offset: [0, 4],
+            blur: 16,
+            spread: 0,
+            color: palette.shadow,
+        })
+        .inner_margin(Margin::symmetric(8, 6))
+        .outer_margin(Margin {
+            left,
+            right,
+            top: header,
+            bottom: FLOAT_GAP,
+        })
+}
 
 /// Whether the window draws its own title bar instead of the system one.
 pub const fn replaces_title_bar() -> bool {
