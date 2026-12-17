@@ -4,5 +4,6 @@
 
 mod buffer;
 mod history;
+pub mod stats;
 
 pub use buffer::Buffer;
