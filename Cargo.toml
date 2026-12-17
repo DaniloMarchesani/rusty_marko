@@ -4,5 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+anyhow = "1.0.105"
 eframe = "0.38.1"
 pulldown-cmark = { version = "0.13.6", default-features = false }
+rfd = "0.18.0"
