@@ -5,7 +5,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use eframe::egui;
+use eframe::egui::{self, KeyboardShortcut};
 
 use crate::{
     APP_NAME,
@@ -26,6 +26,19 @@ pub const DEFAULT_WINDOW_SIZE: [f32; 2] = [900.0, 650.0];
 
 /// Smallest size the window can be resized to, in logical points.
 pub const MIN_WINDOW_SIZE: [f32; 2] = [400.0, 300.0];
+
+/// Keyboard shortcuts and their commands. Most specific first: `consume_shortcut` ignores
+/// extra Shift, so Cmd+Shift+S must be checked before Cmd+S.
+const SHORTCUTS: [(KeyboardShortcut, MenuAction); 8] = [
+    (shortcuts::REDO, MenuAction::Redo),
+    (shortcuts::REDO_ALT, MenuAction::Redo),
+    (shortcuts::UNDO, MenuAction::Undo),
+    (shortcuts::SAVE_AS, MenuAction::SaveAs),
+    (shortcuts::SAVE, MenuAction::Save),
+    (shortcuts::NEW, MenuAction::New),
+    (shortcuts::OPEN, MenuAction::Open),
+    (shortcuts::QUIT, MenuAction::Quit),
+];
 
 /// Name shown for a document that has never been saved.
 const UNTITLED: &str = "Untitled";
@@ -70,20 +83,14 @@ impl App {
         }
     }
 
-    /// Handles undo/redo shortcuts before the editor sees them, so they go through
-    /// our history instead of the text widget's own.
+    /// Handles keyboard shortcuts before the editor sees them, so that e.g. undo goes
+    /// through our history instead of the text widget's own.
     fn consume_shortcuts(ctx: &egui::Context) -> Option<MenuAction> {
         ctx.input_mut(|input| {
-            // Most specific first: Cmd+Shift+Z would also match Cmd+Z.
-            if input.consume_shortcut(&shortcuts::REDO)
-                || input.consume_shortcut(&shortcuts::REDO_ALT)
-            {
-                Some(MenuAction::Redo)
-            } else if input.consume_shortcut(&shortcuts::UNDO) {
-                Some(MenuAction::Undo)
-            } else {
-                None
-            }
+            SHORTCUTS
+                .iter()
+                .find(|(shortcut, _)| input.consume_shortcut(shortcut))
+                .map(|&(_, action)| action)
         })
     }
 
@@ -100,6 +107,8 @@ impl App {
                 self.save_as();
                 None
             }
+            // Handled in `ui`, which can talk to the window.
+            MenuAction::Quit => None,
             MenuAction::Undo => self.buffer.undo(),
             MenuAction::Redo => self.buffer.redo(),
             MenuAction::ToggleHideMarkers => {
@@ -219,9 +228,11 @@ impl eframe::App for App {
         let menu_action = views::menu::show(ui, menu_state);
         views::status_bar::show(ui, &document_name(self.file_path.as_deref()), self.status);
 
-        let cursor = shortcut_action
-            .or(menu_action)
-            .and_then(|action| self.apply(action));
+        let action = shortcut_action.or(menu_action);
+        if action == Some(MenuAction::Quit) {
+            ui.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+        let cursor = action.and_then(|action| self.apply(action));
         let request = EditorRequest {
             // After a menu click the focus is on the menu: give it back to the text.
             focus: self.focus_editor || menu_action.is_some(),
@@ -270,6 +281,25 @@ pub fn window_title(path: Option<&Path>, modified: bool) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn specific_shortcuts_come_before_the_ones_they_contain() {
+        for (i, (later, _)) in SHORTCUTS.iter().enumerate() {
+            for (earlier, _) in &SHORTCUTS[..i] {
+                let shadows = earlier.logical_key == later.logical_key
+                    && later.modifiers.contains(earlier.modifiers)
+                    && later.modifiers != earlier.modifiers;
+                assert!(!shadows, "{earlier:?} would swallow {later:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn every_shortcut_is_unique() {
+        for (i, (a, _)) in SHORTCUTS.iter().enumerate() {
+            assert!(SHORTCUTS[i + 1..].iter().all(|(b, _)| a != b), "{a:?}");
+        }
+    }
 
     #[test]
     fn new_document_is_untitled() {

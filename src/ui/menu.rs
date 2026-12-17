@@ -22,6 +22,7 @@ pub enum MenuAction {
     Open,
     Save,
     SaveAs,
+    Quit,
     Undo,
     Redo,
     ToggleHideMarkers,
@@ -57,7 +58,7 @@ fn file_menu(ui: &mut Ui, action: &mut Option<MenuAction>) {
     }
     ui.separator();
     if item(ui, "Quit", shortcuts::QUIT, true) {
-        ui.send_viewport_cmd(egui::ViewportCommand::Close);
+        *action = Some(MenuAction::Quit);
     }
 }
 
