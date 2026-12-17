@@ -96,8 +96,8 @@ pub fn install(ctx: &Context) {
     ctx.set_theme(ThemePreference::System);
 }
 
-/// Inter for the interface, JetBrains Mono for code. egui's default fonts stay as fallbacks
-/// (e.g. for emoji).
+/// Inter for the interface, JetBrains Mono for code, Phosphor for icons. egui's default fonts
+/// stay as fallbacks (e.g. for emoji).
 fn fonts() -> FontDefinitions {
     let mut fonts = FontDefinitions::default();
     let mut add = |name: &str, data: &'static [u8]| {
@@ -129,6 +129,9 @@ fn fonts() -> FontDefinitions {
     fonts
         .families
         .insert(FontFamily::Name(SEMIBOLD.into()), semibold);
+
+    // Right after Inter, so icon glyphs can be mixed into any label.
+    egui_phosphor::add_to_fonts(&mut fonts, egui_phosphor::Variant::Regular);
 
     fonts
 }
