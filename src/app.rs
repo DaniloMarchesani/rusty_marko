@@ -7,7 +7,16 @@ use std::{
 
 use eframe::egui;
 
-use crate::{APP_NAME, editor::Buffer, ui as views};
+use crate::{
+    APP_NAME,
+    editor::Buffer,
+    ui::{
+        self as views,
+        editor_view::EditorRequest,
+        menu::{MenuAction, MenuState},
+        shortcuts,
+    },
+};
 
 /// Window size on first launch, in logical points.
 pub const DEFAULT_WINDOW_SIZE: [f32; 2] = [900.0, 650.0];
@@ -43,6 +52,31 @@ impl App {
         }
     }
 
+    /// Handles undo/redo shortcuts before the editor sees them, so they go through
+    /// our history instead of the text widget's own.
+    fn consume_shortcuts(ctx: &egui::Context) -> Option<MenuAction> {
+        ctx.input_mut(|input| {
+            // Most specific first: Cmd+Shift+Z would also match Cmd+Z.
+            if input.consume_shortcut(&shortcuts::REDO)
+                || input.consume_shortcut(&shortcuts::REDO_ALT)
+            {
+                Some(MenuAction::Redo)
+            } else if input.consume_shortcut(&shortcuts::UNDO) {
+                Some(MenuAction::Undo)
+            } else {
+                None
+            }
+        })
+    }
+
+    /// Carries out a command and returns where the editor cursor should move, if anywhere.
+    fn apply(&mut self, action: MenuAction) -> Option<usize> {
+        match action {
+            MenuAction::Undo => self.buffer.undo(),
+            MenuAction::Redo => self.buffer.redo(),
+        }
+    }
+
     /// Updates the OS window title if the open document changed.
     fn sync_window_title(&mut self, ctx: &egui::Context) {
         let title = window_title(self.file_path.as_deref(), self.buffer.is_modified());
@@ -55,11 +89,34 @@ impl App {
 
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let shortcut_action = Self::consume_shortcuts(ui.ctx());
+
         // Side panels must be added before the central one, which takes the remaining space.
-        views::menu::show(ui);
+        let menu_state = MenuState {
+            can_undo: self.buffer.can_undo(),
+            can_redo: self.buffer.can_redo(),
+        };
+        let menu_action = views::menu::show(ui, menu_state);
         views::status_bar::show(ui, &document_name(self.file_path.as_deref()));
-        views::editor_view::show(ui, &mut self.buffer, self.focus_editor);
+
+        let cursor = shortcut_action
+            .or(menu_action)
+            .and_then(|action| self.apply(action));
+        let request = EditorRequest {
+            // After a menu click the focus is on the menu: give it back to the text.
+            focus: self.focus_editor || menu_action.is_some(),
+            cursor,
+        };
+        let output = views::editor_view::show(ui, &mut self.buffer, request);
         self.focus_editor = false;
+
+        if output.changed {
+            let cursor = output
+                .cursor
+                .unwrap_or_else(|| self.buffer.text().chars().count());
+            let now = ui.input(|input| input.time);
+            self.buffer.commit_edit(cursor, now);
+        }
 
         // After the editor, so the title reflects this frame's edits.
         self.sync_window_title(ui.ctx());

@@ -1,6 +1,10 @@
 //! The main writing area: a centered text column that fills the window.
 
-use eframe::egui::{self, FontId, Frame, Margin, RichText, ScrollArea, TextEdit, Ui};
+use eframe::egui::{
+    self, FontId, Frame, Id, Margin, RichText, ScrollArea, TextEdit, Ui,
+    text::{CCursor, CCursorRange, CharIndex},
+    text_edit::TextEditState,
+};
 
 use crate::{editor::Buffer, ui::theme};
 
@@ -11,19 +15,39 @@ const MIN_SIDE_GAP: f32 = 24.0;
 /// Space above the first line and below the last one.
 const VERTICAL_PADDING: i8 = 32;
 
-/// Shows the editor in the central panel and returns whether the text changed.
-///
-/// When `request_focus` is true the editor takes keyboard focus, so the user can
-/// type right away.
-pub fn show(ui: &mut Ui, buffer: &mut Buffer, request_focus: bool) -> bool {
+/// What the app asks of the editor for this frame.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct EditorRequest {
+    /// Take keyboard focus.
+    pub focus: bool,
+    /// Move the cursor to this character index (e.g. after undo).
+    pub cursor: Option<usize>,
+}
+
+/// What happened in the editor during this frame.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct EditorOutput {
+    /// The user changed the text.
+    pub changed: bool,
+    /// Cursor position as a character index, if the editor has a cursor.
+    pub cursor: Option<usize>,
+}
+
+/// Shows the editor in the central panel.
+pub fn show(ui: &mut Ui, buffer: &mut Buffer, request: EditorRequest) -> EditorOutput {
     let frame = Frame::central_panel(ui.style()).inner_margin(0);
     egui::CentralPanel::default()
         .frame(frame)
-        .show(ui, |ui| text_column(ui, buffer, request_focus))
+        .show(ui, |ui| text_column(ui, buffer, request))
         .inner
 }
 
-fn text_column(ui: &mut Ui, buffer: &mut Buffer, request_focus: bool) -> bool {
+fn text_column(ui: &mut Ui, buffer: &mut Buffer, request: EditorRequest) -> EditorOutput {
+    let id = Id::unique("editor");
+    if let Some(cursor) = request.cursor {
+        move_cursor(ui.ctx(), id, cursor);
+    }
+
     // Read before the scroll area: inside it the available height is unbounded.
     let viewport_height = ui.available_height();
 
@@ -36,7 +60,7 @@ fn text_column(ui: &mut Ui, buffer: &mut Buffer, request_focus: bool) -> bool {
                 ui.add_space(side_gap);
 
                 let output = TextEdit::multiline(buffer.text_mut())
-                    .id_salt("editor")
+                    .id(id)
                     .frame(Frame::NONE)
                     .margin(Margin::symmetric(0, VERTICAL_PADDING))
                     .font(FontId::proportional(theme::EDITOR_FONT_SIZE))
@@ -47,14 +71,27 @@ fn text_column(ui: &mut Ui, buffer: &mut Buffer, request_focus: bool) -> bool {
                     .lock_focus(true)
                     .show(ui);
 
-                if request_focus {
+                if request.focus {
                     output.response.request_focus();
                 }
-                output.response.changed()
+                EditorOutput {
+                    changed: output.response.changed(),
+                    cursor: output.cursor_range.map(|range| range.primary.index.0),
+                }
             })
             .inner
         })
         .inner
+}
+
+/// Places the editor's cursor at a character index before it is drawn.
+fn move_cursor(ctx: &egui::Context, id: Id, cursor: usize) {
+    let mut state = TextEditState::load(ctx, id).unwrap_or_default();
+    let position = CCursor::new(CharIndex(cursor));
+    state
+        .cursor
+        .set_char_range(Some(CCursorRange::one(position)));
+    state.store(ctx, id);
 }
 
 /// Splits the available width into the left gap and the text column width.

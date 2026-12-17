@@ -3,5 +3,6 @@
 //! This module must not depend on egui.
 
 mod buffer;
+mod history;
 
 pub use buffer::Buffer;
