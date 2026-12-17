@@ -12,6 +12,9 @@ mod platform;
 mod state;
 mod views;
 
+#[cfg(test)]
+mod screenshots;
+
 use app::App;
 
 /// Application name, used for the window title and the eframe app id.

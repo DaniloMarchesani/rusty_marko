@@ -11,6 +11,10 @@ edition = "2024"
 eframe = "0.38.1"
 pulldown-cmark = { version = "0.13.6", default-features = false }
 rfd = "0.18.0"
+
+# Testing.
+egui_kittest = { version = "0.38.1", features = ["eframe", "snapshot", "wgpu"] }
+image = { version = "0.25.10", default-features = false, features = ["png"] }
 thiserror = "2.0.21"
 
 # Workspace crates.
