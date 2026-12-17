@@ -191,6 +191,14 @@ Branch: `feat/dist` — released as `v0.1.1`
 
 **Done when:** pushing a `v*` tag publishes a GitHub Release with downloads for macOS, Windows and Linux.
 
+### F25 · App icon — ✅
+Branch: `feat/icon` — the "hash" concept: a `#` in the app's azure and mint on a dark rounded square
+
+- [x] **25.1** `icon/assets` — Master SVG and a generator for the macOS `.icns`, Windows `.ico` and PNG files
+- [x] **25.2** `icon/platforms` — Icon in the macOS `.app`, embedded in the Windows `.exe`, on the window, in the Linux package
+
+**Done when:** the Dock, the taskbar and the window show the Rusty Marko icon instead of a generic one.
+
 ---
 
 ## M2 — GFM and customization (`v0.2.0`)
@@ -243,7 +251,7 @@ Branch: `feat/shortcuts` — `Cmd/Ctrl+B` bold, `Cmd/Ctrl+I` italic, `Cmd/Ctrl+1
 Branch: `feat/perf` — large files (`ropey`), incremental parsing, reload when the file changes outside the app (`notify`), autosave
 
 ### F15 · Distribution — ⬜
-Branch: `feat/packaging` — app icon, installers for macOS (`.dmg`), Windows (`.msi`) and Linux (`.AppImage`/`.deb`), `.md` file association
+Branch: `feat/packaging` — installers for macOS (`.dmg`), Windows (`.msi`) and Linux (`.AppImage`/`.deb`), `.md` file association
 
 ---
 
@@ -344,3 +352,6 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `feat/dist` | F24 merged: license, macOS .app/.dmg script, CI and release workflows (untested until pushed) |
 | 2026-12-17 | `release/0.1.1` | **v0.1.1**: first downloadable release (macOS, Windows, Linux) built by GitHub Actions |
 | 2026-12-17 | `fix/readme-install` | README: first-launch steps for unsigned builds (macOS Open Anyway / `xattr`, Windows Run anyway / Unblock, Smart App Control) |
+| 2026-12-17 | `icon/assets` | assets/icon: master SVG, AppIcon.icns, rusty-marko.ico, 512 px PNGs (full and macOS grid); scripts/make-icons.sh regenerates them with Swift + iconutil |
+| 2026-12-17 | `icon/platforms` | Icon in the .app (CFBundleIconFile), embedded in the Windows .exe by build.rs (winresource), window icon from the PNG, icon in the Linux archive |
+| 2026-12-17 | `feat/icon` | F25 merged: the hash icon on macOS (checked in Finder), Windows (.exe resource, built by CI only) and the window |
