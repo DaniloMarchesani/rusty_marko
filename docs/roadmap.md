@@ -181,7 +181,7 @@ Branch: `feat/theme-switch`
 
 **Done when:** switching theme on a large document is smooth, with a short fade, also with `cargo run`.
 
-### F24 · Downloadable builds — 🟨
+### F24 · Downloadable builds — ✅
 Branch: `feat/dist` — released as `v0.1.1`
 
 - [x] **24.1** `dist/license` — MIT OR Apache-2.0 license, font and icon notices, third-party licenses generated with `cargo about`
@@ -341,3 +341,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `dist/macos` | scripts/package-macos.sh: release build per installed Mac target (lipo when both), .app with Info.plist, licenses in Resources, ad-hoc signature, UDZO .dmg with Applications link; tried locally: app launches, dmg mounts (7.4 MB, arm64) |
 | 2026-12-17 | `dist/ci` | ci.yml (fmt, clippy, test on ubuntu-22.04); release.yml: licenses once, macOS universal .dmg, Windows .zip, Linux .tar.gz; dry run on release/* branches, GitHub Release on v* tags with notes from CHANGELOG; no console window on Windows release builds |
 | 2026-12-17 | `dist/docs` | README Download section (unsigned-build warnings), releasing.md: dry run on release/* push, publish on tag, package table; project structure and roadmap (setup/ci done), CHANGELOG Unreleased |
+| 2026-12-17 | `feat/dist` | F24 merged: license, macOS .app/.dmg script, CI and release workflows (untested until pushed) |
