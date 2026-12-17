@@ -2933,7 +2933,7 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "rusty-marko-core"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "pulldown-cmark",
  "thiserror 2.0.21",
@@ -2941,7 +2941,7 @@ dependencies = [
 
 [[package]]
 name = "rusty-marko-desktop"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "eframe",
  "egui-phosphor",
@@ -2955,7 +2955,7 @@ dependencies = [
 
 [[package]]
 name = "rusty-marko-storage"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "rusty-marko-core",
 ]
