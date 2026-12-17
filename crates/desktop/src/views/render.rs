@@ -44,7 +44,7 @@ pub fn layout_job(
         let on_cursor_line = revealed
             .as_ref()
             .is_some_and(|line| span.range.start <= line.end && span.range.end >= line.start);
-        let hide = options.hide_markers && !on_cursor_line && is_hideable(span.style, source);
+        let hide = options.hide_markers && !on_cursor_line && is_hideable(span.style);
         let format = if hide {
             hidden_format()
         } else {
@@ -53,6 +53,69 @@ pub fn layout_job(
         job.append(source, 0.0, format);
     }
     job
+}
+
+/// A block drawn with a decoration behind its text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Block<'a> {
+    pub kind: BlockKind,
+    /// Bytes from the start of the first line to the end of the last one (newline excluded).
+    pub range: Range<usize>,
+    /// Language of a fenced code block (` ```rust ` gives `rust`).
+    pub language: Option<&'a str>,
+}
+
+/// How a [`Block`] is decorated.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BlockKind {
+    /// A box behind the code.
+    Code,
+    /// A bar left of the quote.
+    Quote,
+}
+
+/// Code blocks and quotes of `text`, in order, from its styled spans.
+pub fn blocks<'a>(text: &'a str, spans: &[StyledSpan]) -> Vec<Block<'a>> {
+    let mut blocks: Vec<Block<'a>> = Vec::new();
+    for span in spans {
+        let kind = if span.style.code_block {
+            BlockKind::Code
+        } else if span.style.quote {
+            BlockKind::Quote
+        } else {
+            continue;
+        };
+        match blocks.last_mut() {
+            Some(last) if last.kind == kind && last.range.end == span.range.start => {
+                last.range.end = span.range.end;
+            }
+            _ => blocks.push(Block {
+                kind,
+                range: span.range.clone(),
+                language: None,
+            }),
+        }
+    }
+    for block in &mut blocks {
+        let start = text[..block.range.start].rfind('\n').map_or(0, |i| i + 1);
+        let source = text[block.range.clone()].trim_end_matches(['\n', '\r']);
+        block.range = start..block.range.start + source.len();
+        if block.kind == BlockKind::Code {
+            block.language = fence_language(&text[block.range.clone()]);
+        }
+    }
+    blocks
+}
+
+/// The info string of a fenced code block, if it has one.
+fn fence_language(block: &str) -> Option<&str> {
+    let first_line = block.lines().next()?.trim_start();
+    let fence = first_line
+        .chars()
+        .next()
+        .filter(|c| matches!(c, '`' | '~'))?;
+    let info = first_line.trim_start_matches(fence).trim();
+    info.split_whitespace().next()
 }
 
 /// Byte range of the line containing byte offset `cursor` (without its newline).
@@ -65,10 +128,11 @@ fn line_around(text: &str, cursor: usize) -> Range<usize> {
     start..end
 }
 
-/// Whether a span may be hidden: inline syntax yes, structure (quote `>`, code fences) no.
-fn is_hideable(style: Style, source: &str) -> bool {
-    let quote_marker = style.quote && source.trim_start().starts_with('>');
-    style.marker && !style.code_block && !quote_marker
+/// Whether a span may be hidden: any syntax marker. Quotes and code blocks stay recognizable
+/// because the editor draws a bar or a box around them (see [`blocks`]); list markers are
+/// not markers and always show.
+fn is_hideable(style: Style) -> bool {
+    style.marker
 }
 
 /// Practically invisible: transparent and almost zero-width, but still in the text so the
@@ -108,9 +172,8 @@ fn text_format(style: Style, palette: &Palette) -> TextFormat {
         format.background_corner_radius = CornerRadius::same(3);
     }
     if style.code_block {
-        // No rounding: the background of consecutive glyphs and lines must join up.
+        // No glyph background: the editor draws one box behind the whole block.
         format.font_id = FontId::monospace(size * CODE_SCALE);
-        format.background = palette.code_background;
     }
     if style.html {
         format.font_id = FontId::monospace(size * CODE_SCALE);
@@ -205,13 +268,48 @@ mod tests {
     }
 
     #[test]
-    fn structural_markers_are_never_hidden() {
+    fn block_markers_hide_but_list_markers_stay() {
         let quote = "> quoted";
-        assert!(!hidden_at(&hiding(quote, None), 0));
+        assert!(hidden_at(&hiding(quote, None), 0));
         let fence = "```\ncode\n```";
-        assert!(!hidden_at(&hiding(fence, None), 0));
+        assert!(hidden_at(&hiding(fence, None), 0));
+        assert!(!hidden_at(&hiding(fence, None), 4));
         let list = "- item";
         assert!(!hidden_at(&hiding(list, None), 0));
+    }
+
+    fn blocks_of(text: &str) -> Vec<Block<'_>> {
+        blocks(text, &highlight(text))
+    }
+
+    #[test]
+    fn fenced_code_block_spans_its_fences() {
+        let text = "intro\n\n```rust\nfn main() {}\n```\n\nafter";
+        let found = blocks_of(text);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].kind, BlockKind::Code);
+        assert_eq!(&text[found[0].range.clone()], "```rust\nfn main() {}\n```");
+        assert_eq!(found[0].language, Some("rust"));
+    }
+
+    #[test]
+    fn fence_without_language() {
+        assert_eq!(blocks_of("~~~\nx\n~~~")[0].language, None);
+        assert_eq!(blocks_of("    indented")[0].language, None);
+    }
+
+    #[test]
+    fn quote_lines_form_one_block() {
+        let text = "> one\n> two\n\nplain";
+        let found = blocks_of(text);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].kind, BlockKind::Quote);
+        assert_eq!(&text[found[0].range.clone()], "> one\n> two");
+    }
+
+    #[test]
+    fn plain_text_has_no_blocks() {
+        assert!(blocks_of("# Title\n\n**bold** and `code`").is_empty());
     }
 
     #[test]
@@ -341,13 +439,14 @@ mod tests {
     }
 
     #[test]
-    fn code_blocks_are_monospace_on_a_background() {
+    fn code_blocks_are_monospace_without_glyph_background() {
         let format = styled(Style {
             code_block: true,
             ..Style::default()
         });
         assert_eq!(format.font_id.family, FontFamily::Monospace);
-        assert_eq!(format.background, LIGHT.code_background);
+        // The editor paints one box behind the whole block instead.
+        assert_eq!(format.background, Color32::TRANSPARENT);
         assert_eq!(format.line_height, styled(Style::default()).line_height);
     }
 

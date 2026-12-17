@@ -16,6 +16,9 @@ pub const EDITOR_FONT_SIZE: f32 = 16.0;
 /// Font family name of the semibold UI font, used for headings.
 pub const SEMIBOLD: &str = "Inter-SemiBold";
 
+/// Font family name of the icon font (see [`super::icons`]).
+pub const ICONS: &str = "Phosphor";
+
 const INTER_REGULAR: &[u8] = include_bytes!("../../../../assets/fonts/Inter-Regular.ttf");
 const INTER_SEMIBOLD: &[u8] = include_bytes!("../../../../assets/fonts/Inter-SemiBold.ttf");
 const JETBRAINS_MONO: &[u8] = include_bytes!("../../../../assets/fonts/JetBrainsMono-Regular.ttf");
@@ -96,8 +99,8 @@ pub fn install(ctx: &Context) {
     ctx.set_theme(ThemePreference::System);
 }
 
-/// Inter for the interface, JetBrains Mono for code. egui's default fonts stay as fallbacks
-/// (e.g. for emoji).
+/// Inter for the interface, JetBrains Mono for code, Phosphor for icons. egui's default fonts
+/// stay as fallbacks (e.g. for emoji).
 fn fonts() -> FontDefinitions {
     let mut fonts = FontDefinitions::default();
     let mut add = |name: &str, data: &'static [u8]| {
@@ -129,6 +132,19 @@ fn fonts() -> FontDefinitions {
     fonts
         .families
         .insert(FontFamily::Name(SEMIBOLD.into()), semibold);
+
+    // Icons get their own family, Phosphor first: Inter uses the same private-use code points
+    // for its alternate glyphs, so icons cannot simply be a fallback of the text font.
+    let phosphor = egui_phosphor::Variant::Regular.font_bytes();
+    let phosphor = FontData::from_static(phosphor).tweak(egui::FontTweak {
+        // Centers the icons on the text's line, as egui-phosphor does.
+        y_offset_factor: 0.1,
+        ..Default::default()
+    });
+    fonts.font_data.insert(ICONS.to_owned(), Arc::new(phosphor));
+    let mut icons = vec![ICONS.to_owned()];
+    icons.extend(fonts.families[&FontFamily::Proportional].iter().cloned());
+    fonts.families.insert(FontFamily::Name(ICONS.into()), icons);
 
     fonts
 }

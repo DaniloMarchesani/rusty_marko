@@ -116,6 +116,20 @@ Branch: `feat/workspace`
 **Done when:** the three crates build and test independently, `core` depends on no UI or OS crate, and the app
 behaves exactly as before.
 
+### F17 · Modern UI — ✅
+Branch: `feat/ui`
+
+- [x] **17.1** `ui/snapshots` — Off-screen screenshots of the app (`egui_kittest`) to review the UI without opening a window
+- [x] **17.2** `ui/syntax` — Markdown syntax hidden by default except on the cursor line (Typora-style); "Show Markdown Syntax" toggle
+- [x] **17.3** `ui/layout` — Comfortable text column: breathing room under the toolbar, width that scales with the window
+- [x] **17.4** `ui/icons` — Phosphor icon font
+- [x] **17.5** `ui/toolbar` — Native-looking window: unified title bar on macOS, toolbar with icon buttons, menus behind an icon
+- [x] **17.6** `ui/status-bar` — Cleaner status bar with icons
+- [x] **17.7** `ui/docs` — Docs for the new UI files and the screenshot workflow
+
+**Done when:** the app looks like a modern native editor in light and dark mode, and headings, bold and links show no
+syntax unless the cursor is on their line.
+
 ---
 
 ## M2 — GFM and customization (`v0.2.0`)
@@ -232,3 +246,11 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `workspace/desktop` | `crates/desktop` (binary `rusty_marko`) organized into `state/` (action, document, status), `views/` and `platform/` (cli, dialogs, shortcuts) |
 | 2026-12-17 | `workspace/docs` | Docs updated for the workspace: structure, crate dependency rules, typed errors, tech stack |
 | 2026-12-17 | `feat/workspace` | F16 merged: Cargo workspace with core, storage and desktop crates |
+| 2026-12-17 | `ui/snapshots` | Ignored `screenshots` test renders light, dark and wide PNGs via egui_kittest + wgpu |
+| 2026-12-17 | `ui/syntax` | Syntax hidden by default except on the cursor line; View > Show Markdown Syntax brings it back |
+| 2026-12-17 | `ui/layout` | Top/bottom padding, View > Text Width (Narrow/Normal/Wide), one rounded box per code block with its language, bar beside quotes; quote and fence markers hidden off the cursor line |
+| 2026-12-17 | `ui/icons` | Phosphor icon font installed after Inter; `views::icons` names the icons; menu items show them |
+| 2026-12-17 | `ui/toolbar` | Toolbar replaces the menu bar: New/Open/Save, centered document name with "Edited", Undo/Redo, syntax and theme toggles, File/Edit/View behind ⋯; on macOS it is the title bar (traffic lights inside, drag to move, double-click to zoom) |
+| 2026-12-17 | `ui/status-bar` | Status bar without the file name (now in the toolbar): Markdown badge, position, words and reading time, each with a small icon |
+| 2026-12-17 | `ui/docs` | Project structure lists toolbar, icons, view state and screenshots; guidelines explain how to review the UI |
+| 2026-12-17 | `feat/ui` | F17 merged: toolbar, icons, hidden syntax, code boxes and quote bars, text width, restyled status bar |

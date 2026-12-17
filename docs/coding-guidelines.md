@@ -48,3 +48,14 @@
 
 - `pub` items have a `///` comment saying what they do.
 - Comments explain **why**, not what.
+
+## Reviewing the UI
+
+The UI can be checked without opening a window: the ignored `screenshots` test renders the app off-screen
+(light, dark, wide window, open menu) to PNG files.
+
+```sh
+SCREENSHOT_DIR=/some/folder cargo test -p rusty-marko-desktop screenshots -- --ignored
+```
+
+Look at these images before merging any visual change.

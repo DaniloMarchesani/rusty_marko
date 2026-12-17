@@ -10,8 +10,8 @@ use crate::{
         dialogs::{self, SaveChoice},
         shortcuts,
     },
-    state::{action::Action, document::DocumentState, status::StatusTracker},
-    views::{self, editor::EditorRequest, menu::MenuState},
+    state::{action::Action, document::DocumentState, status::StatusTracker, view::ViewOptions},
+    views::{self, editor::EditorRequest, menu::MenuState, toolbar::ToolbarState},
 };
 
 /// Window size on first launch, in logical points.
@@ -29,8 +29,7 @@ pub struct App {
     status: StatusTracker,
     /// Whether the editor should take keyboard focus on the next frame.
     focus_editor: bool,
-    /// Hide Markdown syntax except on the cursor line (experimental, off by default).
-    hide_markers: bool,
+    view: ViewOptions,
     /// Title currently shown by the window, so it is only sent again when it changes.
     shown_title: String,
 }
@@ -54,7 +53,7 @@ impl App {
             highlight_cache: HighlightCache::new(),
             status,
             focus_editor: true,
-            hide_markers: false,
+            view: ViewOptions::default(),
         }
     }
 
@@ -84,8 +83,12 @@ impl App {
             Action::Quit => None,
             Action::Undo => self.document.buffer.undo(),
             Action::Redo => self.document.buffer.redo(),
-            Action::ToggleHideMarkers => {
-                self.hide_markers = !self.hide_markers;
+            Action::ToggleSyntax => {
+                self.view.show_syntax = !self.view.show_syntax;
+                None
+            }
+            Action::SetTextWidth(width) => {
+                self.view.text_width = width;
                 None
             }
         }
@@ -156,7 +159,7 @@ fn open_or_report(path: PathBuf) -> Option<DocumentState> {
 }
 
 impl eframe::App for App {
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         // Closing the window (button, Quit, Cmd+Q) must not lose unsaved changes.
         let close_requested = ui.input(|input| input.viewport().close_requested());
         if close_requested && !self.confirm_discard() {
@@ -169,10 +172,15 @@ impl eframe::App for App {
         let menu_state = MenuState {
             can_undo: self.document.buffer.can_undo(),
             can_redo: self.document.buffer.can_redo(),
-            hide_markers: self.hide_markers,
+            view: self.view,
         };
-        let menu_action = views::menu::show(ui, menu_state);
-        views::status_bar::show(ui, &self.document.name(), self.status.info());
+        let toolbar = ToolbarState {
+            menu: menu_state,
+            document_name: &self.document.name(),
+            modified: self.document.buffer.is_modified(),
+        };
+        let menu_action = views::toolbar::show(ui, frame, toolbar);
+        views::status_bar::show(ui, self.status.info());
 
         let action = shortcut_action.or(menu_action);
         if action == Some(Action::Quit) {
@@ -183,7 +191,7 @@ impl eframe::App for App {
             // After a menu click the focus is on the menu: give it back to the text.
             focus: self.focus_editor || menu_action.is_some(),
             cursor,
-            hide_markers: self.hide_markers,
+            view: self.view,
             last_cursor: cursor.unwrap_or(self.status.cursor()),
         };
         let buffer = &mut self.document.buffer;

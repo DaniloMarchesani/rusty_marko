@@ -1,5 +1,7 @@
 //! Commands the user can give, from the menu or the keyboard.
 
+use super::view::TextWidth;
+
 /// A command for the app to carry out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
@@ -10,5 +12,8 @@ pub enum Action {
     Quit,
     Undo,
     Redo,
-    ToggleHideMarkers,
+    /// Show or hide Markdown syntax away from the cursor line.
+    ToggleSyntax,
+    /// Change how wide the text column may get.
+    SetTextWidth(TextWidth),
 }

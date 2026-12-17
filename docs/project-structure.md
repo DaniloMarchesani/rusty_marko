@@ -51,14 +51,18 @@ rusty_marko/
             ├── state/
             │   ├── action.rs   # commands from menu or keyboard
             │   ├── document.rs # the open document: path, format, buffer, open/save, title
-            │   └── status.rs   # status bar data, recomputed only on change
+            │   ├── status.rs   # status bar data, recomputed only on change
+            │   └── view.rs     # View menu choices: syntax shown or hidden, text width
             ├── views.rs
             ├── views/
-            │   ├── editor.rs   # centered writing column (egui TextEdit + layouter)
+            │   ├── editor.rs   # centered writing column (TextEdit + layouter), code boxes, quote bars
             │   ├── render.rs   # logical style → fonts, sizes, colors; hides markers if asked
-            │   ├── menu.rs     # menu bar, returns the chosen action
+            │   ├── toolbar.rs  # top bar: icon buttons, document name; the title bar on macOS
+            │   ├── menu.rs     # File/Edit/View menus, behind the toolbar's ⋯ button
+            │   ├── icons.rs    # Phosphor icons and helpers to draw them
             │   ├── status_bar.rs
             │   └── theme.rs    # palettes, fonts, light/dark styles
+            ├── screenshots.rs  # test only: renders the UI to PNG files (ignored by default)
             ├── platform.rs
             └── platform/
                 ├── shortcuts.rs# every keyboard shortcut and its action

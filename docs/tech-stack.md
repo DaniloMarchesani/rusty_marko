@@ -19,6 +19,7 @@ Each one is added when the matching [roadmap](roadmap.md) feature is developed.
 | `pulldown-cmark` 0.13 | Markdown parsing. No default features: no HTML renderer, no CLI. The `html` feature will be added for export (F12) | F00 ✅ |
 | Inter 4.1 (font) | UI and body text. Regular and SemiBold bundled in `assets/fonts/`, SIL OFL 1.1 | F01 ✅ |
 | JetBrains Mono 2.304 (font) | Code and monospace text. Bundled in `assets/fonts/`, SIL OFL 1.1 | F01 ✅ |
+| `egui-phosphor` 0.15 | Phosphor icon font (MIT) for toolbar and menus | F17 ✅ |
 | `thiserror` 2.0 | Typed domain errors in `core` (replaced `anyhow`) | F16 ✅ |
 | `rfd` 0.18 | Native open/save dialogs and message boxes | F05 ✅ |
 | `serde` + `toml` | Persisting settings | F08 |
@@ -47,3 +48,4 @@ Each one is added when the matching [roadmap](roadmap.md) feature is developed.
 | 2026-12-17 | Bundled Inter and JetBrains Mono (SIL OFL 1.1, licenses next to the files) for a modern look; indigo accent, light and dark palettes checked for WCAG contrast by unit tests |
 | 2026-12-17 | Added `rfd` 0.18 and `anyhow` 1.0 for file management; saves are atomic (temporary file + rename) |
 | 2026-12-17 | Moved to a Cargo workspace (`core`, `storage`, `desktop`); replaced `anyhow` with typed `thiserror` errors |
+| 2026-12-17 | Added `egui-phosphor` for icons and `egui_kittest` (dev) for off-screen screenshots of the UI |
