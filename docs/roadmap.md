@@ -51,7 +51,7 @@ with F01/F02.
 Branch: `feature/01-app-shell`
 
 - [x] `task/01.1-window` — Default and minimum window size, title showing the file name (`Untitled` for a new document)
-- [ ] `task/01.2-layout` — Top menu bar (File, Edit, View — items can be disabled placeholders), central area, bottom status bar
+- [x] `task/01.2-layout` — Top menu bar (File, Edit, View — items can be disabled placeholders), central area, bottom status bar
 - [ ] `task/01.3-theme` — Light and dark theme following the system setting, base fonts and sizes in `ui/theme.rs`
 
 **Done when:** the window has a menu bar, an empty central area and a status bar, and switches between light
@@ -185,3 +185,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `task/00.3-module-skeleton` | Library/binary split, top-level modules, empty eframe window |
 | 2026-12-17 | `feature/00-project-setup` | F00 merged into `develop` (CI postponed) |
 | 2026-12-17 | `task/01.1-window` | Default (900×650) and minimum (400×300) window size, title with file name |
+| 2026-12-17 | `task/01.2-layout` | Menu bar (File, Edit, View) with placeholder items and working Quit, status bar with document name |

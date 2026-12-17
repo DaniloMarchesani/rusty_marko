@@ -1,10 +1,13 @@
 //! Application state and the per-frame UI loop.
 
-use std::path::{Path, PathBuf};
+use std::{
+    borrow::Cow,
+    path::{Path, PathBuf},
+};
 
 use eframe::egui;
 
-use crate::APP_NAME;
+use crate::{APP_NAME, ui as views};
 
 /// Window size on first launch, in logical points.
 pub const DEFAULT_WINDOW_SIZE: [f32; 2] = [900.0, 650.0];
@@ -46,16 +49,23 @@ impl App {
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.sync_window_title(ui.ctx());
+
+        // Side panels must be added before the central one, which takes the remaining space.
+        views::menu::show(ui);
+        views::status_bar::show(ui, &document_name(self.file_path.as_deref()));
         egui::CentralPanel::default().show(ui, |_ui| {});
     }
 }
 
-/// Builds the window title: the document's file name followed by the app name.
+/// Name to display for a document: its file name, or "Untitled" if it has none.
+pub fn document_name(path: Option<&Path>) -> Cow<'_, str> {
+    path.and_then(Path::file_name)
+        .map_or_else(|| UNTITLED.into(), |name| name.to_string_lossy())
+}
+
+/// Builds the window title: the document's name followed by the app name.
 pub fn window_title(path: Option<&Path>) -> String {
-    let name = path
-        .and_then(Path::file_name)
-        .map_or_else(|| UNTITLED.into(), |name| name.to_string_lossy());
-    format!("{name} — {APP_NAME}")
+    format!("{} — {APP_NAME}", document_name(path))
 }
 
 #[cfg(test)]
