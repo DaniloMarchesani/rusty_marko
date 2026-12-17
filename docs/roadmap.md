@@ -69,14 +69,14 @@ Branch: `feat/editor`
 **Done when:** you can type plain text in a full-page editor, undo/redo works and the status bar shows
 cursor position and word count.
 
-### F03 · Markdown parser — ⬜
+### F03 · Markdown parser — ✅
 Branch: `feat/parser`
 
-- [ ] **03.1** `parser/core` — `markdown::parse(&str)` using `pulldown-cmark` with source offsets
-- [ ] **03.2** `parser/spans` — `StyledSpan { range, style }` type with logical styles (H1-H6, emphasis, strong, code, marker...)
-- [ ] **03.3** `parser/markers` — Locate syntax markers (`#`, `**`, `` ` ``) so they can be dimmed
-- [ ] **03.4** `parser/tests` — Tests for every element and edge case in [markdown-support.md](markdown-support.md)
-- [ ] **03.5** `parser/cache` — Re-parse only when the text changes
+- [x] **03.1** `parser/core` — `markdown::parse(&str)` using `pulldown-cmark` with source offsets
+- [x] **03.2** `parser/spans` — `StyledSpan { range, style }` type with logical styles (H1-H6, emphasis, strong, code, marker...)
+- [x] **03.3** `parser/markers` — Locate syntax markers (`#`, `**`, `` ` ``) so they can be dimmed
+- [x] **03.4** `parser/tests` — Tests for every element and edge case in [markdown-support.md](markdown-support.md)
+- [x] **03.5** `parser/cache` — Re-parse only when the text changes
 
 **Done when:** `parse` returns correct spans for all M1 elements, covered by tests, with no dependency on egui.
 
@@ -195,3 +195,9 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `editor/undo` | Own undo/redo history (snapshots grouped by 1 s pauses, 200 steps), shortcuts and Edit menu, cursor restored |
 | 2026-12-17 | `editor/status` | Line, column and word count in the status bar, recomputed only on change |
 | 2026-12-17 | `feat/editor` | F02 merged into `develop`: buffer, editor view, undo/redo, status info |
+| 2026-12-17 | `parser/core` | `markdown::parse` returns elements (headings, emphasis, code, quotes, links, images, rules, HTML) with byte ranges |
+| 2026-12-17 | `parser/spans` | `Style` and `styled_spans`: nested elements flattened into consecutive, non-overlapping spans |
+| 2026-12-17 | `parser/markers` | Syntax markers (heading #, emphasis delimiters, backticks, fences, quote >, link brackets/URL, escapes) and list markers |
+| 2026-12-17 | `parser/tests` | 25 integration tests in `tests/markdown.rs` covering every M1 element and edge case; `markdown::highlight` helper |
+| 2026-12-17 | `parser/cache` | `HighlightCache` re-parses only when the text changes |
+| 2026-12-17 | `feat/parser` | F03 merged into `develop`: parser, styled spans, markers, tests, cache |
