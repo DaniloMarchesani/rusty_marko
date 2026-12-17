@@ -29,7 +29,8 @@ pub struct App {
 
 impl App {
     /// Creates the app. Called once by eframe before the first frame.
-    pub fn new(_cc: &eframe::CreationContext<'_>) -> Self {
+    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        views::theme::install(&cc.egui_ctx);
         Self {
             file_path: None,
             shown_title: window_title(None),

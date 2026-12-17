@@ -3,11 +3,14 @@
 //! Most items are disabled placeholders until the features behind them exist
 //! (see `docs/roadmap.md`); their shortcuts are only displayed for now.
 
-use eframe::egui::{self, Button, Key, KeyboardShortcut, Modifiers, Ui};
+use eframe::egui::{
+    self, Button, Frame, Key, KeyboardShortcut, Margin, Modifiers, ThemePreference, Ui,
+};
 
 /// Shows the menu bar in a panel at the top of the window.
 pub fn show(ui: &mut Ui) {
-    egui::Panel::top("menu_bar").show(ui, |ui| {
+    let frame = Frame::side_top_panel(ui.style()).inner_margin(Margin::symmetric(8, 4));
+    egui::Panel::top("menu_bar").frame(frame).show(ui, |ui| {
         egui::MenuBar::new().ui(ui, |ui| {
             ui.menu_button("File", file_menu);
             ui.menu_button("Edit", edit_menu);
@@ -41,7 +44,19 @@ fn edit_menu(ui: &mut Ui) {
 }
 
 fn view_menu(ui: &mut Ui) {
-    placeholder(ui, "Theme", None);
+    ui.menu_button("Theme", theme_menu);
+}
+
+/// Lets the user follow the system theme or force light or dark.
+fn theme_menu(ui: &mut Ui) {
+    let mut preference = ui.ctx().options(|o| o.theme_preference);
+    let before = preference;
+    ui.radio_value(&mut preference, ThemePreference::System, "System");
+    ui.radio_value(&mut preference, ThemePreference::Light, "Light");
+    ui.radio_value(&mut preference, ThemePreference::Dark, "Dark");
+    if preference != before {
+        ui.ctx().set_theme(preference);
+    }
 }
 
 /// Adds a disabled menu item, optionally showing its future shortcut.

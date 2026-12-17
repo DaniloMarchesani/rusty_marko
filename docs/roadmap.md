@@ -53,7 +53,7 @@ Branch: `feat/shell`
 
 - [x] **01.1** `shell/window` — Default and minimum window size, title showing the file name (`Untitled` for a new document)
 - [x] **01.2** `shell/layout` — Top menu bar (File, Edit, View — items can be disabled placeholders), central area, bottom status bar
-- [ ] **01.3** `shell/theme` — Light and dark theme following the system setting, base fonts and sizes in `ui/theme.rs`
+- [x] **01.3** `shell/theme` — Light and dark theme following the system setting, base fonts and sizes in `ui/theme.rs`
 
 **Done when:** the window has a menu bar, an empty central area and a status bar, and switches between light
 and dark theme.
@@ -188,3 +188,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `task/01.1-window` | Default (900×650) and minimum (400×300) window size, title with file name |
 | 2026-12-17 | `task/01.2-layout` | Menu bar (File, Edit, View) with placeholder items and working Quit, status bar with document name |
 | 2026-12-17 | `feat/shell` | New branch naming: `feat/<area>` for features, `<area>/<task>` for tasks |
+| 2026-12-17 | `shell/theme` | Light/dark themes following the system, View → Theme menu, Inter + JetBrains Mono fonts, WCAG contrast tests |
