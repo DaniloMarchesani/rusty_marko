@@ -89,6 +89,21 @@ fn screenshots() {
             harness.get_by_label(icons::SIDEBAR).click();
         },
     );
+    capture_after(
+        "typing",
+        Theme::Light,
+        egui::vec2(1200.0, 780.0),
+        |harness| {
+            let typed = "\n## Typed heading\n\nSome **bold** and *italic* words";
+            for piece in typed.split_inclusive(' ') {
+                harness
+                    .input_mut()
+                    .events
+                    .push(egui::Event::Text(piece.to_owned()));
+                harness.step();
+            }
+        },
+    );
     capture_after("menu", Theme::Light, egui::vec2(1200.0, 780.0), |harness| {
         harness.get_by_label(icons::MORE).click();
         harness.run_steps(2);
