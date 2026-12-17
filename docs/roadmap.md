@@ -58,7 +58,7 @@ Branch: `feat/shell`
 **Done when:** the window has a menu bar, an empty central area and a status bar, and switches between light
 and dark theme.
 
-### F02 · Text editor — 🟨
+### F02 · Text editor — ✅
 Branch: `feat/editor`
 
 - [x] **02.1** `editor/buffer` — `editor::Buffer` holding the text and a "modified" flag, with unit tests
@@ -194,3 +194,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `editor/view` | Centered writing column (max 760 px) with scrolling and placeholder, focused on start; `●` in the title for unsaved changes |
 | 2026-12-17 | `editor/undo` | Own undo/redo history (snapshots grouped by 1 s pauses, 200 steps), shortcuts and Edit menu, cursor restored |
 | 2026-12-17 | `editor/status` | Line, column and word count in the status bar, recomputed only on change |
+| 2026-12-17 | `feat/editor` | F02 merged into `develop`: buffer, editor view, undo/redo, status info |
