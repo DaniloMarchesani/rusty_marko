@@ -62,7 +62,7 @@ and dark theme.
 Branch: `feat/editor`
 
 - [x] **02.1** `editor/buffer` — `editor::Buffer` holding the text and a "modified" flag, with unit tests
-- [ ] **02.2** `editor/view` — Full-page multiline `TextEdit` with scrolling, bound to the buffer, focused on start
+- [x] **02.2** `editor/view` — Full-page multiline `TextEdit` with scrolling, bound to the buffer, focused on start
 - [ ] **02.3** `editor/undo` — Undo and redo (`Cmd/Ctrl+Z`, `Cmd/Ctrl+Shift+Z`), also available from the Edit menu
 - [ ] **02.4** `editor/status` — Line, column and word count in the status bar
 
@@ -191,3 +191,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `shell/theme` | Light/dark themes following the system, View → Theme menu, Inter + JetBrains Mono fonts, WCAG contrast tests |
 | 2026-12-17 | `feat/shell` | F01 merged into `develop`: window, menu bar, status bar, themes |
 | 2026-12-17 | `editor/buffer` | `editor::Buffer`: document text with modified tracking against the last saved version |
+| 2026-12-17 | `editor/view` | Centered writing column (max 760 px) with scrolling and placeholder, focused on start; `●` in the title for unsaved changes |

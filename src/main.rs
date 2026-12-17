@@ -8,7 +8,7 @@ use rusty_marko::{
 fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
-            .with_title(app::window_title(None))
+            .with_title(app::window_title(None, false))
             .with_inner_size(app::DEFAULT_WINDOW_SIZE)
             .with_min_inner_size(app::MIN_WINDOW_SIZE),
         ..Default::default()
