@@ -80,7 +80,7 @@ Branch: `feat/parser`
 
 **Done when:** `parse` returns correct spans for all M1 elements, covered by tests, with no dependency on egui.
 
-### F04 · Live rendering — 🟨
+### F04 · Live rendering — ✅
 Branch: `feat/render`
 
 - [x] **04.1** `render/layouter` — egui layouter that turns `StyledSpan`s into a `LayoutJob`
@@ -207,3 +207,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `render/blocks` | Code blocks (monospace on background), muted quotes, accented list markers, thematic break drawn as a line, muted HTML |
 | 2026-12-17 | `render/dim-markers` | Syntax markers dimmed with a dedicated palette color; all M1 elements marked done in markdown-support.md |
 | 2026-12-17 | `render/hide-markers` | Experimental View > Hide Markdown Syntax: inline markers hidden except on the cursor line; quote, list and fence markers always shown |
+| 2026-12-17 | `feat/render` | F04 merged into `develop`: live rendering of every M1 element, dimmed or hidden markers |
