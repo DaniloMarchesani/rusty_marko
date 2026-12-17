@@ -37,7 +37,7 @@ fn text_format(style: Style, palette: &Palette) -> TextFormat {
         Some(level) => (base * heading_scale(level), HEADING_LINE_SPACING),
         None => (base, LINE_SPACING),
     };
-    let family = if style.heading.is_some() || style.strong {
+    let family = if style.heading.is_some() || style.strong || style.list_marker {
         semibold()
     } else {
         FontFamily::Proportional
@@ -55,6 +55,26 @@ fn text_format(style: Style, palette: &Palette) -> TextFormat {
         format.font_id = FontId::monospace(size * CODE_SCALE);
         format.background = palette.code_background;
         format.background_corner_radius = CornerRadius::same(3);
+    }
+    if style.code_block {
+        // No rounding: the background of consecutive glyphs and lines must join up.
+        format.font_id = FontId::monospace(size * CODE_SCALE);
+        format.background = palette.code_background;
+    }
+    if style.html {
+        format.font_id = FontId::monospace(size * CODE_SCALE);
+        format.color = palette.text_muted;
+    }
+    if style.quote {
+        format.color = palette.text_muted;
+    }
+    if style.list_marker {
+        format.color = palette.accent;
+    }
+    if style.thematic_break {
+        // The dashes become a line.
+        format.color = palette.text_muted;
+        format.strikethrough = Stroke::new(1.5, palette.border);
     }
     if style.link || style.image {
         format.color = palette.accent;
@@ -193,6 +213,58 @@ mod tests {
         });
         assert_eq!(format.color, LIGHT.accent);
         assert!(format.underline.width > 0.0);
+    }
+
+    #[test]
+    fn code_blocks_are_monospace_on_a_background() {
+        let format = styled(Style {
+            code_block: true,
+            ..Style::default()
+        });
+        assert_eq!(format.font_id.family, FontFamily::Monospace);
+        assert_eq!(format.background, LIGHT.code_background);
+        assert_eq!(format.line_height, styled(Style::default()).line_height);
+    }
+
+    #[test]
+    fn quotes_are_muted() {
+        assert_eq!(
+            styled(Style {
+                quote: true,
+                ..Style::default()
+            })
+            .color,
+            LIGHT.text_muted
+        );
+    }
+
+    #[test]
+    fn list_markers_are_accented() {
+        let format = styled(Style {
+            list_marker: true,
+            ..Style::default()
+        });
+        assert_eq!(format.color, LIGHT.accent);
+        assert_eq!(format.font_id.family, semibold());
+    }
+
+    #[test]
+    fn thematic_break_is_drawn_as_a_line() {
+        let format = styled(Style {
+            thematic_break: true,
+            ..Style::default()
+        });
+        assert!(format.strikethrough.width > 0.0);
+    }
+
+    #[test]
+    fn html_is_muted_monospace() {
+        let format = styled(Style {
+            html: true,
+            ..Style::default()
+        });
+        assert_eq!(format.font_id.family, FontFamily::Monospace);
+        assert_eq!(format.color, LIGHT.text_muted);
     }
 
     #[test]
