@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-17
+
 ### Added
 
 - An app icon: a `#` in azure and mint, in the Dock, the taskbar, the window and the file manager.
@@ -56,6 +58,7 @@ First usable version: a Markdown note editor that renders as you type.
 - The document's text no longer disappears after switching theme.
 - Large documents no longer slow down every frame.
 
-[Unreleased]: https://github.com/DaniloMarchesani/rusty_marko/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/DaniloMarchesani/rusty_marko/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/DaniloMarchesani/rusty_marko/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/DaniloMarchesani/rusty_marko/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/DaniloMarchesani/rusty_marko/releases/tag/v0.1.0
