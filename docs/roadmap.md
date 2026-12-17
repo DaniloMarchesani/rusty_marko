@@ -147,7 +147,7 @@ Branch: `feat/look` — a layout in the spirit of Obsidian-style note apps (own 
 Branch: `feat/focus`
 
 - [x] **19.1** `focus/sidebar-only` — No header bar: only the sidebar; syntax, outline and menu buttons move to the ribbon; outline off by default; "Edited" in the status box
-- [ ] **19.2** `focus/reveal` — Syntax disappears as soon as the cursor leaves it, also on the line being edited (Typora-style)
+- [x] **19.2** `focus/reveal` — Syntax disappears as soon as the cursor leaves it, also on the line being edited (Typora-style)
 - [ ] **19.3** `focus/heading-space` — Typing `##title` inserts the space after the `#`s, so the heading forms immediately
 - [ ] **19.4** `focus/docs` — Documentation
 
@@ -286,3 +286,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `look/docs` | Project structure lists the new panels, explorer, outline and folder listing; window layout diagram |
 | 2026-12-17 | `feat/look` | F18 merged: palette, ribbon, file explorer, header, inline title, outline, bullet dots, status box |
 | 2026-12-17 | `focus/sidebar-only` | Header bar removed; ribbon holds sidebar, new/open/save, syntax and outline toggles, theme and the full menu; outline off by default; status box shows Edited |
+| 2026-12-17 | `focus/reveal` | Syntax is revealed only where the cursor touches it (inside or at either end of the marker), so it disappears as soon as it is typed, even on the current line; typing screenshot scenario |
