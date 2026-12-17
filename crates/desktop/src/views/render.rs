@@ -156,7 +156,7 @@ mod tests {
     use super::*;
     use rusty_marko_core::services::highlight;
 
-    use crate::ui::theme::LIGHT;
+    use crate::views::theme::LIGHT;
 
     fn job(text: &str) -> LayoutJob {
         layout_job(text, &highlight(text), &LIGHT, RenderOptions::default())

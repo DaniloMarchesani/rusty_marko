@@ -5,7 +5,7 @@
 
 use eframe::egui::{self, Button, Frame, KeyboardShortcut, Margin, ThemePreference, Ui};
 
-use super::shortcuts;
+use crate::{platform::shortcuts, state::action::Action};
 
 /// What the menu needs to know to enable or disable its items.
 #[derive(Debug, Clone, Copy, Default)]
@@ -15,21 +15,8 @@ pub struct MenuState {
     pub hide_markers: bool,
 }
 
-/// A command chosen from the menu, for the app to carry out.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MenuAction {
-    New,
-    Open,
-    Save,
-    SaveAs,
-    Quit,
-    Undo,
-    Redo,
-    ToggleHideMarkers,
-}
-
 /// Shows the menu bar in a panel at the top of the window and returns the chosen command.
-pub fn show(ui: &mut Ui, state: MenuState) -> Option<MenuAction> {
+pub fn show(ui: &mut Ui, state: MenuState) -> Option<Action> {
     let mut action = None;
     let frame = Frame::side_top_panel(ui.style()).inner_margin(Margin::symmetric(8, 4));
     egui::Panel::top("menu_bar").frame(frame).show(ui, |ui| {
@@ -42,14 +29,14 @@ pub fn show(ui: &mut Ui, state: MenuState) -> Option<MenuAction> {
     action
 }
 
-fn file_menu(ui: &mut Ui, action: &mut Option<MenuAction>) {
+fn file_menu(ui: &mut Ui, action: &mut Option<Action>) {
     for (label, shortcut, command) in [
-        ("New", shortcuts::NEW, MenuAction::New),
-        ("Open…", shortcuts::OPEN, MenuAction::Open),
-        ("Save", shortcuts::SAVE, MenuAction::Save),
-        ("Save As…", shortcuts::SAVE_AS, MenuAction::SaveAs),
+        ("New", shortcuts::NEW, Action::New),
+        ("Open…", shortcuts::OPEN, Action::Open),
+        ("Save", shortcuts::SAVE, Action::Save),
+        ("Save As…", shortcuts::SAVE_AS, Action::SaveAs),
     ] {
-        if command == MenuAction::Save {
+        if command == Action::Save {
             ui.separator();
         }
         if item(ui, label, shortcut, true) {
@@ -58,16 +45,16 @@ fn file_menu(ui: &mut Ui, action: &mut Option<MenuAction>) {
     }
     ui.separator();
     if item(ui, "Quit", shortcuts::QUIT, true) {
-        *action = Some(MenuAction::Quit);
+        *action = Some(Action::Quit);
     }
 }
 
-fn edit_menu(ui: &mut Ui, state: MenuState, action: &mut Option<MenuAction>) {
+fn edit_menu(ui: &mut Ui, state: MenuState, action: &mut Option<Action>) {
     if item(ui, "Undo", shortcuts::UNDO, state.can_undo) {
-        *action = Some(MenuAction::Undo);
+        *action = Some(Action::Undo);
     }
     if item(ui, "Redo", shortcuts::REDO, state.can_redo) {
-        *action = Some(MenuAction::Redo);
+        *action = Some(Action::Redo);
     }
     ui.separator();
     placeholder(ui, "Cut", shortcuts::CUT);
@@ -77,7 +64,7 @@ fn edit_menu(ui: &mut Ui, state: MenuState, action: &mut Option<MenuAction>) {
     placeholder(ui, "Select All", shortcuts::SELECT_ALL);
 }
 
-fn view_menu(ui: &mut Ui, state: MenuState, action: &mut Option<MenuAction>) {
+fn view_menu(ui: &mut Ui, state: MenuState, action: &mut Option<Action>) {
     ui.menu_button("Theme", theme_menu);
     ui.separator();
     let mut hide = state.hide_markers;
@@ -86,7 +73,7 @@ fn view_menu(ui: &mut Ui, state: MenuState, action: &mut Option<MenuAction>) {
         .on_hover_text("Experimental: show syntax only on the line being edited")
         .changed()
     {
-        *action = Some(MenuAction::ToggleHideMarkers);
+        *action = Some(Action::ToggleHideMarkers);
     }
 }
 
