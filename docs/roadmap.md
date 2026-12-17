@@ -130,7 +130,7 @@ Branch: `feat/ui`
 **Done when:** the app looks like a modern native editor in light and dark mode, and headings, bold and links show no
 syntax unless the cursor is on their line.
 
-### F18 · Workspace look — 🟨
+### F18 · Workspace look — ✅
 Branch: `feat/look` — a layout in the spirit of Obsidian-style note apps (own colors, icons and naming)
 
 - [x] **18.1** `look/palette` — Neutral grays with a violet accent; separate side-panel color
@@ -274,3 +274,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `look/bullets` | Bullets (-, +, *) away from the cursor line keep their width but turn transparent; the editor draws a dot in their place; numbers unchanged |
 | 2026-12-17 | `look/status` | Full-width status bar replaced by a small box in the window's bottom-right corner (position, words, reading time) |
 | 2026-12-17 | `look/docs` | Project structure lists the new panels, explorer, outline and folder listing; window layout diagram |
+| 2026-12-17 | `feat/look` | F18 merged: palette, ribbon, file explorer, header, inline title, outline, bullet dots, status box |
