@@ -45,7 +45,19 @@ fn capture_after(
 ) {
     let dir = output_dir();
     std::fs::create_dir_all(&dir).expect("create screenshot dir");
-    let file = dir.join("sample.md");
+    let notes = dir.join("Notes");
+    for (name, text) in [
+        ("Ideas.md", "# Ideas\n"),
+        ("Reading list.md", "# Reading\n"),
+        ("Projects/Roadmap.md", "# Roadmap\n"),
+        ("Projects/Design.md", "# Design\n"),
+        ("Journal/2026-12-17.md", "# Today\n"),
+    ] {
+        let path = notes.join(name);
+        std::fs::create_dir_all(path.parent().expect("parent")).expect("create folder");
+        std::fs::write(path, text).expect("write note");
+    }
+    let file = notes.join("Welcome.md");
     std::fs::write(&file, SAMPLE).expect("write sample");
 
     let mut harness = Harness::builder()

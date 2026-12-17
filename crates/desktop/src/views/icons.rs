@@ -10,7 +10,7 @@ use super::theme;
 pub use egui_phosphor::regular::{
     ARROW_CLOCKWISE as REDO, ARROW_COUNTER_CLOCKWISE as UNDO, CLOCK as READING_TIME,
     CODE as SYNTAX, CURSOR_TEXT as POSITION, DOTS_THREE_CIRCLE as MORE, EYE as VIEW_MENU,
-    FILE as FILE_MENU, FILE_PLUS as NEW, FILE_TEXT as DOCUMENT, FLOPPY_DISK as SAVE,
+    FILE as FILE_MENU, FILE_PLUS as NEW, FLOPPY_DISK as SAVE, FOLDER_NOTCH_OPEN as OPEN_FOLDER,
     FOLDER_OPEN as OPEN, MARKDOWN_LOGO as MARKDOWN, MOON as DARK, PALETTE as THEME,
     PENCIL_SIMPLE as EDIT_MENU, SIDEBAR_SIMPLE as SIDEBAR, SUN as LIGHT, TEXT_AA as WORDS,
     TEXT_COLUMNS as TEXT_WIDTH,
@@ -41,6 +41,7 @@ mod tests {
     fn icons_are_single_private_use_characters() {
         let all = [
             NEW,
+            OPEN_FOLDER,
             OPEN,
             SAVE,
             UNDO,
