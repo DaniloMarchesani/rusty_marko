@@ -12,6 +12,7 @@ use super::shortcuts;
 pub struct MenuState {
     pub can_undo: bool,
     pub can_redo: bool,
+    pub hide_markers: bool,
 }
 
 /// A command chosen from the menu, for the app to carry out.
@@ -19,6 +20,7 @@ pub struct MenuState {
 pub enum MenuAction {
     Undo,
     Redo,
+    ToggleHideMarkers,
 }
 
 /// Shows the menu bar in a panel at the top of the window and returns the chosen command.
@@ -29,7 +31,7 @@ pub fn show(ui: &mut Ui, state: MenuState) -> Option<MenuAction> {
         egui::MenuBar::new().ui(ui, |ui| {
             ui.menu_button("File", file_menu);
             ui.menu_button("Edit", |ui| edit_menu(ui, state, &mut action));
-            ui.menu_button("View", view_menu);
+            ui.menu_button("View", |ui| view_menu(ui, state, &mut action));
         });
     });
     action
@@ -62,8 +64,17 @@ fn edit_menu(ui: &mut Ui, state: MenuState, action: &mut Option<MenuAction>) {
     placeholder(ui, "Select All", shortcuts::SELECT_ALL);
 }
 
-fn view_menu(ui: &mut Ui) {
+fn view_menu(ui: &mut Ui, state: MenuState, action: &mut Option<MenuAction>) {
     ui.menu_button("Theme", theme_menu);
+    ui.separator();
+    let mut hide = state.hide_markers;
+    if ui
+        .checkbox(&mut hide, "Hide Markdown Syntax")
+        .on_hover_text("Experimental: show syntax only on the line being edited")
+        .changed()
+    {
+        *action = Some(MenuAction::ToggleHideMarkers);
+    }
 }
 
 /// Lets the user follow the system theme or force light or dark.
