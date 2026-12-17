@@ -1,9 +1,13 @@
-[package]
-name = "rusty_marko"
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
 version = "0.1.0"
 edition = "2024"
 
-[dependencies]
+# Versions are declared once here; crates opt in with `name.workspace = true`.
+[workspace.dependencies]
 anyhow = "1.0.105"
 eframe = "0.38.1"
 pulldown-cmark = { version = "0.13.6", default-features = false }

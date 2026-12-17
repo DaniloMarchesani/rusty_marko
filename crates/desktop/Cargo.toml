@@ -1,0 +1,20 @@
+[package]
+name = "rusty-marko-desktop"
+description = "Rusty Marko desktop app: window, UI and platform integration"
+version.workspace = true
+edition.workspace = true
+
+# Transitional names: the code still refers to itself as `rusty_marko`.
+[lib]
+name = "rusty_marko"
+path = "src/lib.rs"
+
+[[bin]]
+name = "rusty_marko"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+eframe.workspace = true
+pulldown-cmark.workspace = true
+rfd.workspace = true
