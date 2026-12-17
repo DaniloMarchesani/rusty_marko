@@ -22,7 +22,7 @@ const CODE_SCALE: f32 = 0.9;
 const HEADING_SCALE: [f32; 6] = [2.0, 1.6, 1.35, 1.2, 1.05, 1.0];
 
 /// Rendering choices that are not part of the theme.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct RenderOptions {
     /// Hide syntax markers, except the ones the cursor touches (Typora-style).
     pub hide_markers: bool,

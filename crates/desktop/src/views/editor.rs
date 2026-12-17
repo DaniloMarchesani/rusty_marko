@@ -1,5 +1,7 @@
 //! The main writing area: a centered text column that fills the window.
 
+use std::sync::Arc;
+
 use eframe::egui::{
     self, Align2, CornerRadius, FontId, Frame, Galley, Id, Margin, Pos2, Rect, RichText,
     ScrollArea, Shape, TextBuffer, TextEdit, Ui, pos2,
@@ -66,11 +68,79 @@ pub struct EditorOutput {
     pub cursor: Option<usize>,
 }
 
+/// What the editor keeps between frames so that a frame where nothing changed costs almost
+/// nothing, even for a large document: the parsed spans, the laid-out text and its
+/// decorations.
+#[derive(Debug, Default)]
+pub struct EditorCache {
+    highlight: HighlightCache,
+    layout: Option<CachedLayout>,
+    decorations: Option<CachedDecorations>,
+}
+
+/// The last laid-out text and everything it was laid out from.
+#[derive(Debug)]
+struct CachedLayout {
+    text: String,
+    dark: bool,
+    options: RenderOptions,
+    wrap_width: f32,
+    galley: Arc<Galley>,
+}
+
+/// Decoration shapes of a galley, relative to its top-left corner.
+#[derive(Debug)]
+struct CachedDecorations {
+    galley: Arc<Galley>,
+    width: f32,
+    shapes: Vec<Shape>,
+}
+
+impl EditorCache {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// The galley of `text`, laid out again only if something it depends on changed.
+    fn galley(
+        &mut self,
+        ui: &Ui,
+        text: &str,
+        palette: &Palette,
+        options: RenderOptions,
+        wrap_width: f32,
+    ) -> Arc<Galley> {
+        let dark = ui.ctx().theme() == egui::Theme::Dark;
+        if let Some(layout) = &self.layout
+            && layout.dark == dark
+            && layout.options == options
+            && layout.wrap_width == wrap_width
+            && layout.text == text
+        {
+            return layout.galley.clone();
+        }
+        let mut job = render::layout_job(text, self.highlight.get(text), palette, options);
+        job.wrap.max_width = wrap_width;
+        let galley = ui.fonts_mut(|fonts| fonts.layout_job(job));
+        let mut cached = self.layout.take().map_or_else(String::new, |old| old.text);
+        cached.clear();
+        cached.push_str(text);
+        self.layout = Some(CachedLayout {
+            text: cached,
+            dark,
+            options,
+            wrap_width,
+            galley: galley.clone(),
+        });
+        galley
+    }
+}
+
 /// Shows the editor in the central panel, rendering Markdown live.
 pub fn show(
     ui: &mut Ui,
     buffer: &mut Buffer,
-    cache: &mut HighlightCache,
+    cache: &mut EditorCache,
     request: EditorRequest<'_>,
 ) -> EditorOutput {
     let frame = Frame::central_panel(ui.style()).inner_margin(0);
@@ -83,7 +153,7 @@ pub fn show(
 fn text_column(
     ui: &mut Ui,
     buffer: &mut Buffer,
-    cache: &mut HighlightCache,
+    cache: &mut EditorCache,
     request: EditorRequest<'_>,
 ) -> EditorOutput {
     let palette = theme::palette(ui.ctx().theme());
@@ -115,9 +185,7 @@ fn text_column(
                             hide_markers: !request.view.show_syntax,
                             cursor: Some(byte_offset(text, request.last_cursor)),
                         };
-                        let mut job = render::layout_job(text, cache.get(text), palette, options);
-                        job.wrap.max_width = wrap_width;
-                        ui.fonts_mut(|fonts| fonts.layout_job(job))
+                        cache.galley(ui, text, palette, options, wrap_width)
                     };
                     let min_height = (viewport_height - TOP_PADDING).max(0.0);
                     let output = TextEdit::multiline(buffer.text_mut())
@@ -133,30 +201,32 @@ fn text_column(
                         .lock_focus(true)
                         .show(ui);
 
-                    let text = buffer.text();
-                    let spans = cache.get(text);
-                    let options = RenderOptions {
-                        hide_markers: !request.view.show_syntax,
-                        cursor: Some(byte_offset(text, request.last_cursor)),
-                    };
-                    let bullets = render::concealed_bullets(text, spans, options);
-                    let mut shapes = block_decorations(
-                        ui,
-                        &output.galley,
-                        output.galley_pos,
-                        width,
-                        text,
-                        spans,
-                        palette,
-                    );
-                    shapes.extend(bullet_dots(
-                        &output.galley,
-                        output.galley_pos,
-                        text,
-                        &bullets,
-                        palette,
-                    ));
-                    ui.painter().set(decorations, Shape::Vec(shapes));
+                    let fresh = cache.decorations.as_ref().is_some_and(|cached| {
+                        Arc::ptr_eq(&cached.galley, &output.galley) && cached.width == width
+                    });
+                    if !fresh {
+                        let text = buffer.text();
+                        let spans = cache.highlight.get(text);
+                        let options = RenderOptions {
+                            hide_markers: !request.view.show_syntax,
+                            cursor: Some(byte_offset(text, request.last_cursor)),
+                        };
+                        let bullets = render::concealed_bullets(text, spans, options);
+                        let galley = &output.galley;
+                        let mut shapes =
+                            block_decorations(ui, galley, Pos2::ZERO, width, text, spans, palette);
+                        shapes.extend(bullet_dots(galley, Pos2::ZERO, text, &bullets, palette));
+                        cache.decorations = Some(CachedDecorations {
+                            galley: galley.clone(),
+                            width,
+                            shapes,
+                        });
+                    }
+                    if let Some(cached) = &cache.decorations {
+                        let mut shapes = Shape::Vec(cached.shapes.clone());
+                        shapes.translate(output.galley_pos.to_vec2());
+                        ui.painter().set(decorations, shapes);
+                    }
 
                     if request.focus {
                         output.response.request_focus();
@@ -209,12 +279,13 @@ fn bullet_dots(
     bullets: &[usize],
     palette: &Palette,
 ) -> Vec<Shape> {
+    let mut locate = Locator::new(galley, text);
     bullets
         .iter()
         .map(|&byte| {
-            let index = text[..byte].chars().count();
-            let at = |index| galley.pos_from_cursor(CCursor::new(CharIndex(index)));
-            let (before, after) = (at(index), at(index + 1));
+            let index = locate.char_index(byte);
+            let before = locate.rect(index);
+            let after = locate.rect(index + 1);
             let center =
                 pos2((before.left() + after.left()) / 2.0, before.center().y) + origin.to_vec2();
             Shape::circle_filled(center, BULLET_RADIUS, palette.text_muted)
@@ -233,10 +304,11 @@ fn block_decorations(
     palette: &Palette,
 ) -> Vec<Shape> {
     let mut shapes = Vec::new();
+    let mut locate = Locator::new(galley, text);
     for block in render::blocks(text, spans) {
-        let row_rect = |byte: usize| {
-            let cursor = CCursor::new(CharIndex(text[..byte].chars().count()));
-            galley.pos_from_cursor(cursor).translate(origin.to_vec2())
+        let mut row_rect = |byte: usize| {
+            let index = locate.char_index(byte);
+            locate.rect(index).translate(origin.to_vec2())
         };
         let top = row_rect(block.range.start).min.y;
         let bottom = row_rect(block.range.end).max.y;
@@ -272,6 +344,62 @@ fn block_decorations(
         }
     }
     shapes
+}
+
+/// Finds where characters are drawn in a galley, for positions given in increasing order.
+///
+/// Each lookup continues from the previous one, so locating every bullet of a long document
+/// walks the text and the rows once, instead of once per bullet as
+/// [`Galley::pos_from_cursor`] would.
+struct Locator<'a> {
+    galley: &'a Galley,
+    text: &'a str,
+    /// Last byte offset converted, and its character index.
+    byte: usize,
+    char: usize,
+    /// Current row, and the character index where it starts.
+    row: usize,
+    row_start: usize,
+}
+
+impl<'a> Locator<'a> {
+    fn new(galley: &'a Galley, text: &'a str) -> Self {
+        Self {
+            galley,
+            text,
+            byte: 0,
+            char: 0,
+            row: 0,
+            row_start: 0,
+        }
+    }
+
+    /// Character index of a byte offset, not before the previous one.
+    fn char_index(&mut self, byte: usize) -> usize {
+        if byte < self.byte {
+            return self.text[..byte].chars().count();
+        }
+        self.char += self.text[self.byte..byte].chars().count();
+        self.byte = byte;
+        self.char
+    }
+
+    /// The 0-wide rectangle of the cursor before character `index`, like
+    /// [`Galley::pos_from_cursor`].
+    fn rect(&mut self, index: usize) -> Rect {
+        if index < self.row_start {
+            return self.galley.pos_from_cursor(CCursor::new(CharIndex(index)));
+        }
+        while let Some(row) = self.galley.rows.get(self.row) {
+            if index <= self.row_start + row.char_count_excluding_newline().0 {
+                let x = row.x_offset(CharIndex(index - self.row_start)) + row.pos.x;
+                return Rect::from_min_max(pos2(x, row.min_y()), pos2(x, row.max_y()));
+            }
+            self.row_start += row.char_count_including_newline().0;
+            self.row += 1;
+        }
+        self.galley.pos_from_cursor(CCursor::new(CharIndex(index)))
+    }
 }
 
 /// Places the editor's cursor at a character index before it is drawn.
@@ -324,6 +452,32 @@ mod tests {
             column_layout(1800.0, None),
             (MIN_SIDE_GAP, 1800.0 - 2.0 * MIN_SIDE_GAP)
         );
+    }
+
+    #[test]
+    fn locator_agrees_with_egui() {
+        let ctx = egui::Context::default();
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let text =
+                "# Title è\n\n- one ☕ long line that wraps around the narrow width\n- two\n";
+            let mut job = egui::text::LayoutJob::simple(
+                text.to_owned(),
+                FontId::proportional(14.0),
+                egui::Color32::WHITE,
+                120.0,
+            );
+            job.wrap.max_width = 120.0;
+            let galley = ui.fonts_mut(|fonts| fonts.layout_job(job));
+            let mut locate = Locator::new(&galley, text);
+            for (byte, _) in text.char_indices().chain([(text.len(), ' ')]) {
+                let index = locate.char_index(byte);
+                assert_eq!(index, text[..byte].chars().count());
+                let expected = galley.pos_from_cursor(CCursor::new(CharIndex(index)));
+                assert_eq!(locate.rect(index), expected, "byte {byte}");
+            }
+        });
+        // Nothing renders here: drop the font atlas updates on purpose.
+        output.textures_delta.clear();
     }
 
     #[test]
