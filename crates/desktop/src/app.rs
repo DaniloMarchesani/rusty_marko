@@ -11,11 +11,14 @@ use crate::{
         shortcuts,
     },
     state::{action::Action, document::DocumentState, status::StatusTracker, view::ViewOptions},
-    views::{self, editor::EditorRequest, menu::MenuState, toolbar::ToolbarState},
+    views::{
+        self, chrome, editor::EditorRequest, header::HeaderState, menu::MenuState,
+        sidebar::SidebarState,
+    },
 };
 
 /// Window size on first launch, in logical points.
-pub const DEFAULT_WINDOW_SIZE: [f32; 2] = [900.0, 650.0];
+pub const DEFAULT_WINDOW_SIZE: [f32; 2] = [1200.0, 780.0];
 
 /// Smallest size the window can be resized to, in logical points.
 pub const MIN_WINDOW_SIZE: [f32; 2] = [400.0, 300.0];
@@ -83,6 +86,10 @@ impl App {
             Action::Quit => None,
             Action::Undo => self.document.buffer.undo(),
             Action::Redo => self.document.buffer.redo(),
+            Action::ToggleSidebar => {
+                self.view.show_sidebar = !self.view.show_sidebar;
+                None
+            }
             Action::ToggleSyntax => {
                 self.view.show_syntax = !self.view.show_syntax;
                 None
@@ -174,13 +181,28 @@ impl eframe::App for App {
             can_redo: self.document.buffer.can_redo(),
             view: self.view,
         };
-        let toolbar = ToolbarState {
-            menu: menu_state,
-            document_name: &self.document.name(),
-            modified: self.document.buffer.is_modified(),
-        };
-        let menu_action = views::toolbar::show(ui, frame, toolbar);
+        chrome::place_window_buttons(ui, frame);
+        let document_name = self.document.name();
+        let folder_name = self.document.folder_name();
+        let mut menu_action = views::ribbon::show(ui);
+        if self.view.show_sidebar {
+            let sidebar = SidebarState {
+                folder_name: folder_name.as_deref(),
+                document_name: &document_name,
+            };
+            menu_action = views::sidebar::show(ui, sidebar).or(menu_action);
+        }
         views::status_bar::show(ui, self.status.info());
+        let header = HeaderState {
+            menu: menu_state,
+            folder_name: folder_name.as_deref(),
+            document_name: &document_name,
+            modified: self.document.buffer.is_modified(),
+            at_window_corner: !self.view.show_sidebar,
+        };
+        menu_action = views::header::show(ui, header).or(menu_action);
+        let title = self.document.display_title().into_owned();
+        drop((document_name, folder_name));
 
         let action = shortcut_action.or(menu_action);
         if action == Some(Action::Quit) {
@@ -193,6 +215,7 @@ impl eframe::App for App {
             cursor,
             view: self.view,
             last_cursor: cursor.unwrap_or(self.status.cursor()),
+            title: &title,
         };
         let buffer = &mut self.document.buffer;
         let output = views::editor::show(ui, buffer, &mut self.highlight_cache, request);

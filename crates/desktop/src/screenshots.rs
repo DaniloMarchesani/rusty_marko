@@ -66,10 +66,18 @@ fn capture_after(
 #[test]
 #[ignore = "renders with the GPU; run on demand"]
 fn screenshots() {
-    capture("light", Theme::Light, egui::vec2(900.0, 650.0));
-    capture("dark", Theme::Dark, egui::vec2(900.0, 650.0));
-    capture("wide", Theme::Light, egui::vec2(1400.0, 800.0));
-    capture_after("menu", Theme::Light, egui::vec2(900.0, 650.0), |harness| {
+    capture("light", Theme::Light, egui::vec2(1200.0, 780.0));
+    capture("dark", Theme::Dark, egui::vec2(1200.0, 780.0));
+    capture("wide", Theme::Light, egui::vec2(1600.0, 900.0));
+    capture_after(
+        "no-sidebar",
+        Theme::Dark,
+        egui::vec2(1200.0, 780.0),
+        |harness| {
+            harness.get_by_label(icons::SIDEBAR).click();
+        },
+    );
+    capture_after("menu", Theme::Light, egui::vec2(1200.0, 780.0), |harness| {
         harness.get_by_label(icons::MORE).click();
         harness.run_steps(2);
         harness.get_by_label_contains("View").hover();

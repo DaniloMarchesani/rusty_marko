@@ -64,6 +64,20 @@ impl DocumentState {
         document_name(self.path.as_deref())
     }
 
+    /// Name of the folder holding the document, if it has been saved.
+    pub fn folder_name(&self) -> Option<Cow<'_, str>> {
+        let folder = self.path.as_deref()?.parent()?.file_name()?;
+        Some(folder.to_string_lossy())
+    }
+
+    /// Title shown above the text: the file name without its extension.
+    pub fn display_title(&self) -> Cow<'_, str> {
+        match self.path.as_deref().and_then(Path::file_stem) {
+            Some(stem) => stem.to_string_lossy(),
+            None => UNTITLED.into(),
+        }
+    }
+
     /// File name to suggest in a "Save As" dialog.
     pub fn suggested_file_name(&self) -> String {
         match &self.path {
@@ -118,6 +132,16 @@ mod tests {
     #[test]
     fn modified_document_shows_a_dot() {
         assert_eq!(window_title(None, true), "● Untitled — Rusty Marko");
+    }
+
+    #[test]
+    fn folder_and_title_come_from_the_path() {
+        let document = DocumentState::at(PathBuf::from("/home/me/notes/ideas.md"));
+        assert_eq!(document.folder_name().as_deref(), Some("notes"));
+        assert_eq!(document.display_title(), "ideas");
+        let untitled = DocumentState::untitled();
+        assert_eq!(untitled.folder_name(), None);
+        assert_eq!(untitled.display_title(), "Untitled");
     }
 
     #[test]

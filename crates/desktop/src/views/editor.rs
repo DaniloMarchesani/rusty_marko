@@ -23,8 +23,11 @@ use crate::{
 
 /// Smallest gap between the text and the window edges; leaves room for block decorations.
 const MIN_SIDE_GAP: f32 = 40.0;
-/// Space between the toolbar and the first line.
-const TOP_PADDING: f32 = 36.0;
+/// Space between the header and the inline title.
+const TOP_PADDING: f32 = 28.0;
+/// Size of the inline title, and the space under it.
+const INLINE_TITLE_SIZE: f32 = 30.0;
+const INLINE_TITLE_GAP: f32 = 18.0;
 /// Space after the last line, so it never sits on the status bar.
 const BOTTOM_PADDING: f32 = 48.0;
 /// How far a code block's box reaches beyond the text, horizontally and vertically.
@@ -37,7 +40,7 @@ const QUOTE_BAR_GAP: f32 = 14.0;
 
 /// What the app asks of the editor for this frame.
 #[derive(Debug, Clone, Copy, Default)]
-pub struct EditorRequest {
+pub struct EditorRequest<'a> {
     /// Take keyboard focus.
     pub focus: bool,
     /// Move the cursor to this character index (e.g. after undo).
@@ -46,6 +49,8 @@ pub struct EditorRequest {
     pub view: ViewOptions,
     /// Where the cursor was last seen, as a character index; decides which line is revealed.
     pub last_cursor: usize,
+    /// Large title shown above the text (not part of it).
+    pub title: &'a str,
 }
 
 /// What happened in the editor during this frame.
@@ -62,7 +67,7 @@ pub fn show(
     ui: &mut Ui,
     buffer: &mut Buffer,
     cache: &mut HighlightCache,
-    request: EditorRequest,
+    request: EditorRequest<'_>,
 ) -> EditorOutput {
     let frame = Frame::central_panel(ui.style()).inner_margin(0);
     egui::CentralPanel::default()
@@ -75,7 +80,7 @@ fn text_column(
     ui: &mut Ui,
     buffer: &mut Buffer,
     cache: &mut HighlightCache,
-    request: EditorRequest,
+    request: EditorRequest<'_>,
 ) -> EditorOutput {
     let palette = theme::palette(ui.ctx().theme());
     let id = Id::unique("editor");
@@ -92,6 +97,7 @@ fn text_column(
             let max_width = request.view.text_width.max_points();
             let (side_gap, width) = column_layout(ui.available_width(), max_width);
             ui.add_space(TOP_PADDING);
+            inline_title(ui, request.title, side_gap, width, palette);
             let output = ui
                 .horizontal_top(|ui| {
                     ui.spacing_mut().item_spacing.x = 0.0;
@@ -148,6 +154,26 @@ fn text_column(
             output
         })
         .inner
+}
+
+/// The document's title, large, above the text column.
+fn inline_title(ui: &mut Ui, title: &str, side_gap: f32, width: f32, palette: &Palette) {
+    ui.horizontal_top(|ui| {
+        ui.spacing_mut().item_spacing.x = 0.0;
+        ui.add_space(side_gap);
+        let text = RichText::new(title)
+            .font(FontId::new(
+                INLINE_TITLE_SIZE,
+                egui::FontFamily::Name(theme::SEMIBOLD.into()),
+            ))
+            .color(palette.text);
+        ui.allocate_ui_with_layout(
+            vec2(width, INLINE_TITLE_SIZE * 1.3),
+            egui::Layout::left_to_right(egui::Align::Center),
+            |ui| ui.add(egui::Label::new(text).truncate()),
+        );
+    });
+    ui.add_space(INLINE_TITLE_GAP);
 }
 
 /// A box behind each code block and a bar beside each quote, in screen coordinates.

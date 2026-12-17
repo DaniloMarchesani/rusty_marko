@@ -1,9 +1,12 @@
 //! Screens and widgets: what the user sees.
 
+pub mod chrome;
 pub mod editor;
+pub mod header;
 pub mod icons;
 pub mod menu;
 pub mod render;
+pub mod ribbon;
+pub mod sidebar;
 pub mod status_bar;
 pub mod theme;
-pub mod toolbar;
