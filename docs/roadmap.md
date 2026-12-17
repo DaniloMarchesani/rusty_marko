@@ -191,6 +191,14 @@ Branch: `feat/dist` — released as `v0.1.1`
 
 **Done when:** pushing a `v*` tag publishes a GitHub Release with downloads for macOS, Windows and Linux.
 
+### F25 · App icon — 🚧
+Branch: `feat/icon` — the "hash" concept: a `#` in the app's azure and mint on a dark rounded square
+
+- [ ] **25.1** `icon/assets` — Master SVG and a generator for the macOS `.icns`, Windows `.ico` and PNG files
+- [ ] **25.2** `icon/platforms` — Icon in the macOS `.app`, embedded in the Windows `.exe`, on the window, in the Linux package
+
+**Done when:** the Dock, the taskbar and the window show the Rusty Marko icon instead of a generic one.
+
 ---
 
 ## M2 — GFM and customization (`v0.2.0`)
@@ -243,7 +251,7 @@ Branch: `feat/shortcuts` — `Cmd/Ctrl+B` bold, `Cmd/Ctrl+I` italic, `Cmd/Ctrl+1
 Branch: `feat/perf` — large files (`ropey`), incremental parsing, reload when the file changes outside the app (`notify`), autosave
 
 ### F15 · Distribution — ⬜
-Branch: `feat/packaging` — app icon, installers for macOS (`.dmg`), Windows (`.msi`) and Linux (`.AppImage`/`.deb`), `.md` file association
+Branch: `feat/packaging` — installers for macOS (`.dmg`), Windows (`.msi`) and Linux (`.AppImage`/`.deb`), `.md` file association
 
 ---
 
