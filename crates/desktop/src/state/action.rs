@@ -1,0 +1,14 @@
+//! Commands the user can give, from the menu or the keyboard.
+
+/// A command for the app to carry out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Action {
+    New,
+    Open,
+    Save,
+    SaveAs,
+    Quit,
+    Undo,
+    Redo,
+    ToggleHideMarkers,
+}

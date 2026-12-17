@@ -10,7 +10,7 @@ use eframe::egui::{
 
 use rusty_marko_core::{models::Buffer, services::HighlightCache};
 
-use crate::ui::{
+use crate::views::{
     render::{self, RenderOptions},
     theme,
 };

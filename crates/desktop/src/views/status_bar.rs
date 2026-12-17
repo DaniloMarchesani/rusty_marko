@@ -2,26 +2,7 @@
 
 use eframe::egui::{self, Align, Frame, Layout, Margin, RichText, Ui};
 
-/// Everything the status bar displays.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct StatusInfo {
-    /// 1-based cursor line.
-    pub line: usize,
-    /// 1-based cursor column, in characters.
-    pub column: usize,
-    /// Words in the document.
-    pub words: usize,
-}
-
-impl Default for StatusInfo {
-    fn default() -> Self {
-        Self {
-            line: 1,
-            column: 1,
-            words: 0,
-        }
-    }
-}
+use crate::state::status::StatusInfo;
 
 /// Gap between items on the right side.
 const ITEM_GAP: f32 = 16.0;
