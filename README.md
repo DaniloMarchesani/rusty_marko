@@ -4,7 +4,25 @@ A lightweight desktop Markdown editor, written in Rust, that renders Markdown **
 `## Title` becomes a heading and `**bold**` becomes bold right away, while the file on disk
 stays plain, standard Markdown.
 
-## Run
+## Download
+
+Ready-to-run builds for macOS, Windows and Linux are on the
+[Releases page](https://github.com/DaniloMarchesani/rusty_marko/releases/latest).
+
+| System | File | Install |
+|---|---|---|
+| macOS 11+ | `…-macos-universal.dmg` | Open it and drag **Rusty Marko** to Applications |
+| Windows 10+ | `…-windows-x86_64.zip` | Unzip and run **Rusty Marko.exe** |
+| Linux | `…-linux-x86_64.tar.gz` | Unpack and run `rusty_marko` |
+
+The builds are not signed yet, so the first launch shows a warning:
+
+- **macOS**: right-click the app → **Open** → **Open** (or System Settings → Privacy & Security →
+  **Open Anyway**).
+- **Windows**: on "Windows protected your PC", click **More info** → **Run anyway**.
+
+## Run from source
+
 
 ```sh
 cargo run                    # empty document
