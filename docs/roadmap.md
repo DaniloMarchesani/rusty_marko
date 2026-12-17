@@ -28,6 +28,60 @@ Finished features merge into `develop`. Details in [git-workflow.md](git-workflo
 
 ---
 
+## Where we are
+
+*Last updated: 2026-12-17. Read this first when starting a new session; update it at the end of each one.*
+
+### Released
+
+- **`v0.1.0`** (M1 · MVP) and **`v0.1.1`** (first downloadable release) are on `main`, tagged.
+- [GitHub Release v0.1.1](https://github.com/DaniloMarchesani/rusty_marko/releases/tag/v0.1.1) has the
+  macOS universal `.dmg`, the Windows `.zip` and the Linux `.tar.gz`, built by `release.yml`. The `.dmg` was
+  downloaded and checked on a Mac (universal binary, launches); Windows and Linux were never tried on a
+  real machine.
+
+### Done on `develop`, not released yet
+
+Listed under `Unreleased` in [CHANGELOG.md](../CHANGELOG.md):
+
+- **F25 · App icon** (the "hash" concept), on macOS, Windows, the window and the Linux archive. The
+  Windows part (`build.rs` + `winresource`) only builds on GitHub's Windows runner: it has not run yet.
+- README: correct first-launch steps for the unsigned builds (`fix/readme-install`).
+
+`develop` may be ahead of `origin/develop`: check with `git status -sb` and push only with the owner's OK.
+
+### Next steps, in order
+
+1. **Push `develop`** to GitHub (CI runs `fmt`, `clippy`, `test`).
+2. **Release `v0.1.2`** with the icon, following [releasing.md](releasing.md): push `release/0.1.2` first
+   and wait for the dry run, which is the first real build of the Windows icon. If GitHub has no macOS
+   runner free, the macOS job stays queued: re-run it from the Actions page.
+3. **Choose an easier install method** for unsigned builds (decision pending, see F15 below). Proposed
+   first: install scripts (`curl … | sh` for macOS/Linux, `irm … | iex` for Windows), which avoid the
+   Gatekeeper and SmartScreen warnings because the files are not downloaded by a browser.
+4. **Start M2** with F06 (GFM extensions), then F07 and F08.
+
+### Decisions taken
+
+- License: MIT OR Apache-2.0. Platforms: macOS, Windows, Linux.
+- No code signing for now: the Apple Developer Program costs 99 $/year and Windows certificates more; to
+  reconsider when the app is meant for people other than the owner (F15).
+- App icon: the "hash" concept (azure and mint `#` on a dark rounded square). Concepts compared on a
+  private design canvas.
+- After a release, `main` is merged back into `develop` (not the release branch), so GitHub does not show
+  `develop` behind `main`.
+
+### Known caveats
+
+- `gh` is not installed locally: GitHub is checked through its public pages, and the unauthenticated API
+  allows only 60 requests per hour.
+- GitHub's macOS runners are sometimes busy: a release job can wait or be cancelled ("not acquired by
+  Runner").
+- `qlmanage` hangs when asked for an app's thumbnail: to see an app's Finder icon, render it with
+  `NSWorkspace.icon(forFile:)` in a Swift script instead.
+
+---
+
 ## M0 — Foundations (`v0.0.1`)
 
 ### F00 · Project setup — ✅
@@ -234,8 +288,8 @@ Branch: `feat/images` — preview of local and remote images below the `![]()` l
 ### F10 · Find and replace — ⬜
 Branch: `feat/search` — `Cmd/Ctrl+F`, `Cmd/Ctrl+H`, case sensitivity, highlighted matches
 
-### F11 · Outline — ⬜
-Branch: `feat/outline` — side panel listing headings, click to jump to a section
+### F11 · Outline — ✅
+Done earlier as **18.4** `look/outline`: side panel listing headings, click to jump to a section
 
 ### F12 · Export — ⬜
 Branch: `feat/export` — export to HTML (and later PDF)
@@ -251,7 +305,16 @@ Branch: `feat/shortcuts` — `Cmd/Ctrl+B` bold, `Cmd/Ctrl+I` italic, `Cmd/Ctrl+1
 Branch: `feat/perf` — large files (`ropey`), incremental parsing, reload when the file changes outside the app (`notify`), autosave
 
 ### F15 · Distribution — ⬜
-Branch: `feat/packaging` — installers for macOS (`.dmg`), Windows (`.msi`) and Linux (`.AppImage`/`.deb`), `.md` file association
+Branch: `feat/packaging`. Already done: downloads on GitHub Releases (F24), app icon (F25).
+
+- [ ] **15.1** `packaging/install-scripts` — One-line install scripts for macOS/Linux and Windows that fetch the latest release (no browser download, so no unsigned-app warning)
+- [ ] **15.2** `packaging/checksums` — SHA-256 checksums published with every release
+- [ ] **15.3** `packaging/homebrew` — Homebrew tap (`brew install danilomarchesani/tap/rusty-marko`)
+- [ ] **15.4** `packaging/scoop` — Scoop bucket for Windows (later maybe winget)
+- [ ] **15.5** `packaging/file-association` — Open `.md` files from Finder / Explorer (needs handling macOS open-file events, which egui does not do)
+- [ ] **15.6** `packaging/linux` — `.desktop` file and an `.AppImage` or `.deb`
+- [ ] **15.7** `packaging/macos-signing` — Developer ID signature and notarization in `release.yml` (needs the Apple Developer Program, 99 $/year)
+- [ ] **15.8** `packaging/windows-signing` — Code signing for Windows, so SmartScreen and Smart App Control accept the app
 
 ---
 
@@ -355,3 +418,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `icon/assets` | assets/icon: master SVG, AppIcon.icns, rusty-marko.ico, 512 px PNGs (full and macOS grid); scripts/make-icons.sh regenerates them with Swift + iconutil |
 | 2026-12-17 | `icon/platforms` | Icon in the .app (CFBundleIconFile), embedded in the Windows .exe by build.rs (winresource), window icon from the PNG, icon in the Linux archive |
 | 2026-12-17 | `feat/icon` | F25 merged: the hash icon on macOS (checked in Finder), Windows (.exe resource, built by CI only) and the window |
+| 2026-12-17 | `fix/roadmap-status` | "Where we are" section (released, unreleased, next steps, decisions, caveats); F11 marked done by 18.4; F15 split into tasks |
