@@ -46,6 +46,8 @@ pub struct Palette {
     pub text_muted: Color32,
     /// Brand color: cursor, selection, links, focus.
     pub accent: Color32,
+    /// Background behind inline code and code blocks.
+    pub code_background: Color32,
 }
 
 /// Light theme: warm off-white paper with an indigo accent.
@@ -58,6 +60,7 @@ pub const LIGHT: Palette = Palette {
     text: Color32::from_rgb(0x1F, 0x1F, 0x1E),
     text_muted: Color32::from_rgb(0x70, 0x70, 0x6C),
     accent: Color32::from_rgb(0x5B, 0x5B, 0xD6),
+    code_background: Color32::from_rgb(0xF0, 0xF0, 0xED),
 };
 
 /// Dark theme: soft charcoal, never pure black, with a lighter indigo accent.
@@ -70,6 +73,7 @@ pub const DARK: Palette = Palette {
     text: Color32::from_rgb(0xE6, 0xE6, 0xE8),
     text_muted: Color32::from_rgb(0x8C, 0x8C, 0x93),
     accent: Color32::from_rgb(0x8B, 0x8D, 0xF8),
+    code_background: Color32::from_rgb(0x27, 0x27, 0x2B),
 };
 
 /// Returns the palette of a theme.
@@ -250,6 +254,13 @@ mod tests {
         for p in [&LIGHT, &DARK] {
             assert!(contrast(p.text_muted, p.background) >= 4.5, "{p:?}");
             assert!(contrast(p.accent, p.background) >= 4.5, "{p:?}");
+        }
+    }
+
+    #[test]
+    fn code_stays_readable_on_its_background() {
+        for p in [&LIGHT, &DARK] {
+            assert!(contrast(p.text, p.code_background) >= 7.0, "{p:?}");
         }
     }
 

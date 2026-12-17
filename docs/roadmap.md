@@ -85,7 +85,7 @@ Branch: `feat/render`
 
 - [x] **04.1** `render/layouter` — egui layouter that turns `StyledSpan`s into a `LayoutJob`
 - [x] **04.2** `render/headings` — Headings H1-H6 with different sizes
-- [ ] **04.3** `render/inline` — Italic, bold, inline code, links
+- [x] **04.3** `render/inline` — Italic, bold, inline code, links
 - [ ] **04.4** `render/blocks` — Code blocks, blockquotes, lists, thematic breaks
 - [ ] **04.5** `render/dim-markers` — Dimmed syntax markers
 - [ ] **04.6** `render/hide-markers` — *(experimental)* Markers hidden except on the cursor line
@@ -203,3 +203,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `feat/parser` | F03 merged into `develop`: parser, styled spans, markers, tests, cache |
 | 2026-12-17 | `render/layouter` | egui layouter turns cached styled spans into a `LayoutJob` (1.5 line spacing) |
 | 2026-12-17 | `render/headings` | Headings H1-H6 rendered larger (2x down to 1x) in Inter SemiBold |
+| 2026-12-17 | `render/inline` | Italic, bold (SemiBold), inline code (JetBrains Mono on a rounded background), accented underlined links |
