@@ -6,18 +6,18 @@
 //! close/minimize/zoom buttons are placed in the top-left corner.
 
 use eframe::egui::{
-    self, Button, KeyboardShortcut, Rangef, Rect, Response, RichText, Sense, Ui, ViewportCommand,
-    vec2,
+    self, CornerRadius, FontFamily, FontId, KeyboardShortcut, Rangef, Rect, Response, Sense, Ui,
+    ViewportCommand, WidgetInfo, vec2,
 };
-
-use super::icons;
 
 /// Height of the header row at the top of every panel.
 pub const HEADER_HEIGHT: f32 = 40.0;
 /// Distance of the macOS close button from the window's left edge.
 const WINDOW_BUTTONS_MARGIN: f32 = 14.0;
-/// Size of an icon button.
-const BUTTON_SIZE: egui::Vec2 = vec2(28.0, 26.0);
+/// Size of an icon button: square, so the space around every icon is the same.
+pub const BUTTON_SIZE: egui::Vec2 = vec2(30.0, 30.0);
+/// Corner radius of an icon button's background.
+const BUTTON_RADIUS: u8 = 6;
 /// Icon glyph size in buttons.
 pub const ICON_SIZE: f32 = 16.5;
 
@@ -53,12 +53,11 @@ pub fn title_bar_area(ui: &Ui, rect: Rect, id_salt: &str) {
     }
 }
 
-/// An icon in the size used by buttons.
-pub fn icon_text(glyph: &str) -> RichText {
-    icons::icon(glyph, ICON_SIZE)
-}
-
-/// A flat icon button with a tooltip naming it (and its shortcut).
+/// A flat, square icon button with a tooltip naming it (and its shortcut).
+///
+/// Drawn by hand rather than with [`egui::Button`]: the glyph is centered on its visible shape, so
+/// every icon has the same space on all four sides whatever its font metrics. When
+/// `selected`, the icon takes the accent color on a quiet gray square.
 pub fn icon_button(
     ui: &mut Ui,
     glyph: &str,
@@ -70,19 +69,37 @@ pub fn icon_button(
         Some(shortcut) => format!("{tip}  {}", ui.ctx().format_shortcut(&shortcut)),
         None => tip.to_owned(),
     };
-    // On: accent icon on a quiet gray background. Off: a muted icon.
-    let text = if selected {
-        icon_text(glyph).color(ui.visuals().hyperlink_color)
-    } else {
-        icon_text(glyph).weak()
-    };
-    let button = Button::new(text).min_size(BUTTON_SIZE).selected(selected);
-    let response = ui
-        .scope(|ui| {
-            let visuals = ui.visuals_mut();
-            visuals.selection.bg_fill = visuals.widgets.hovered.weak_bg_fill;
-            ui.add(button)
-        })
-        .inner;
-    response.on_hover_text(tip)
+    let (rect, response) = ui.allocate_exact_size(BUTTON_SIZE, Sense::click());
+    // The glyph is the button's label for accessibility (and for UI tests): the tooltip only
+    // shows on hover.
+    response.widget_info(|| WidgetInfo::selected(egui::Role::Button, true, selected, glyph));
+    if ui.is_rect_visible(rect) {
+        let visuals = ui.visuals();
+        let background = if response.is_pointer_button_down_on() {
+            Some(visuals.widgets.active.weak_bg_fill)
+        } else if response.hovered() || selected {
+            Some(visuals.widgets.hovered.weak_bg_fill)
+        } else {
+            None
+        };
+        let color = if selected {
+            visuals.hyperlink_color
+        } else if response.hovered() {
+            visuals.text_color()
+        } else {
+            visuals.weak_text_color()
+        };
+        let painter = ui.painter();
+        if let Some(fill) = background {
+            painter.rect_filled(rect, CornerRadius::same(BUTTON_RADIUS), fill);
+        }
+        let font = FontId::new(ICON_SIZE, FontFamily::Name(super::theme::ICONS.into()));
+        let galley = painter.layout_no_wrap(glyph.to_owned(), font, color);
+        // Center what is drawn, not the line box: the font's ascent and descent differ.
+        let offset = rect.center() - galley.mesh_bounds.center();
+        painter.galley(offset.to_pos2(), galley, color);
+    }
+    response
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .on_hover_text(tip)
 }
