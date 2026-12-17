@@ -63,8 +63,9 @@ Look at these images before merging any visual change.
 ## Performance on large documents
 
 egui lays out and paints every frame, so any work proportional to the document must not run on frames where
-nothing changed. The editor keeps its parsed spans, laid-out text and decorations (`EditorCache`) and redoes
-them only when the text, theme, syntax mode, cursor or width changes. Positions in the laid-out text are
+nothing changed. The editor keeps its parsed spans and the decorations of the last galley (`EditorCache`);
+the galley itself comes from egui's cache. Never keep a galley across frames yourself: egui rebuilds its
+font atlas on a theme switch or when the atlas fills up, and a galley kept past that draws no text. Positions in the laid-out text are
 found in a single pass (`Locator`), never one search from the start per item.
 
 The ignored `perf` test times frames on a ~250 KB document, idle and around a theme switch:

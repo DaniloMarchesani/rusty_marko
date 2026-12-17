@@ -115,6 +115,15 @@ fn screenshots() {
             harness.get_by_label(icons::OUTLINE).click();
         },
     );
+    capture_after(
+        "theme-switched",
+        Theme::Light,
+        egui::vec2(1200.0, 780.0),
+        |harness| {
+            harness.get_by_label(icons::DARK).click();
+            harness.run_steps(30);
+        },
+    );
     capture_after("menu", Theme::Light, egui::vec2(1200.0, 780.0), |harness| {
         harness.get_by_label(icons::MORE).click();
         harness.run_steps(2);
