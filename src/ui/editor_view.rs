@@ -11,7 +11,10 @@ use eframe::egui::{
 use crate::{
     editor::Buffer,
     markdown::HighlightCache,
-    ui::{render, theme},
+    ui::{
+        render::{self, RenderOptions},
+        theme,
+    },
 };
 
 /// Widest the text column gets, so lines stay comfortable to read on wide windows.
@@ -28,6 +31,10 @@ pub struct EditorRequest {
     pub focus: bool,
     /// Move the cursor to this character index (e.g. after undo).
     pub cursor: Option<usize>,
+    /// Hide Markdown syntax except on the cursor line.
+    pub hide_markers: bool,
+    /// Where the cursor was last seen, as a character index; decides which line is revealed.
+    pub last_cursor: usize,
 }
 
 /// What happened in the editor during this frame.
@@ -62,7 +69,11 @@ fn text_column(
     let palette = theme::palette(ui.ctx().theme());
     let mut layouter = |ui: &Ui, text: &dyn TextBuffer, wrap_width: f32| -> Arc<Galley> {
         let text = text.as_str();
-        let mut job = render::layout_job(text, cache.get(text), palette);
+        let options = RenderOptions {
+            hide_markers: request.hide_markers,
+            cursor: Some(byte_offset(text, request.last_cursor)),
+        };
+        let mut job = render::layout_job(text, cache.get(text), palette, options);
         job.wrap.max_width = wrap_width;
         ui.fonts_mut(|fonts| fonts.layout_job(job))
     };
@@ -119,6 +130,13 @@ fn move_cursor(ctx: &egui::Context, id: Id, cursor: usize) {
     state.store(ctx, id);
 }
 
+/// Byte offset of character index `char_index`, clamped to the end of the text.
+fn byte_offset(text: &str, char_index: usize) -> usize {
+    text.char_indices()
+        .nth(char_index)
+        .map_or(text.len(), |(byte, _)| byte)
+}
+
 /// Splits the available width into the left gap and the text column width.
 fn column_layout(available_width: f32) -> (f32, f32) {
     let width = (available_width - 2.0 * MIN_SIDE_GAP).clamp(0.0, MAX_COLUMN_WIDTH);
@@ -141,6 +159,14 @@ mod tests {
     #[test]
     fn wide_window_centers_a_capped_column() {
         assert_eq!(column_layout(1760.0), (500.0, MAX_COLUMN_WIDTH));
+    }
+
+    #[test]
+    fn byte_offsets_account_for_multibyte_characters() {
+        assert_eq!(byte_offset("aè☕b", 0), 0);
+        assert_eq!(byte_offset("aè☕b", 2), 3);
+        assert_eq!(byte_offset("aè☕b", 3), 6);
+        assert_eq!(byte_offset("aè☕b", 99), 7);
     }
 
     #[test]

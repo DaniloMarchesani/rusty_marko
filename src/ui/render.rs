@@ -3,7 +3,11 @@
 //! The text itself is never changed (what you see is still the Markdown you typed);
 //! only fonts, sizes and colors vary.
 
-use eframe::egui::{CornerRadius, FontFamily, FontId, Stroke, TextFormat, text::LayoutJob};
+use std::ops::Range;
+
+use eframe::egui::{
+    Color32, CornerRadius, FontFamily, FontId, Stroke, TextFormat, text::LayoutJob,
+};
 
 use super::theme::{self, Palette};
 use crate::markdown::{Style, StyledSpan};
@@ -17,17 +21,64 @@ const CODE_SCALE: f32 = 0.9;
 /// Font size of each heading level (H1 to H6), relative to body text.
 const HEADING_SCALE: [f32; 6] = [2.0, 1.6, 1.35, 1.2, 1.05, 1.0];
 
+/// Rendering choices that are not part of the theme.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct RenderOptions {
+    /// Hide syntax markers everywhere except on the cursor line (Typora-style).
+    pub hide_markers: bool,
+    /// Cursor position as a byte offset into the text, if known.
+    pub cursor: Option<usize>,
+}
+
 /// Builds the layout of `text`, styling each span. `spans` must cover the text in order.
-pub fn layout_job(text: &str, spans: &[StyledSpan], palette: &Palette) -> LayoutJob {
+pub fn layout_job(
+    text: &str,
+    spans: &[StyledSpan],
+    palette: &Palette,
+    options: RenderOptions,
+) -> LayoutJob {
+    let revealed = options.cursor.map(|cursor| line_around(text, cursor));
     let mut job = LayoutJob::default();
     for span in spans {
-        job.append(
-            &text[span.range.clone()],
-            0.0,
-            text_format(span.style, palette),
-        );
+        let source = &text[span.range.clone()];
+        let on_cursor_line = revealed
+            .as_ref()
+            .is_some_and(|line| span.range.start <= line.end && span.range.end >= line.start);
+        let hide = options.hide_markers && !on_cursor_line && is_hideable(span.style, source);
+        let format = if hide {
+            hidden_format()
+        } else {
+            text_format(span.style, palette)
+        };
+        job.append(source, 0.0, format);
     }
     job
+}
+
+/// Byte range of the line containing byte offset `cursor` (without its newline).
+fn line_around(text: &str, cursor: usize) -> Range<usize> {
+    let cursor = cursor.min(text.len());
+    let start = text[..cursor].rfind('\n').map_or(0, |newline| newline + 1);
+    let end = text[cursor..]
+        .find('\n')
+        .map_or(text.len(), |newline| cursor + newline);
+    start..end
+}
+
+/// Whether a span may be hidden: inline syntax yes, structure (quote `>`, code fences) no.
+fn is_hideable(style: Style, source: &str) -> bool {
+    let quote_marker = style.quote && source.trim_start().starts_with('>');
+    style.marker && !style.code_block && !quote_marker
+}
+
+/// Practically invisible: transparent and almost zero-width, but still in the text so the
+/// cursor and editing keep working.
+fn hidden_format() -> TextFormat {
+    TextFormat {
+        font_id: FontId::proportional(1.0),
+        color: Color32::TRANSPARENT,
+        ..TextFormat::default()
+    }
 }
 
 /// How a span with the given logical style looks.
@@ -105,17 +156,83 @@ mod tests {
     use super::*;
     use crate::{markdown::highlight, ui::theme::LIGHT};
 
+    fn job(text: &str) -> LayoutJob {
+        layout_job(text, &highlight(text), &LIGHT, RenderOptions::default())
+    }
+
+    fn hiding(text: &str, cursor: Option<usize>) -> LayoutJob {
+        let options = RenderOptions {
+            hide_markers: true,
+            cursor,
+        };
+        layout_job(text, &highlight(text), &LIGHT, options)
+    }
+
+    /// Whether the section starting at byte `start` is hidden.
+    fn hidden_at(job: &LayoutJob, start: usize) -> bool {
+        job.sections
+            .iter()
+            .find(|s| s.byte_range.start.0 <= start && start < s.byte_range.end.0)
+            .is_some_and(|s| s.format.color == Color32::TRANSPARENT)
+    }
+
     #[test]
     fn job_contains_the_whole_text_unchanged() {
         let text = "# Title\n\nSome **bold** text with `code`.\n";
-        let job = layout_job(text, &highlight(text), &LIGHT);
-        assert_eq!(job.text, text);
+        assert_eq!(job(text).text, text);
+        assert_eq!(hiding(text, None).text, text);
+    }
+
+    #[test]
+    fn markers_are_shown_unless_hiding_is_on() {
+        let text = "## Title";
+        assert!(!hidden_at(&job(text), 0));
+        assert!(hidden_at(&hiding(text, None), 0));
+    }
+
+    #[test]
+    fn markers_on_the_cursor_line_stay_visible() {
+        let text = "# One\n\n**two**";
+        let cursor_on_first_line = hiding(text, Some(3));
+        assert!(!hidden_at(&cursor_on_first_line, 0));
+        assert!(hidden_at(&cursor_on_first_line, 7));
+
+        let cursor_on_last_line = hiding(text, Some(text.len()));
+        assert!(hidden_at(&cursor_on_last_line, 0));
+        assert!(!hidden_at(&cursor_on_last_line, 7));
+    }
+
+    #[test]
+    fn structural_markers_are_never_hidden() {
+        let quote = "> quoted";
+        assert!(!hidden_at(&hiding(quote, None), 0));
+        let fence = "```\ncode\n```";
+        assert!(!hidden_at(&hiding(fence, None), 0));
+        let list = "- item";
+        assert!(!hidden_at(&hiding(list, None), 0));
+    }
+
+    #[test]
+    fn content_is_never_hidden() {
+        let text = "# Title **bold**";
+        let job = hiding(text, None);
+        assert!(!hidden_at(&job, text.find("Title").unwrap_or_default()));
+        assert!(!hidden_at(&job, text.find("bold").unwrap_or_default()));
+    }
+
+    #[test]
+    fn line_around_the_cursor() {
+        let text = "ab\ncd\nef";
+        assert_eq!(&text[line_around(text, 4)], "cd");
+        assert_eq!(&text[line_around(text, 0)], "ab");
+        assert_eq!(&text[line_around(text, text.len())], "ef");
+        assert_eq!(&text[line_around(text, 999)], "ef");
     }
 
     #[test]
     fn sections_cover_the_text_in_order() {
         let text = "a **b** c\n> d";
-        let job = layout_job(text, &highlight(text), &LIGHT);
+        let job = job(text);
         let mut end = 0;
         for section in &job.sections {
             assert_eq!(section.byte_range.start.0, end);
