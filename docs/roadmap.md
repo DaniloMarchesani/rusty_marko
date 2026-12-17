@@ -100,7 +100,7 @@ Branch: `feat/files`
 - [x] **05.2** `files/shortcuts` — `Cmd/Ctrl+N`, `O`, `S`, `Shift+S`
 - [x] **05.3** `files/unsaved-guard` — Warning when closing or opening another file with unsaved changes
 - [x] **05.4** `files/cli-open` — `rusty_marko file.md` opens the file directly
-- [ ] **05.5** `files/errors` — Read and write errors shown to the user
+- [x] **05.5** `files/errors` — Read and write errors shown to the user
 
 **Done when:** a `.md` file can be opened, edited and saved without ever losing changes by accident.
 
@@ -212,3 +212,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `files/shortcuts` | Cmd/Ctrl+N, O, S, Shift+S and Q from one ordered shortcut table; Quit routed through the app |
 | 2026-12-17 | `files/unsaved-guard` | Native Save / Don't Save / Cancel prompt before New, Open, Quit and window close when there are unsaved changes |
 | 2026-12-17 | `files/cli-open` | `rusty_marko file.md` opens the file; a missing file starts a new document saved there; flags like `-psn_…` ignored |
+| 2026-12-17 | `files/errors` | Plain-language error messages (missing file, permission, folder, disk full, read-only) shown in native dialogs |

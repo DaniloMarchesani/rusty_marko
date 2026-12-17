@@ -67,7 +67,7 @@ pub fn show_error(title: &str, error: &anyhow::Error) {
     MessageDialog::new()
         .set_level(MessageLevel::Error)
         .set_title(title)
-        .set_description(format!("{error:#}"))
+        .set_description(crate::io::user_message(error))
         .set_buttons(MessageButtons::Ok)
         .show();
 }
