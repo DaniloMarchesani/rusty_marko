@@ -104,7 +104,7 @@ Branch: `feat/files`
 
 **Done when:** a `.md` file can be opened, edited and saved without ever losing changes by accident.
 
-### F16 · Workspace layout — 🟨
+### F16 · Workspace layout — ✅
 Branch: `feat/workspace`
 
 - [x] **16.1** `workspace/setup` — Root workspace manifest with shared dependency versions, `rustfmt.toml`, `README.md`; app moved to `crates/desktop`
@@ -231,3 +231,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `workspace/storage` | `crates/storage` (`files.rs`: read/write); `core::error::Error` typed with thiserror, user messages tested in core; anyhow removed |
 | 2026-12-17 | `workspace/desktop` | `crates/desktop` (binary `rusty_marko`) organized into `state/` (action, document, status), `views/` and `platform/` (cli, dialogs, shortcuts) |
 | 2026-12-17 | `workspace/docs` | Docs updated for the workspace: structure, crate dependency rules, typed errors, tech stack |
+| 2026-12-17 | `feat/workspace` | F16 merged: Cargo workspace with core, storage and desktop crates |
