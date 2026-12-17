@@ -2,56 +2,7 @@
 
 use std::ops::Range;
 
-use super::parser::{Element, ElementKind};
-
-/// Logical style of a piece of text: everything that applies to it at once.
-///
-/// This says *what* the text is, not how it looks; the UI decides colors and fonts.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
-pub struct Style {
-    /// Heading level 1-6, if inside a heading.
-    pub heading: Option<u8>,
-    pub emphasis: bool,
-    pub strong: bool,
-    pub inline_code: bool,
-    pub code_block: bool,
-    pub quote: bool,
-    pub link: bool,
-    pub image: bool,
-    pub thematic_break: bool,
-    pub html: bool,
-    /// A list bullet or number.
-    pub list_marker: bool,
-    /// Markdown syntax (`#`, `**`, `` ` ``, `](url)`...) rather than content.
-    pub marker: bool,
-}
-
-impl Style {
-    /// Adds the effect of being inside an element of `kind`.
-    fn apply(&mut self, kind: ElementKind) {
-        match kind {
-            ElementKind::Heading(level) => self.heading = Some(level),
-            ElementKind::Emphasis => self.emphasis = true,
-            ElementKind::Strong => self.strong = true,
-            ElementKind::InlineCode => self.inline_code = true,
-            ElementKind::CodeBlock => self.code_block = true,
-            ElementKind::BlockQuote => self.quote = true,
-            ElementKind::Link => self.link = true,
-            ElementKind::Image => self.image = true,
-            ElementKind::ThematicBreak => self.thematic_break = true,
-            ElementKind::Html => self.html = true,
-            ElementKind::ListMarker => self.list_marker = true,
-            ElementKind::Marker => self.marker = true,
-        }
-    }
-}
-
-/// A byte range of the source with the style that applies to all of it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct StyledSpan {
-    pub range: Range<usize>,
-    pub style: Style,
-}
+use crate::models::{Element, Style, StyledSpan};
 
 /// Splits `0..text_len` into consecutive spans, each with the combined style of every
 /// element covering it. Neighbours always differ in style; plain text gets [`Style::default`].
@@ -116,7 +67,7 @@ fn push_merged(spans: &mut Vec<StyledSpan>, range: Range<usize>, style: Style) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::markdown::parse;
+    use crate::{models::ElementKind, services::parse};
 
     fn spans(text: &str) -> Vec<(&str, Style)> {
         styled_spans(text.len(), &parse(text))

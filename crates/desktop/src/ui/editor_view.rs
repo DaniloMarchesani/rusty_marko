@@ -8,13 +8,11 @@ use eframe::egui::{
     text_edit::TextEditState,
 };
 
-use crate::{
-    editor::Buffer,
-    markdown::HighlightCache,
-    ui::{
-        render::{self, RenderOptions},
-        theme,
-    },
+use rusty_marko_core::{models::Buffer, services::HighlightCache};
+
+use crate::ui::{
+    render::{self, RenderOptions},
+    theme,
 };
 
 /// Widest the text column gets, so lines stay comfortable to read on wide windows.

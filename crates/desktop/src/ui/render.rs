@@ -10,7 +10,7 @@ use eframe::egui::{
 };
 
 use super::theme::{self, Palette};
-use crate::markdown::{Style, StyledSpan};
+use rusty_marko_core::models::{Style, StyledSpan};
 
 /// Line height as a multiple of the font size, for comfortable reading.
 const LINE_SPACING: f32 = 1.5;
@@ -154,7 +154,9 @@ fn semibold() -> FontFamily {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{markdown::highlight, ui::theme::LIGHT};
+    use rusty_marko_core::services::highlight;
+
+    use crate::ui::theme::LIGHT;
 
     fn job(text: &str) -> LayoutJob {
         layout_job(text, &highlight(text), &LIGHT, RenderOptions::default())

@@ -7,12 +7,14 @@ use std::{
 };
 
 use eframe::egui::{self, KeyboardShortcut};
+use rusty_marko_core::{
+    models::Buffer,
+    services::{HighlightCache, stats},
+};
 
 use crate::{
     APP_NAME,
-    editor::{Buffer, stats},
     io::{self, FileFormat},
-    markdown::HighlightCache,
     ui::{
         self as views,
         dialogs::{self, SaveChoice},
