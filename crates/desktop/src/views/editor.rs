@@ -68,24 +68,16 @@ pub struct EditorOutput {
     pub cursor: Option<usize>,
 }
 
-/// What the editor keeps between frames so that a frame where nothing changed costs almost
-/// nothing, even for a large document: the parsed spans, the laid-out text and its
-/// decorations.
+/// What the editor keeps between frames so that a frame where nothing changed stays cheap,
+/// even for a large document: the parsed spans, and the decorations of the last galley.
+///
+/// The galley itself is not kept here: egui's own cache holds it, and drops it when the font
+/// atlas is rebuilt (on a theme switch, or when the atlas fills up). A galley kept past that
+/// would point at glyphs that no longer exist and draw nothing.
 #[derive(Debug, Default)]
 pub struct EditorCache {
     highlight: HighlightCache,
-    layout: Option<CachedLayout>,
     decorations: Option<CachedDecorations>,
-}
-
-/// The last laid-out text and everything it was laid out from.
-#[derive(Debug)]
-struct CachedLayout {
-    text: String,
-    dark: bool,
-    options: RenderOptions,
-    wrap_width: f32,
-    galley: Arc<Galley>,
 }
 
 /// Decoration shapes of a galley, relative to its top-left corner.
@@ -101,7 +93,7 @@ impl EditorCache {
         Self::default()
     }
 
-    /// The galley of `text`, laid out again only if something it depends on changed.
+    /// The galley of `text`, from egui's cache when it holds it.
     fn galley(
         &mut self,
         ui: &Ui,
@@ -110,29 +102,9 @@ impl EditorCache {
         options: RenderOptions,
         wrap_width: f32,
     ) -> Arc<Galley> {
-        let dark = ui.ctx().theme() == egui::Theme::Dark;
-        if let Some(layout) = &self.layout
-            && layout.dark == dark
-            && layout.options == options
-            && layout.wrap_width == wrap_width
-            && layout.text == text
-        {
-            return layout.galley.clone();
-        }
         let mut job = render::layout_job(text, self.highlight.get(text), palette, options);
         job.wrap.max_width = wrap_width;
-        let galley = ui.fonts_mut(|fonts| fonts.layout_job(job));
-        let mut cached = self.layout.take().map_or_else(String::new, |old| old.text);
-        cached.clear();
-        cached.push_str(text);
-        self.layout = Some(CachedLayout {
-            text: cached,
-            dark,
-            options,
-            wrap_width,
-            galley: galley.clone(),
-        });
-        galley
+        ui.fonts_mut(|fonts| fonts.layout_job(job))
     }
 }
 
