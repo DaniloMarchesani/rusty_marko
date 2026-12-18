@@ -4,7 +4,7 @@ use std::ops::Range;
 
 use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
 
-use super::{autolink, markers};
+use super::{autolink, markers, tables};
 use crate::models::{Element, ElementKind};
 
 /// A link or image whose closing event has not been seen yet.
@@ -49,7 +49,10 @@ fn escape_before(text: &str, start: usize) -> Option<Range<usize>> {
 
 /// The Markdown extensions understood on top of CommonMark (GitHub Flavored Markdown).
 pub(crate) fn options() -> Options {
-    Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS | Options::ENABLE_FOOTNOTES
+    Options::ENABLE_STRIKETHROUGH
+        | Options::ENABLE_TASKLISTS
+        | Options::ENABLE_FOOTNOTES
+        | Options::ENABLE_TABLES
 }
 
 /// Parses CommonMark `text` and returns its elements, ordered by where they start.
@@ -227,6 +230,10 @@ pub fn parse(text: &str) -> Vec<Element> {
         }
     }
 
+    for table in tables::tables(text) {
+        table_elements(&table, &mut elements);
+    }
+
     // A task's bullet (`- [ ]`) is syntax: the checkbox stands for it. Its space goes with it.
     // Numbers (`1. [ ]`) stay.
     for element in &mut elements {
@@ -244,6 +251,28 @@ pub fn parse(text: &str) -> Vec<Element> {
     // Stable: an element keeps coming before the markers that start where it starts.
     elements.sort_by_key(|e| e.range.start);
     elements
+}
+
+/// A table's elements: the table, its header, its delimiter line, and as syntax everything in
+/// a row that is not a cell's content (pipes and the spaces around the cells).
+fn table_elements(table: &tables::Table, elements: &mut Vec<Element>) {
+    let mut push = |range: Range<usize>, kind: ElementKind| {
+        if !range.is_empty() {
+            elements.push(Element { range, kind });
+        }
+    };
+    push(table.range.clone(), ElementKind::Table);
+    push(table.header.range.clone(), ElementKind::TableHeader);
+    push(table.delimiter.clone(), ElementKind::TableDelimiter);
+    push(table.delimiter.clone(), ElementKind::Marker);
+    for row in std::iter::once(&table.header).chain(&table.rows) {
+        let mut from = row.range.start;
+        for cell in row.cells.iter().filter(|cell| !cell.is_empty()) {
+            push(from..cell.start, ElementKind::Marker);
+            from = cell.end;
+        }
+        push(from..row.range.end, ElementKind::Marker);
+    }
 }
 
 #[cfg(test)]
@@ -492,6 +521,25 @@ mod tests {
             [
                 (ElementKind::Link, "[link][r]"),
                 (ElementKind::Definition, "[r]: https://x.com \"Title\""),
+            ]
+        );
+    }
+
+    #[test]
+    fn table_syntax_is_everything_but_the_cells() {
+        let text = "| a | **b** |\n|---|:-:|\n| c |   |\n";
+        assert_eq!(
+            markers(text),
+            ["| ", " | ", "**", "**", " |", "|---|:-:|\n", "| ", " |   |"]
+        );
+        let kinds: Vec<_> = found(text).into_iter().map(|(kind, _)| kind).collect();
+        assert_eq!(
+            kinds,
+            [
+                ElementKind::Table,
+                ElementKind::TableHeader,
+                ElementKind::Strong,
+                ElementKind::TableDelimiter
             ]
         );
     }

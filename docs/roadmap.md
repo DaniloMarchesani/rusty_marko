@@ -266,7 +266,7 @@ Found missing by rendering a document with every GitHub Flavored Markdown featur
   anchors scroll to the heading, relative `.md` paths open in the editor
 - [x] **06.5** `gfm/references` — Reference definitions (`[id]: url`) and footnotes (`[^1]`) styled as
   syntax; `Cmd/Ctrl+click` on a footnote jumps to its text
-- [ ] **06.6** `gfm/tables` — Aligned tables: columns lined up, pipes and the separator row hidden away
+- [x] **06.6** `gfm/tables` — Aligned tables: columns lined up, pipes and the separator row hidden away
   from the cursor, header in bold, grid lines drawn by the editor
 - [ ] **06.7** `gfm/alerts` — GitHub alerts (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`,
   `[!CAUTION]`) as colored quotes with a title
@@ -456,3 +456,4 @@ One row per merged task or feature, and per release.
 | 2026-12-18 | `gfm/autolinks` | Own scanner for GFM extended autolinks (`https://`, `http://`, `www.`, e-mail) over runs of plain text outside code and links; trailing punctuation, unbalanced `)` and entities left out |
 | 2026-12-18 | `gfm/open-links` | `link_at` finds a link's destination (written, reference or bare) and sorts it into URL, heading anchor (GitHub slugs, `-1` for repeats) or file; Cmd/Ctrl+click opens URLs with `ctx.open_url`, jumps to headings, opens relative files (`.md` may be left out); pointing hand while Cmd is held over a link |
 | 2026-12-18 | `gfm/references` | `ENABLE_FOOTNOTES`: footnote references and definition labels as small raised accented labels with `[^`/`]` as markers; reference definitions (from `reference_definitions()`, no events) muted; Cmd/Ctrl+click goes from a reference to its note and back |
+| 2026-12-18 | `gfm/tables` | `ENABLE_TABLES`; `services::tables` gives rows, trimmed cells and alignments (delimiter line inferred); pipes and padding are markers; away from the cursor each cell gets leading space from measured column widths, the delimiter line collapses, the editor draws frame, header fill and lines; geometry cached by parse, options and palette |
