@@ -64,9 +64,32 @@ pub fn layout_job(
         } else {
             text_format(span.style, palette, options.font_size)
         };
-        job.append(source, 0.0, format);
+        append_with_plain_newlines(&mut job, source, format, palette, options.font_size);
     }
     job
+}
+
+/// Appends `source` in `format`, but each line break in the body text's format: egui gives
+/// the empty line after a break the height of the break's font, so a break styled as a
+/// heading would leave a heading-sized cursor on the plain line below it.
+fn append_with_plain_newlines(
+    job: &mut LayoutJob,
+    source: &str,
+    format: TextFormat,
+    palette: &Palette,
+    font_size: f32,
+) {
+    for piece in source.split_inclusive('\n') {
+        match piece.strip_suffix('\n') {
+            Some(line) => {
+                if !line.is_empty() {
+                    job.append(line, 0.0, format.clone());
+                }
+                job.append("\n", 0.0, text_format(Style::default(), palette, font_size));
+            }
+            None => job.append(piece, 0.0, format.clone()),
+        }
+    }
 }
 
 /// Byte offsets of the list bullets (`-`, `+`, `*`) that [`layout_job`] makes invisible, for
@@ -610,5 +633,23 @@ mod tests {
         assert_eq!(at(20.0, Style::default()), 20.0);
         assert_eq!(at(20.0, title), 2.0 * at(10.0, title));
         assert_eq!(at(20.0, code), 2.0 * at(10.0, code));
+    }
+
+    #[test]
+    fn line_breaks_take_the_body_size_so_the_next_line_is_not_a_heading() {
+        for text in ["# Title\n", "## Title\n\nbody", "```\ncode\n```\n"] {
+            let job = job(text);
+            for section in &job.sections {
+                let range = section.byte_range.start.0..section.byte_range.end.0;
+                if text[range].contains('\n') {
+                    assert_eq!(
+                        section.format.font_id.size,
+                        Settings::DEFAULT_FONT_SIZE,
+                        "{text:?}"
+                    );
+                }
+            }
+            assert_eq!(job.text, text, "text is unchanged");
+        }
     }
 }

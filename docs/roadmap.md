@@ -429,3 +429,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `settings/window` | views::settings window (gear in the ribbon, ⋯ menu item, Cmd/Ctrl+,; Escape or × closes): font size and cursor width sliders labelled for screen readers, live sample, Reset to Defaults; settings and settings-dark screenshots |
 | 2026-12-17 | `settings/docs` | Tech stack (serde + toml done, directories dropped for its MPL dependency), project structure (three settings.rs), roadmap status |
 | 2026-12-18 | `feat/settings` | F08 first round merged: Settings window, font size 14 px by default, cursor width, settings.toml; 08.5 and 08.6 parked for later |
+| 2026-12-18 | `fix/cursor-after-heading` | Line breaks are laid out in the body format, so the empty line after a heading (or a hidden fence) gets a body-sized cursor; tested on egui's real layout |
