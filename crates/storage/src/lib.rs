@@ -2,8 +2,8 @@
 //!
 //! - [`files`]: reading and writing Markdown documents.
 //! - [`folders`]: listing the documents of a folder.
-//!
-//! User settings (roadmap F08) will live here too.
+//! - [`settings`]: the user's settings file.
 
 pub mod files;
 pub mod folders;
+pub mod settings;
