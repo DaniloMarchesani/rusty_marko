@@ -281,6 +281,23 @@ pub fn layout_job_with(
             // The hidden `:` leaves the definition indented under its term.
             leading += options.font_size * DEFINITION_INDENT_SCALE;
         }
+        if span.style.thematic_break && opens_front_matter(text, span) {
+            // Front matter being written: the dashes stay as typed until it is closed.
+            let format = TextFormat {
+                color: palette.marker,
+                strikethrough: Stroke::NONE,
+                ..text_format(span.style, palette, options.font_size)
+            };
+            append_with_plain_newlines(
+                &mut job,
+                source,
+                leading,
+                format,
+                palette,
+                options.font_size,
+            );
+            continue;
+        }
         if concealed && span.style.thematic_break {
             // Invisible but still a line of text: the editor draws the rule across the column.
             let format = TextFormat {
@@ -464,10 +481,16 @@ pub fn concealed_rules(text: &str, spans: &[StyledSpan], options: RenderOptions)
     }
     spans
         .iter()
-        .filter(|span| span.style.thematic_break)
+        .filter(|span| span.style.thematic_break && !opens_front_matter(text, span))
         .filter(|span| !touches(options.cursor, &visible(text, span)))
         .map(|span| span.range.start)
         .collect()
+}
+
+/// Whether `span` is a `---` on the document's first line: the opening of front matter not
+/// closed yet (closed front matter is not a rule), never a horizontal rule (as in Typora).
+fn opens_front_matter(text: &str, span: &StyledSpan) -> bool {
+    span.range.start == 0 && text[span.range.clone()].trim_end() == "---"
 }
 
 /// The part of `span` the cursor must touch to reveal its syntax. A horizontal rule's line
@@ -1358,6 +1381,25 @@ mod tests {
         assert!(dash_line("- item", 3).is_none(), "first line");
         assert!(dash_line("a\n- item", 4).is_none(), "a list item");
         assert_eq!(dash_line("a\n   ---  ", 6), Some(5..8));
+    }
+
+    #[test]
+    fn dashes_on_the_first_line_open_front_matter() {
+        let text = "---\nname: test\n";
+        let spans = highlight(text);
+        let away = RenderOptions {
+            hide_markers: true,
+            cursor: Some(text.len()),
+            ..RenderOptions::default()
+        };
+        assert!(concealed_rules(text, &spans, away).is_empty(), "not a line");
+        let job = layout_job(text, &spans, &LIGHT, away);
+        let dashes = &job.sections[0].format;
+        assert_eq!(dashes.color, LIGHT.marker, "the dashes show");
+        assert_eq!(dashes.strikethrough, Stroke::NONE);
+        // Lower down, the same dashes are a rule.
+        let text = "Intro\n\n---\n";
+        assert_eq!(concealed_rules(text, &highlight(text), away).len(), 1);
     }
 
     #[test]
