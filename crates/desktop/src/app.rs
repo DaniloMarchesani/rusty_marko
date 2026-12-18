@@ -54,6 +54,8 @@ pub struct App {
     saved_settings: Settings,
     /// Where the settings are stored; `None` if the system has no place for them.
     settings_path: Option<PathBuf>,
+    /// Whether the Settings window is open.
+    show_settings: bool,
     /// Title currently shown by the window, so it is only sent again when it changes.
     shown_title: String,
     /// Fade played when the theme changes.
@@ -101,6 +103,7 @@ impl App {
             settings,
             saved_settings: settings,
             settings_path,
+            show_settings: false,
         };
         app.update_outline();
         app
@@ -171,6 +174,10 @@ impl App {
             }
             Action::SetTextWidth(width) => {
                 self.view.text_width = width;
+                None
+            }
+            Action::OpenSettings => {
+                self.show_settings = true;
                 None
             }
         }
@@ -403,6 +410,7 @@ impl eframe::App for App {
 
         // After the editor, so the title reflects this frame's edits.
         self.sync_window_title(ui.ctx());
+        views::settings::show(ui.ctx(), &mut self.settings, &mut self.show_settings);
         self.sync_settings(ui.ctx());
         self.theme_fade.show(ui.ctx());
     }

@@ -7,6 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Settings window (gear button, menu, or `Cmd/Ctrl+,`): font size and cursor width, applied as you move the sliders and kept between sessions.
+
 ### Changed
 
 - The document's text is smaller by default (14 points instead of 16); headings, code and the title scale with it.

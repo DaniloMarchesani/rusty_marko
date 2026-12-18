@@ -97,6 +97,16 @@ pub fn show(ui: &mut Ui, state: MenuState) -> Option<Action> {
                         menu::show_all(ui, state, &mut action);
                     });
                     theme_toggle(ui);
+                    let settings = chrome::icon_button(
+                        ui,
+                        icons::SETTINGS,
+                        "Settings",
+                        Some(shortcuts::SETTINGS),
+                        false,
+                    );
+                    if settings.clicked() {
+                        action = Some(Action::OpenSettings);
+                    }
                 });
             });
         });

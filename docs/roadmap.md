@@ -265,7 +265,7 @@ Branch: `feat/settings` — first round: the editor's font size (14 px by defaul
 
 - [x] **08.1** `settings/model` — `Settings` in core (font size, cursor width, limits, defaults); the editor and the cursor follow them; body text 14 px by default
 - [x] **08.2** `settings/config-file` — `settings.toml` in the user's config folder, read at startup and written when a setting changes
-- [ ] **08.3** `settings/window` — Settings window (ribbon button, menu, `Cmd/Ctrl+,`) with live sliders and "Reset to defaults"
+- [x] **08.3** `settings/window` — Settings window (ribbon button, menu, `Cmd/Ctrl+,`) with live sliders and "Reset to defaults"
 - [ ] **08.4** `settings/docs` — Documentation
 - [ ] **08.5** `settings/more` — Later: theme, text width and the editor font in the settings window
 - [ ] **08.6** `settings/recent-files` — Later: recent files list and reopening the last file
@@ -418,3 +418,4 @@ One row per merged task or feature, and per release.
 | 2026-12-18 | `fix/roadmap-status-0.1.2` | "Where we are" updated after v0.1.2: released, verified downloads, next steps |
 | 2026-12-17 | `settings/model` | core::models::Settings (font size 10–28, default 14; cursor width 1–6, default 2; clamped; serde with defaults); RenderOptions.font_size scales text, headings, code, title and bullets; cursor width via theme::set_cursor_width |
 | 2026-12-17 | `settings/config-file` | storage::settings: default_path per OS (own code, no MPL dependency), load (missing → defaults, clamped, InvalidSettings error), save (folder created, atomic, commented header); app loads at startup and saves when a change is done |
+| 2026-12-17 | `settings/window` | views::settings window (gear in the ribbon, ⋯ menu item, Cmd/Ctrl+,; Escape or × closes): font size and cursor width sliders labelled for screen readers, live sample, Reset to Defaults; settings and settings-dark screenshots |

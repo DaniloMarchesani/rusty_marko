@@ -20,6 +20,7 @@ pub const OPEN: KeyboardShortcut = command(Key::O);
 pub const SAVE: KeyboardShortcut = command(Key::S);
 pub const SAVE_AS: KeyboardShortcut = KeyboardShortcut::new(COMMAND_SHIFT, Key::S);
 pub const QUIT: KeyboardShortcut = command(Key::Q);
+pub const SETTINGS: KeyboardShortcut = command(Key::Comma);
 
 pub const UNDO: KeyboardShortcut = command(Key::Z);
 pub const REDO: KeyboardShortcut = KeyboardShortcut::new(COMMAND_SHIFT, Key::Z);
@@ -33,7 +34,7 @@ pub const SELECT_ALL: KeyboardShortcut = command(Key::A);
 
 /// Shortcuts that trigger app commands. Most specific first: `consume_shortcut` ignores
 /// extra Shift, so Cmd+Shift+S must be checked before Cmd+S.
-const BINDINGS: [(KeyboardShortcut, Action); 8] = [
+const BINDINGS: [(KeyboardShortcut, Action); 9] = [
     (REDO, Action::Redo),
     (REDO_ALT, Action::Redo),
     (UNDO, Action::Undo),
@@ -42,6 +43,7 @@ const BINDINGS: [(KeyboardShortcut, Action); 8] = [
     (NEW, Action::New),
     (OPEN, Action::Open),
     (QUIT, Action::Quit),
+    (SETTINGS, Action::OpenSettings),
 ];
 
 /// Takes the first bound shortcut pressed this frame out of the input, so the text editor
