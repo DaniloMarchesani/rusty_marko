@@ -75,6 +75,29 @@ fn capture_after(
         .expect("save png");
 }
 
+/// Types `text` one character at a time, Enter for each line break.
+fn type_text(harness: &mut Harness<'_, App>, text: &str) {
+    for character in text.chars() {
+        if character == '\n' {
+            harness.key_press(egui::Key::Enter);
+        } else {
+            let event = egui::Event::Text(character.to_string());
+            harness.input_mut().events.push(event);
+        }
+        harness.step();
+    }
+}
+
+/// Picks a cursor style in the settings window, then closes it.
+fn choose_cursor(harness: &mut Harness<'_, App>, style: &str) {
+    harness.get_by_label(icons::SETTINGS).click();
+    harness.run_steps(2);
+    harness.get_by_label(style).click();
+    harness.run_steps(2);
+    harness.key_press(egui::Key::Escape);
+    harness.run_steps(2);
+}
+
 #[test]
 #[ignore = "renders with the GPU; run on demand"]
 fn screenshots() {
@@ -163,9 +186,60 @@ fn screenshots() {
             harness.run_steps(2);
         });
     }
+    // A heading, a line break, then body text: the cursor must shrink back to the body size.
+    for (name, style) in [
+        ("typing-bar", "Bar  |"),
+        ("typing-underline", "Underline  _"),
+        ("typing-block", "Block"),
+    ] {
+        capture_after(name, Theme::Light, egui::vec2(1200.0, 780.0), |harness| {
+            choose_cursor(harness, style);
+            type_text(harness, "\n## Big heading\nnormal text");
+        });
+    }
     capture_after("menu", Theme::Light, egui::vec2(1200.0, 780.0), |harness| {
         harness.get_by_label(icons::MORE).click();
         harness.run_steps(2);
         harness.get_by_label_contains("View").hover();
     });
+}
+
+/// Bluish pixels (the accent, alone or see-through) in the text area of a rendered frame:
+/// in a new note only the cursor has that color.
+fn cursor_pixels(harness: &mut Harness<'_, App>) -> usize {
+    let image = harness.render().expect("render");
+    image
+        .enumerate_pixels()
+        .filter(|(x, y, _)| *x > 600 && *y > 150 && *y < 1400)
+        .filter(|(_, _, p)| p[2] > 140 && p[2] > p[0].saturating_add(40))
+        .count()
+}
+
+/// Regression: the underline and block cursors used to be clipped away while typing.
+#[test]
+#[ignore = "renders with the GPU; run on demand"]
+fn cursor_stays_visible_while_typing() {
+    for style in ["Underline  _", "Block", "Bar  |"] {
+        let mut harness = Harness::builder()
+            .with_size(egui::vec2(1200.0, 780.0))
+            .with_pixels_per_point(2.0)
+            .with_theme(Theme::Light)
+            .wgpu()
+            .build_eframe(|cc| App::new(cc, None));
+        harness.run_steps(4);
+        choose_cursor(&mut harness, style);
+        let mut counts = Vec::new();
+        for character in "## Title\nSome **bold** text".chars() {
+            if character == '\n' {
+                harness.key_press(egui::Key::Enter);
+            } else {
+                let event = egui::Event::Text(character.to_string());
+                harness.input_mut().events.push(event);
+            }
+            harness.step();
+            counts.push((character, cursor_pixels(&mut harness)));
+        }
+        let missing: Vec<_> = counts.iter().filter(|(_, pixels)| *pixels == 0).collect();
+        assert!(missing.is_empty(), "{style}: no cursor after {missing:?}");
+    }
 }

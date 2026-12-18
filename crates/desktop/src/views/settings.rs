@@ -133,7 +133,11 @@ fn sample(ui: &mut Ui, settings: Settings) {
     let painter = ui.painter_at(rect);
     painter.rect_filled(rect, 8.0, palette.code_background);
     let text_pos = rect.left_top() + padding;
-    let place = cursor::place(&galley, CCursor::new(CharIndex(SAMPLE_CURSOR)));
+    let place = cursor::place(
+        &galley,
+        CCursor::new(CharIndex(SAMPLE_CURSOR)),
+        settings.font_size,
+    );
     painter.galley(text_pos, galley, palette.text);
     cursor::paint(
         &painter,

@@ -11,7 +11,7 @@ use eframe::egui::{
 };
 
 use rusty_marko_core::{
-    models::{Buffer, CursorStyle, Settings, StyledSpan},
+    models::{Buffer, Settings, StyledSpan},
     services::HighlightCache,
 };
 
@@ -170,11 +170,9 @@ fn text_column(
                         cache.galley(ui, text, palette, options, wrap_width)
                     };
                     let min_height = (viewport_height - TOP_PADDING).max(0.0);
-                    let cursor_style = request.settings.cursor_style;
-                    if cursor_style != CursorStyle::Bar {
-                        // egui draws a bar: hide it, the editor draws the chosen shape below.
-                        ui.visuals_mut().text_cursor.stroke.color = egui::Color32::TRANSPARENT;
-                    }
+                    // egui's own cursor is as tall as the whole row, line spacing included: hide
+                    // it, the editor draws the chosen shape at the height of the letters below.
+                    ui.visuals_mut().text_cursor.stroke.color = egui::Color32::TRANSPARENT;
                     let output = TextEdit::multiline(buffer.text_mut())
                         .id(id)
                         .frame(Frame::NONE)
@@ -229,8 +227,7 @@ fn text_column(
                         cache.cursor_seen = output.cursor_range;
                         cache.cursor_moved_at = now;
                     }
-                    if cursor_style != CursorStyle::Bar
-                        && output.response.has_focus()
+                    if output.response.has_focus()
                         && ui.input(|input| input.focused)
                         && let Some(range) = output.cursor_range
                     {
@@ -238,13 +235,17 @@ fn text_column(
                             cursor::blink(ui.visuals(), now - cache.cursor_moved_at);
                         if visible {
                             let place = cursor::translated(
-                                cursor::place(&output.galley, range.primary),
+                                cursor::place(
+                                    &output.galley,
+                                    range.primary,
+                                    request.settings.font_size,
+                                ),
                                 output.galley_pos,
                             );
                             cursor::paint(
-                                &ui.painter_at(output.text_clip_rect),
+                                ui.painter(),
                                 place,
-                                cursor_style,
+                                request.settings.cursor_style,
                                 request.settings.cursor_width,
                                 palette.accent,
                             );
@@ -522,6 +523,8 @@ mod tests {
                 end_height("# Title") > body,
                 "on the heading line itself it is tall"
             );
+            // Typing body text right under a heading.
+            assert_eq!(end_height("## Big heading\nnormal text"), body);
         });
         // Nothing renders here: drop the font atlas updates on purpose.
         output.textures_delta.clear();
