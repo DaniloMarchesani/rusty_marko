@@ -11,7 +11,7 @@ stays plain, standard Markdown.
 [GitHub Flavored Markdown](https://github.github.com/gfm/): the syntax hides away from the cursor and
 comes back where you edit.
 
-- Headings, **bold**, *italic*, ~~strikethrough~~, `code`, code blocks, quotes, lists and rules
+- Headings, **bold**, *italic*, ~~strikethrough~~, `code`, code blocks (colored by language: ` ```rust `), quotes, lists and rules
 - Task lists, with checkboxes you can click
 - Tables, with their columns lined up
 - Links, including bare `https://…` and `www.…` addresses: **`Cmd/Ctrl+click`** opens them (web pages

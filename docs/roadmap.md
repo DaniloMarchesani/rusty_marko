@@ -30,7 +30,7 @@ Finished features merge into `develop`. Details in [git-workflow.md](git-workflo
 
 ## Where we are
 
-*Last updated: 2026-12-18 (Markdown extras). Read this first when starting a new session; update it at the end of each one.*
+*Last updated: 2026-12-18 (code highlighting). Read this first when starting a new session; update it at the end of each one.*
 
 ### Released
 
@@ -53,15 +53,17 @@ Nothing: the last features are done on `develop`, not released yet.
   aligned tables, GitHub alerts, YAML front matter.
 - **F26 · Markdown extras**: subscript and superscript, definition lists, `==highlight==`, emoji
   shortcodes in color.
+- **F07 · Code highlighting**: fenced blocks that name their language are colored by `syntect`, in both
+  themes, every color at least 4.5:1 on the code background. With F07 every M2 feature is done.
 
 ### Next steps, in order
 
-1. **F07 · Code highlighting** (`syntect`), the last feature of M2.
-2. **Release `v0.2.0`** with settings, GFM, extras and highlighting.
-3. **Choose an easier install method** for unsigned builds (decision pending, F15). Proposed first:
+1. **Release `v0.2.0`** with settings, GFM, extras and highlighting: `release/0.2.0`, dry run, PR or
+   merge to `main`, tag (see `docs/releasing.md`).
+2. **Choose an easier install method** for unsigned builds (decision pending, F15). Proposed first:
    install scripts (`curl … | sh` for macOS/Linux, `irm … | iex` for Windows, task 15.1), which avoid the
    Gatekeeper and SmartScreen warnings because the files are not downloaded by a browser.
-4. Optional: a social preview image (1280×640, icon and name) for the repository, uploaded by the owner in
+3. Optional: a social preview image (1280×640, icon and name) for the repository, uploaded by the owner in
    GitHub → Settings → General → Social preview.
 
 ### Decisions taken
