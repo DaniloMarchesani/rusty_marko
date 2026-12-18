@@ -42,7 +42,8 @@ pub fn tables(text: &str) -> Vec<Table> {
     let mut tables = Vec::new();
     let mut current: Option<Table> = None;
     let mut row: Option<TableRow> = None;
-    for (event, range) in Parser::new_ext(text, parser::options()).into_offset_iter() {
+    let source = parser::parsable(text);
+    for (event, range) in Parser::new_ext(&source, parser::options()).into_offset_iter() {
         match event {
             Event::Start(Tag::Table(alignments)) => {
                 current = Some(Table {

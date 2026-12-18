@@ -1,6 +1,6 @@
 //! Finds Markdown elements and where they are in the source text.
 
-use std::ops::Range;
+use std::{borrow::Cow, ops::Range};
 
 use pulldown_cmark::{BlockQuoteKind, Event, Options, Parser, Tag, TagEnd};
 
@@ -30,6 +30,39 @@ impl OpenLink {
                 .collect(),
             None => vec![self.range.clone()],
         }
+    }
+}
+
+/// The YAML front matter at the start of `text`: from the opening `---` line to the closing
+/// `---` (or `...`) line, line break excluded.
+pub(crate) fn front_matter(text: &str) -> Option<Range<usize>> {
+    let first_line_end = text.find('\n')?;
+    if text[..first_line_end].trim_end() != "---" {
+        return None;
+    }
+    let mut line_start = first_line_end + 1;
+    for line in text[line_start..].split_inclusive('\n') {
+        let content = line.trim_end();
+        if content == "---" || content == "..." {
+            return Some(0..line_start + content.len());
+        }
+        line_start += line.len();
+    }
+    None
+}
+
+/// `text` as the Markdown parser should see it: front matter blanked out (line breaks kept,
+/// so byte offsets do not move), or it would read as a rule and a heading.
+pub(crate) fn parsable(text: &str) -> Cow<'_, str> {
+    match front_matter(text) {
+        Some(range) => {
+            let blank: String = text[range.clone()]
+                .chars()
+                .map(|c| if c == '\n' { '\n' } else { ' ' })
+                .collect();
+            Cow::Owned(format!("{}{}", blank, &text[range.end..]))
+        }
+        None => Cow::Borrowed(text),
     }
 }
 
@@ -71,7 +104,8 @@ pub fn parse(text: &str) -> Vec<Element> {
     let mut in_code_block = false;
     let mut push = |range: Range<usize>, kind: ElementKind| elements.push(Element { range, kind });
 
-    let parser = Parser::new_ext(text, options());
+    let source = parsable(text);
+    let parser = Parser::new_ext(&source, options());
     // Reference definitions produce no events: the parser lists them apart.
     let definitions: Vec<Range<usize>> = parser
         .reference_definitions()
@@ -239,6 +273,12 @@ pub fn parse(text: &str) -> Vec<Element> {
         }
     }
 
+    if let Some(range) = front_matter(text) {
+        elements.push(Element {
+            range,
+            kind: ElementKind::FrontMatter,
+        });
+    }
     for table in tables::tables(text) {
         table_elements(&table, &mut elements);
     }
@@ -579,6 +619,28 @@ mod tests {
             ]
         );
         assert_eq!(markers(text), ["> ", "[!", "]", "> ", "> "]);
+    }
+
+    #[test]
+    fn front_matter_only_at_the_start() {
+        let text = "---\ntitle: Hello\n---\n\n# Body\n";
+        assert_eq!(
+            found(text),
+            [
+                (ElementKind::FrontMatter, "---\ntitle: Hello\n---"),
+                (ElementKind::Heading(1), "# Body\n"),
+            ]
+        );
+        // Further down, `---` stays a rule or a heading's underline.
+        let later = "text\n\n---\nnot: meta\n---\n";
+        assert_eq!(
+            found(later),
+            [
+                (ElementKind::ThematicBreak, "---\n"),
+                (ElementKind::Heading(2), "not: meta\n---\n"),
+            ]
+        );
+        assert!(front_matter("---\nnever closed\n").is_none());
     }
 
     #[test]

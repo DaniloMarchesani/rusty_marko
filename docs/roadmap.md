@@ -270,7 +270,7 @@ Found missing by rendering a document with every GitHub Flavored Markdown featur
   from the cursor, header in bold, grid lines drawn by the editor
 - [x] **06.7** `gfm/alerts` — GitHub alerts (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`,
   `[!CAUTION]`) as colored quotes with a title
-- [ ] **06.8** `gfm/front-matter` — YAML front matter (`---` block at the top) shown as muted metadata
+- [x] **06.8** `gfm/front-matter` — YAML front matter (`---` block at the top) shown as muted metadata
 
 Not GitHub Flavored Markdown, kept for later (see Backlog): `==highlight==`, `H~2~O` and `x^2^`,
 `:emoji:` shortcodes, definition lists. Images are F09, math formulas are in the Backlog.
@@ -458,3 +458,4 @@ One row per merged task or feature, and per release.
 | 2026-12-18 | `gfm/references` | `ENABLE_FOOTNOTES`: footnote references and definition labels as small raised accented labels with `[^`/`]` as markers; reference definitions (from `reference_definitions()`, no events) muted; Cmd/Ctrl+click goes from a reference to its note and back |
 | 2026-12-18 | `gfm/tables` | `ENABLE_TABLES`; `services::tables` gives rows, trimmed cells and alignments (delimiter line inferred); pipes and padding are markers; away from the cursor each cell gets leading space from measured column widths, the delimiter line collapses, the editor draws frame, header fill and lines; geometry cached by parse, options and palette |
 | 2026-12-18 | `gfm/alerts` | `ENABLE_GFM` gives the quote kind; `[!KIND]` is a semibold colored title with `[!`/`]` as markers; alert text not dimmed; the editor colors the bar and washes the background with the kind's color (five alert colors added to both palettes) |
+| 2026-12-18 | `gfm/front-matter` | Front matter detected only at the start (pulldown-cmark's metadata option finds it anywhere); blanked out before parsing so offsets stay; shown as a muted monospace box labelled yaml |
