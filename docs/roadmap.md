@@ -30,7 +30,7 @@ Finished features merge into `develop`. Details in [git-workflow.md](git-workflo
 
 ## Where we are
 
-*Last updated: 2026-12-18 (settings). Read this first when starting a new session; update it at the end of each one.*
+*Last updated: 2026-12-18 (GFM extensions). Read this first when starting a new session; update it at the end of each one.*
 
 ### Released
 
@@ -43,18 +43,23 @@ Finished features merge into `develop`. Details in [git-workflow.md](git-workflo
 
 ### In progress
 
-- **F08 · Settings**, done on `develop` (not released): Settings window with font size (14 px by default),
-  cursor style (bar, underline, block) and cursor width, saved in `settings.toml`. Later rounds: 08.5 (theme, text width, font) and 08.6
-  (recent files).
+Nothing: the last features are done on `develop`, not released yet.
+
+- **F08 · Settings** (first round): Settings window with font size (14 px by default), cursor style
+  (bar, underline, block) and cursor width, saved in `settings.toml`. Later rounds: 08.5 (theme, text
+  width, font) and 08.6 (recent files).
+- **F06 · GFM extensions**: strikethrough, task lists with clickable checkboxes, bare links, links
+  opened with `Cmd/Ctrl+click` (web, `#heading`, other `.md` files), footnotes, reference definitions,
+  aligned tables, GitHub alerts, YAML front matter.
 
 ### Next steps, in order
 
-1. **Release `v0.2.0`?** Settings are part of M2: either release now as `v0.1.3`/`v0.2.0-alpha`, or wait for
-   F06 and F07 and release M2 whole as `v0.2.0`. Owner's choice.
-2. **Choose an easier install method** for unsigned builds (decision pending, F15). Proposed first:
+1. **Release?** F06 and F08 are user-visible: either release now as `v0.1.3`, or finish M2 with F07
+   (code highlighting) and release `v0.2.0` whole. Owner's choice.
+2. **F07 · Code highlighting** (`syntect`), the last feature of M2.
+3. **Choose an easier install method** for unsigned builds (decision pending, F15). Proposed first:
    install scripts (`curl … | sh` for macOS/Linux, `irm … | iex` for Windows, task 15.1), which avoid the
    Gatekeeper and SmartScreen warnings because the files are not downloaded by a browser.
-3. **Continue M2** with F06 (GFM extensions), then F07 (code highlighting).
 4. Optional: a social preview image (1280×640, icon and name) for the repository, uploaded by the owner in
    GitHub → Settings → General → Social preview.
 
@@ -77,6 +82,13 @@ Finished features merge into `develop`. Details in [git-workflow.md](git-workflo
 - `qlmanage` hangs when asked for an app's thumbnail: to see an app's Finder icon, render it with
   `NSWorkspace.icon(forFile:)` in a Swift script instead.
 
+- Tables wider than the text column wrap their rows and lose their alignment: a horizontal scroll or
+  narrower cells would be needed.
+- `==highlight==`, sub/superscript, `:emoji:` and definition lists are not GitHub Flavored Markdown and
+  stay plain text (Backlog). Images are F09.
+- To look at how any Markdown renders without opening a window:
+  `MARKDOWN_FILE=file.md SCREENSHOT_DIR=dir cargo test -p rusty-marko-desktop markdown_file -- --ignored`
+  (`MARKDOWN_UP=n` moves the cursor up n lines first).
 ---
 
 ## M0 — Foundations (`v0.0.1`)
@@ -254,13 +266,26 @@ Branch: `feat/icon` — the "hash" concept: a `#` in the app's azure and mint on
 
 ## M2 — GFM and customization (`v0.2.0`)
 
-### F06 · GFM extensions — ⬜
+### F06 · GFM extensions — ✅
 Branch: `feat/gfm`
 
-- [ ] **06.1** `gfm/strikethrough` — Strikethrough
-- [ ] **06.2** `gfm/task-lists` — Task lists with clickable checkboxes
-- [ ] **06.3** `gfm/tables` — Aligned tables
-- [ ] **06.4** `gfm/autolinks` — Links without `<>`, opened in the browser with `Cmd/Ctrl+click`
+Found missing by rendering a document with every GitHub Flavored Markdown feature (2026-12-18).
+
+- [x] **06.1** `gfm/strikethrough` — `~~text~~` crossed out, the tildes hidden like other markers
+- [x] **06.2** `gfm/task-lists` — `- [ ]` and `- [x]` drawn as checkboxes, toggled with a click
+- [x] **06.3** `gfm/autolinks` — Bare `https://…`, `www.…` and e-mail addresses recognized as links
+- [x] **06.4** `gfm/open-links` — `Cmd/Ctrl+click` opens a link: web addresses in the browser, `#heading`
+  anchors scroll to the heading, relative `.md` paths open in the editor
+- [x] **06.5** `gfm/references` — Reference definitions (`[id]: url`) and footnotes (`[^1]`) styled as
+  syntax; `Cmd/Ctrl+click` on a footnote jumps to its text
+- [x] **06.6** `gfm/tables` — Aligned tables: columns lined up, pipes and the separator row hidden away
+  from the cursor, header in bold, grid lines drawn by the editor
+- [x] **06.7** `gfm/alerts` — GitHub alerts (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`,
+  `[!CAUTION]`) as colored quotes with a title
+- [x] **06.8** `gfm/front-matter` — YAML front matter (`---` block at the top) shown as muted metadata
+
+Not GitHub Flavored Markdown, kept for later (see Backlog): `==highlight==`, `H~2~O` and `x^2^`,
+`:emoji:` shortcodes, definition lists. Images are F09, math formulas are in the Backlog.
 
 ### F07 · Code highlighting — ⬜
 Branch: `feat/highlight`
@@ -328,6 +353,9 @@ Ideas not yet planned:
 - Tabs for multiple open files
 - Focus mode (only the current paragraph highlighted)
 - Math formulas (LaTeX)
+- `==highlight==`, subscript (`H~2~O`) and superscript (`x^2^`)
+- `:emoji:` shortcodes
+- Definition lists
 - Mermaid diagrams
 - Spell checking
 - Pure source mode (Markdown without styles)
@@ -434,3 +462,13 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `settings/cursor-style` | CursorStyle (bar, underline, block) in Settings and settings.toml; views::cursor places the cursor on the text's height and paints underline/block over egui's hidden bar, blinking like egui; picker and shaped sample in the window (width disabled for block); editor refocused when settings close; tests never touch the real settings file; cursor screenshots |
 | 2026-12-18 | `feat/settings` | Cursor style merged into `develop` |
 | 2026-12-18 | `fix/cursor-while-typing` | Underline/block cursor was clipped to the text area while typing (painted with the scroll area's clip now); the bar is drawn by the editor too, on the letters' height; empty-document fallback; ignored GPU regression test checks the cursor after every typed character |
+| 2026-12-18 | `gfm/strikethrough` | Strikethrough parsed with `ENABLE_STRIKETHROUGH`, tildes as markers, crossed out in the text color |
+| 2026-12-18 | `fix/hidden-marker-gap` | Hidden syntax drawn at 0.05 pt instead of 1 pt: each hidden character still took half a point, so long link addresses left a gap |
+| 2026-12-18 | `gfm/task-lists` | `ENABLE_TASKLISTS`: `[ ]`/`[x]` as task markers, the bullet becomes syntax, done text muted and crossed out; the editor draws checkboxes and toggles them on click (a widget added after the text, so the click does not move the cursor) |
+| 2026-12-18 | `gfm/autolinks` | Own scanner for GFM extended autolinks (`https://`, `http://`, `www.`, e-mail) over runs of plain text outside code and links; trailing punctuation, unbalanced `)` and entities left out |
+| 2026-12-18 | `gfm/open-links` | `link_at` finds a link's destination (written, reference or bare) and sorts it into URL, heading anchor (GitHub slugs, `-1` for repeats) or file; Cmd/Ctrl+click opens URLs with `ctx.open_url`, jumps to headings, opens relative files (`.md` may be left out); pointing hand while Cmd is held over a link |
+| 2026-12-18 | `gfm/references` | `ENABLE_FOOTNOTES`: footnote references and definition labels as small raised accented labels with `[^`/`]` as markers; reference definitions (from `reference_definitions()`, no events) muted; Cmd/Ctrl+click goes from a reference to its note and back |
+| 2026-12-18 | `gfm/tables` | `ENABLE_TABLES`; `services::tables` gives rows, trimmed cells and alignments (delimiter line inferred); pipes and padding are markers; away from the cursor each cell gets leading space from measured column widths, the delimiter line collapses, the editor draws frame, header fill and lines; geometry cached by parse, options and palette |
+| 2026-12-18 | `gfm/alerts` | `ENABLE_GFM` gives the quote kind; `[!KIND]` is a semibold colored title with `[!`/`]` as markers; alert text not dimmed; the editor colors the bar and washes the background with the kind's color (five alert colors added to both palettes) |
+| 2026-12-18 | `gfm/front-matter` | Front matter detected only at the start (pulldown-cmark's metadata option finds it anywhere); blanked out before parsing so offsets stay; shown as a muted monospace box labelled yaml |
+| 2026-12-18 | `feat/gfm` | GitHub Flavored Markdown: strikethrough, task lists, bare links, opening links, footnotes and reference definitions, aligned tables, alerts, front matter; hidden syntax no longer leaves gaps |

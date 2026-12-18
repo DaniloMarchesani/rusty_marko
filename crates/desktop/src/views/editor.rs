@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use eframe::egui::{
-    self, Align2, CornerRadius, FontId, Frame, Galley, Id, Margin, Pos2, Rect, RichText,
-    ScrollArea, Shape, TextBuffer, TextEdit, Ui, pos2,
+    self, Align2, CornerRadius, CursorIcon, FontId, Frame, Galley, Id, Margin, Pos2, Rect,
+    RichText, Role, ScrollArea, Sense, Shape, Stroke, TextBuffer, TextEdit, Ui, WidgetInfo, pos2,
     text::{CCursor, CCursorRange, CharIndex},
     text_edit::TextEditState,
     vec2,
@@ -29,8 +29,7 @@ const MIN_SIDE_GAP: f32 = 40.0;
 /// Space above the inline title. Leaves the window's top strip, which acts as the title bar
 /// on macOS, free of text.
 const TOP_PADDING: f32 = chrome::HEADER_HEIGHT + 24.0;
-/// Size of the inline title, and the space under it.
-/// Size of the inline title, relative to the body text.
+/// Size of the inline title, relative to the body text, and the space under it.
 const INLINE_TITLE_SCALE: f32 = 1.9;
 const INLINE_TITLE_GAP: f32 = 18.0;
 /// Space after the last line, so it never sits on the status bar.
@@ -42,9 +41,10 @@ const CODE_BOX_RADIUS: u8 = 8;
 /// Quote bar: width, and distance from the text.
 const QUOTE_BAR_WIDTH: f32 = 3.0;
 const QUOTE_BAR_GAP: f32 = 14.0;
-/// Radius of the dot drawn for a list bullet.
 /// Radius of the dot drawn for a list bullet, relative to the body text size.
 const BULLET_RADIUS_SCALE: f32 = 0.17;
+/// Side of a task's checkbox, relative to the body text size.
+const CHECKBOX_SCALE: f32 = 0.95;
 
 /// What the app asks of the editor for this frame.
 #[derive(Debug, Clone, Copy, Default)]
@@ -70,6 +70,8 @@ pub struct EditorOutput {
     pub changed: bool,
     /// Cursor position as a character index, if the editor has a cursor.
     pub cursor: Option<usize>,
+    /// A link was `Cmd/Ctrl`-clicked: the byte offset clicked, for the app to follow it.
+    pub open_link: Option<usize>,
 }
 
 /// What the editor keeps between frames so that a frame where nothing changed stays cheap,
@@ -81,11 +83,18 @@ pub struct EditorOutput {
 #[derive(Debug, Default)]
 pub struct EditorCache {
     highlight: HighlightCache,
+    /// The tables of the last layout whose syntax is hidden, lined up, and what they were
+    /// computed for: the parse, the options and the palette.
+    tables: Vec<render::TableGeometry>,
+    tables_key: Option<(u64, RenderOptions, *const Palette)>,
     decorations: Option<CachedDecorations>,
     /// The cursor last frame, and when it last moved or the text changed: a cursor the
     /// editor draws itself blinks from that moment, like egui's own.
     cursor_seen: Option<CCursorRange>,
     cursor_moved_at: f64,
+    /// Where the text was drawn last frame, for tests to find the checkboxes on screen.
+    #[cfg(test)]
+    origin: Pos2,
 }
 
 /// Decoration shapes of a galley, relative to its top-left corner.
@@ -94,6 +103,8 @@ struct CachedDecorations {
     galley: Arc<Galley>,
     width: f32,
     shapes: Vec<Shape>,
+    /// Where each task checkbox is, and the byte of the character between its brackets.
+    checkboxes: Vec<(Rect, usize)>,
 }
 
 impl EditorCache {
@@ -110,7 +121,26 @@ impl EditorCache {
         options: RenderOptions,
         wrap_width: f32,
     ) -> Arc<Galley> {
-        let mut job = render::layout_job(text, self.highlight.get(text), palette, options);
+        // Parses now if the text changed, so the parse count below is current.
+        self.highlight.get(text);
+        // Measuring every cell is cheap but not free: only when something changed.
+        let key = (
+            self.highlight.parse_count(),
+            options,
+            std::ptr::from_ref(palette),
+        );
+        if self.tables_key != Some(key) {
+            let (spans, tables) = self.highlight.get_with_tables(text);
+            self.tables = if tables.is_empty() {
+                Vec::new()
+            } else {
+                let mut measure = |job| ui.fonts_mut(|fonts| fonts.layout_job(job)).size().x;
+                render::table_geometry(text, spans, tables, palette, options, &mut measure)
+            };
+            self.tables_key = Some(key);
+        }
+        let (spans, _) = self.highlight.get_with_tables(text);
+        let mut job = render::layout_job_with_tables(text, spans, palette, options, &self.tables);
         job.wrap.max_width = wrap_width;
         ui.fonts_mut(|fonts| fonts.layout_job(job))
     }
@@ -210,16 +240,50 @@ fn text_column(
                             radius,
                             palette,
                         ));
+                        shapes.extend(table_grids(
+                            galley,
+                            text,
+                            &cache.tables,
+                            request.settings.font_size,
+                            palette,
+                        ));
+                        let boxes = render::concealed_checkboxes(spans, options);
+                        let side = request.settings.font_size * CHECKBOX_SCALE;
+                        let checkboxes = checkbox_rects(galley, text, &boxes, side);
+                        for ((rect, _), checkbox) in checkboxes.iter().zip(&boxes) {
+                            shapes.extend(checkbox_shapes(*rect, checkbox.checked, palette));
+                        }
                         cache.decorations = Some(CachedDecorations {
                             galley: galley.clone(),
                             width,
                             shapes,
+                            checkboxes,
                         });
+                    }
+                    let mut toggled = false;
+                    #[cfg(test)]
+                    {
+                        cache.origin = output.galley_pos;
                     }
                     if let Some(cached) = &cache.decorations {
                         let mut shapes = Shape::Vec(cached.shapes.clone());
                         shapes.translate(output.galley_pos.to_vec2());
                         ui.painter().set(decorations, shapes);
+                        // Added after the text, so a click on a box reaches it and not the text
+                        // (which would move the cursor there and show the box's syntax).
+                        for &(rect, byte) in &cached.checkboxes {
+                            let rect = rect.translate(output.galley_pos.to_vec2());
+                            let response = ui
+                                .interact(rect, id.with(("task", byte)), Sense::click())
+                                .on_hover_cursor(CursorIcon::PointingHand);
+                            let checked = buffer.text().get(byte..=byte) != Some(" ");
+                            response.widget_info(|| {
+                                WidgetInfo::selected(Role::CheckBox, true, checked, "Task")
+                            });
+                            if response.clicked() {
+                                toggled |= toggle_task(buffer.text_mut(), byte);
+                            }
+                        }
                     }
 
                     let now = ui.input(|input| input.time);
@@ -264,9 +328,15 @@ fn text_column(
                             .translate(output.galley_pos.to_vec2());
                         ui.scroll_to_rect(line.expand(48.0), None);
                     }
+                    if toggled {
+                        ui.ctx().request_repaint();
+                    }
+                    let open_link = link_under_pointer(ui, &output, buffer.text(), cache)
+                        .filter(|_| output.response.clicked());
                     EditorOutput {
-                        changed: output.response.changed(),
+                        changed: output.response.changed() || toggled,
                         cursor: output.cursor_range.map(|range| range.primary.index.0),
+                        open_link,
                     }
                 })
                 .inner;
@@ -319,6 +389,169 @@ fn bullet_dots(
         .collect()
 }
 
+/// The byte offset of the link under the pointer while `Cmd/Ctrl` is held, if any, showing a
+/// pointing hand over it: the gesture that opens links.
+fn link_under_pointer(
+    ui: &Ui,
+    output: &egui::text_edit::TextEditOutput,
+    text: &str,
+    cache: &mut EditorCache,
+) -> Option<usize> {
+    let command = ui.input(|input| input.modifiers.command);
+    let pointer = ui.input(|input| input.pointer.hover_pos())?;
+    if !command || !output.response.hovered() {
+        return None;
+    }
+    let local = pointer - output.galley_pos;
+    let cursor = output.galley.cursor_from_pos(local);
+    // `cursor_from_pos` snaps to the nearest character: make sure the pointer is on it.
+    let left = output.galley.pos_from_cursor(cursor);
+    let index = if local.x >= left.left() {
+        cursor.index.0
+    } else {
+        cursor.index.0.checked_sub(1)?
+    };
+    let start = output
+        .galley
+        .pos_from_cursor(CCursor::new(CharIndex(index)));
+    let end = output
+        .galley
+        .pos_from_cursor(CCursor::new(CharIndex(index + 1)));
+    let on_glyph = start.left() <= local.x
+        && local.x <= end.left().max(start.left())
+        && start.top() <= local.y
+        && local.y <= start.bottom();
+    if !on_glyph {
+        return None;
+    }
+    let byte = byte_offset(text, index);
+    let spans = cache.highlight.get(text);
+    let on_link = spans
+        .iter()
+        .find(|span| span.range.contains(&byte))
+        .is_some_and(|span| span.style.link || span.style.footnote);
+    if on_link {
+        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+    }
+    on_link.then_some(byte)
+}
+
+/// The grid of each lined-up table: a frame, the header's background, and lines between
+/// rows and columns, relative to the galley.
+fn table_grids(
+    galley: &Galley,
+    text: &str,
+    tables: &[render::TableGeometry],
+    font_size: f32,
+    palette: &Palette,
+) -> Vec<Shape> {
+    let mut shapes = Vec::new();
+    let mut locate = Locator::new(galley, text);
+    let line = Stroke::new(1.0, palette.border);
+    // Rows are as tall as their text; the grid leaves a little air above and below it.
+    let air = font_size * 0.2;
+    for table in tables {
+        let mut row_rects: Vec<Rect> = Vec::new();
+        for &start in &table.rows {
+            let index = locate.char_index(start);
+            row_rects.push(locate.rect(index));
+        }
+        let (Some(first), Some(last), Some(&right)) =
+            (row_rects.first(), row_rects.last(), table.edges.last())
+        else {
+            continue;
+        };
+        let frame = Rect::from_min_max(
+            pos2(0.0, first.top() - air),
+            pos2(right, last.bottom() + air),
+        );
+        let header = Rect::from_min_max(frame.min, pos2(right, first.bottom()));
+        let radius = CornerRadius::same(6);
+        shapes.push(Shape::rect_filled(
+            header,
+            CornerRadius {
+                sw: 0,
+                se: 0,
+                ..radius
+            },
+            palette.code_background,
+        ));
+        for rect in row_rects.iter().skip(1) {
+            let y = rect.top();
+            shapes.push(Shape::line_segment([pos2(0.0, y), pos2(right, y)], line));
+        }
+        for &x in &table.edges[1..table.edges.len() - 1] {
+            shapes.push(Shape::line_segment(
+                [pos2(x, frame.top()), pos2(x, frame.bottom())],
+                line,
+            ));
+        }
+        shapes.push(Shape::rect_stroke(
+            frame,
+            radius,
+            line,
+            egui::StrokeKind::Inside,
+        ));
+    }
+    shapes
+}
+
+/// Where each concealed checkbox goes, relative to the galley, with the byte of the
+/// character between its brackets (the one a click toggles).
+fn checkbox_rects(
+    galley: &Galley,
+    text: &str,
+    boxes: &[render::Checkbox],
+    side: f32,
+) -> Vec<(Rect, usize)> {
+    let mut locate = Locator::new(galley, text);
+    boxes
+        .iter()
+        .map(|checkbox| {
+            let index = locate.char_index(checkbox.start);
+            let left = locate.rect(index);
+            let right = locate.rect(index + 3);
+            let center = pos2((left.left() + right.left()) / 2.0, left.center().y);
+            (
+                Rect::from_center_size(center, vec2(side, side)),
+                checkbox.start + 1,
+            )
+        })
+        .collect()
+}
+
+/// A checkbox: an outline, or a filled box with a check mark.
+fn checkbox_shapes(rect: Rect, checked: bool, palette: &Palette) -> Vec<Shape> {
+    let radius = CornerRadius::same(3);
+    if !checked {
+        let stroke = Stroke::new(1.5, palette.text_muted);
+        return vec![Shape::rect_stroke(
+            rect.shrink(0.75),
+            radius,
+            stroke,
+            egui::StrokeKind::Inside,
+        )];
+    }
+    let at = |x: f32, y: f32| rect.lerp_inside(vec2(x, y));
+    let mark = vec![at(0.25, 0.52), at(0.43, 0.7), at(0.76, 0.32)];
+    vec![
+        Shape::rect_filled(rect, radius, palette.accent),
+        Shape::line(mark, Stroke::new(1.8, palette.background)),
+    ]
+}
+
+/// Checks or unchecks the task whose box holds the character at `byte`. Returns whether the
+/// text changed.
+fn toggle_task(text: &mut String, byte: usize) -> bool {
+    let replacement = match text.get(byte..=byte) {
+        Some(" ") => "x",
+        Some("x" | "X") => " ",
+        _ => return false,
+    };
+    text.replace_range(byte..=byte, replacement);
+    true
+}
+
 /// A box behind each code block and a bar beside each quote, in screen coordinates.
 fn block_decorations(
     ui: &Ui,
@@ -360,12 +593,34 @@ fn block_decorations(
             }
             BlockKind::Quote => {
                 let x = origin.x - QUOTE_BAR_GAP;
-                let rect = Rect::from_min_max(pos2(x - QUOTE_BAR_WIDTH, top), pos2(x, bottom));
-                shapes.push(Shape::rect_filled(
-                    rect,
-                    CornerRadius::same(2),
-                    palette.accent_soft.gamma_multiply(0.7),
-                ));
+                // An alert's bar spans its colored background, a little taller than the text.
+                let reach = if block.alert.is_some() { 4.0 } else { 0.0 };
+                let rect = Rect::from_min_max(
+                    pos2(x - QUOTE_BAR_WIDTH, top - reach),
+                    pos2(x, bottom + reach),
+                );
+                let color = block.alert.map_or_else(
+                    || palette.accent_soft.gamma_multiply(0.7),
+                    |kind| palette.alert(kind),
+                );
+                shapes.push(Shape::rect_filled(rect, CornerRadius::same(2), color));
+                if let Some(kind) = block.alert {
+                    // A faint wash of the alert's color behind its text.
+                    let wash = Rect::from_min_max(
+                        pos2(x, top - reach),
+                        pos2(origin.x + width, bottom + reach),
+                    );
+                    shapes.push(Shape::rect_filled(
+                        wash,
+                        CornerRadius {
+                            nw: 0,
+                            sw: 0,
+                            ne: 6,
+                            se: 6,
+                        },
+                        palette.alert(kind).gamma_multiply(0.08),
+                    ));
+                }
             }
         }
     }
@@ -458,6 +713,53 @@ fn column_layout(available_width: f32, max_width: Option<f32>) -> (f32, f32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use egui_kittest::Harness;
+
+    impl EditorCache {
+        /// The checkboxes as drawn last frame, in screen coordinates.
+        fn checkboxes_on_screen(&self) -> Vec<Rect> {
+            self.decorations.as_ref().map_or_else(Vec::new, |cached| {
+                cached
+                    .checkboxes
+                    .iter()
+                    .map(|(rect, _)| rect.translate(self.origin.to_vec2()))
+                    .collect()
+            })
+        }
+    }
+
+    #[test]
+    fn clicking_a_checkbox_toggles_the_task() {
+        let state = (
+            Buffer::from_saved("- [ ] one\n- [x] two\n"),
+            EditorCache::new(),
+        );
+        let mut harness = Harness::new_ui_state(
+            |ui, (buffer, cache): &mut (Buffer, EditorCache)| {
+                let request = EditorRequest {
+                    // Away from the tasks, so their boxes are drawn.
+                    last_cursor: 20,
+                    ..EditorRequest::default()
+                };
+                show(ui, buffer, cache, request);
+            },
+            state,
+        );
+        harness.run();
+        let boxes = harness.state().1.checkboxes_on_screen();
+        assert_eq!(boxes.len(), 2);
+
+        let click = |harness: &mut Harness<'_, (Buffer, EditorCache)>, at: Pos2| {
+            harness.hover_at(at);
+            harness.drag_at(at);
+            harness.drop_at(at);
+            harness.run();
+        };
+        click(&mut harness, boxes[0].center());
+        assert_eq!(harness.state().0.text(), "- [x] one\n- [x] two\n");
+        click(&mut harness, boxes[1].center());
+        assert_eq!(harness.state().0.text(), "- [x] one\n- [ ] two\n");
+    }
 
     #[test]
     fn narrow_window_keeps_minimum_gaps() {
@@ -528,6 +830,60 @@ mod tests {
         });
         // Nothing renders here: drop the font atlas updates on purpose.
         output.textures_delta.clear();
+    }
+
+    #[test]
+    fn command_click_on_a_link_asks_to_open_it() {
+        let text = "Go [there](#b) now\n";
+        let state = (Buffer::from_saved(text), EditorCache::new(), None);
+        let mut harness = Harness::new_ui_state(
+            |ui, (buffer, cache, opened): &mut (Buffer, EditorCache, Option<usize>)| {
+                let output = show(ui, buffer, cache, EditorRequest::default());
+                *opened = output.open_link.or(*opened);
+            },
+            state,
+        );
+        harness.run();
+        let galley_origin = harness.state().1.origin;
+        // The middle of "there": about 5 characters in, on the first row.
+        let at = galley_origin + vec2(45.0, 10.0);
+        let click = |harness: &mut Harness<'_, _>, modifiers: egui::Modifiers| {
+            harness.event(egui::Event::ModifiersChanged(modifiers));
+            harness.hover_at(at);
+            harness.event(egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                modifiers,
+            });
+            harness.event(egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                modifiers,
+            });
+            harness.run();
+        };
+        click(&mut harness, egui::Modifiers::NONE);
+        assert_eq!(
+            harness.state().2,
+            None,
+            "a plain click only moves the cursor"
+        );
+        click(&mut harness, egui::Modifiers::COMMAND);
+        let byte = harness.state().2.expect("the link is opened");
+        assert!((4..9).contains(&byte), "inside the link text, got {byte}");
+    }
+
+    #[test]
+    fn toggling_a_task_flips_its_box() {
+        let mut text = String::from("- [ ] a\n- [X] b");
+        assert!(toggle_task(&mut text, 3));
+        assert_eq!(text, "- [x] a\n- [X] b");
+        assert!(toggle_task(&mut text, 11));
+        assert_eq!(text, "- [x] a\n- [ ] b");
+        assert!(!toggle_task(&mut text, 0), "not a box");
+        assert!(!toggle_task(&mut text, 99), "out of range");
     }
 
     #[test]

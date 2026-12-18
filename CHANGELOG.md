@@ -11,6 +11,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - Settings window (gear button, menu, or `Cmd/Ctrl+,`): font size and cursor width, applied as you move the sliders and kept between sessions.
 - Cursor style in the settings: bar `|`, underline `_` or block, blinking like the usual cursor.
+- Strikethrough: `~~text~~` is crossed out, with its tildes hidden like the other markers.
+- Task lists: `- [ ]` and `- [x]` are drawn as checkboxes; click one to check or uncheck it. Done tasks are muted and crossed out.
+- Web addresses (`https://…`, `www.…`) and e-mail addresses written without `<>` are recognized as links.
+- `Cmd/Ctrl+click` on a link opens it: web and e-mail addresses in the browser or mail app, `#heading` links jump to that heading, links to other `.md` files open them in the editor.
+- Footnotes: `[^1]` shows as a small raised number; `Cmd/Ctrl+click` it to reach the note's text, and on the note's label to go back. Link reference definitions (`[id]: url`) are muted.
+- Tables: away from the cursor, columns are lined up (left, center or right, as the `:---:` line says), the header is bold, and a grid is drawn; the pipes and the `---` line are hidden. With the cursor in the table, its Markdown shows for editing.
+- GitHub alerts: `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` and `[!CAUTION]` quotes get a colored bar, title and background.
+- YAML front matter (a `---` block at the very top of a file) shows as a muted box labelled "yaml", and no longer reads as a rule and a heading.
 
 ### Changed
 
@@ -21,6 +29,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - On the empty line after a heading, the cursor has the size of normal text instead of the heading's.
 - The cursor is as tall as the letters, not the whole line, so it no longer looks oversized in body text.
 - The underline and block cursors no longer disappear while typing.
+- Hidden Markdown syntax no longer leaves a gap: a link with a long address showed extra space after its text.
 
 ## [0.1.2] - 2026-12-18
 

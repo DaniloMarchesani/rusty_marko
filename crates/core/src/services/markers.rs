@@ -132,6 +132,25 @@ pub fn list_marker(text: &str, range: Range<usize>) -> Option<Range<usize>> {
     followed_by_space(len).then(|| range.start + indent..range.start + indent + len)
 }
 
+/// The `[!KIND]` on the first line of a GitHub alert.
+pub fn alert_title(text: &str, range: Range<usize>) -> Option<Range<usize>> {
+    let source = &text[range.clone()];
+    let first_line = &source[..source.find('\n').unwrap_or(source.len())];
+    let open = first_line.find("[!")?;
+    let close = open + first_line[open..].find(']')?;
+    Some(range.start + open..range.start + close + 1)
+}
+
+/// The `[^label]:` that starts a footnote definition at `start`.
+pub fn footnote_label(text: &str, start: usize) -> Option<Range<usize>> {
+    let source = &text[start..];
+    let indent = source.len() - source.trim_start_matches(' ').len();
+    let rest = source[indent..].strip_prefix("[^")?;
+    let close = rest.find("]:")?;
+    let begin = start + indent;
+    Some(begin..begin + 2 + close + 2)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -206,6 +225,13 @@ mod tests {
     fn quote_markers_on_every_line() {
         let text = "> one\n> > two\nlazy\n";
         assert_eq!(slices(text, &quote(text, whole(text))), ["> ", "> > "]);
+    }
+
+    #[test]
+    fn footnote_labels() {
+        let text = "x\n[^note]: text";
+        assert_eq!(footnote_label(text, 2).map(|r| &text[r]), Some("[^note]:"));
+        assert_eq!(footnote_label("plain", 0), None);
     }
 
     #[test]
