@@ -142,6 +142,27 @@ fn screenshots() {
             harness.run_steps(2);
         },
     );
+    for (name, style) in [
+        ("cursor-underline", "Underline  _"),
+        ("cursor-block", "Block"),
+    ] {
+        capture_after(name, Theme::Light, egui::vec2(1200.0, 780.0), |harness| {
+            harness.get_by_label(icons::SETTINGS).click();
+            harness.run_steps(2);
+            harness.get_by_label(style).click();
+            harness.run_steps(2);
+            harness.key_press(egui::Key::Escape);
+            harness.run_steps(2);
+            // Onto a word, so the cursor sits on a character.
+            for key in [egui::Key::ArrowUp, egui::Key::ArrowUp, egui::Key::ArrowUp] {
+                harness.key_press(key);
+            }
+            for _ in 0..4 {
+                harness.key_press(egui::Key::ArrowRight);
+            }
+            harness.run_steps(2);
+        });
+    }
     capture_after("menu", Theme::Light, egui::vec2(1200.0, 780.0), |harness| {
         harness.get_by_label(icons::MORE).click();
         harness.run_steps(2);

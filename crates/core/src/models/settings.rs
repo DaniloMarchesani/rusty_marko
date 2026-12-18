@@ -11,8 +11,29 @@ use serde::{Deserialize, Serialize};
 pub struct Settings {
     /// Size of the document's body text, in points; headings scale from it.
     pub font_size: f32,
-    /// Width of the text cursor, in points.
+    /// Width of the text cursor, in points (the thickness of the line for a bar or an
+    /// underline; a block is as wide as the character under it).
     pub cursor_width: f32,
+    /// Shape of the text cursor.
+    pub cursor_style: CursorStyle,
+}
+
+/// Shape of the text cursor, as in most code editors.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum CursorStyle {
+    /// A vertical line between two characters: `|`.
+    #[default]
+    Bar,
+    /// A line under the next character: `_`.
+    Underline,
+    /// A box over the next character.
+    Block,
+}
+
+impl CursorStyle {
+    /// Every style, in the order the settings show them.
+    pub const ALL: [Self; 3] = [Self::Bar, Self::Underline, Self::Block];
 }
 
 impl Settings {
@@ -33,6 +54,7 @@ impl Settings {
                 &Self::CURSOR_WIDTHS,
                 Self::DEFAULT_CURSOR_WIDTH,
             ),
+            cursor_style: self.cursor_style,
         }
     }
 }
@@ -42,6 +64,7 @@ impl Default for Settings {
         Self {
             font_size: Self::DEFAULT_FONT_SIZE,
             cursor_width: Self::DEFAULT_CURSOR_WIDTH,
+            cursor_style: CursorStyle::default(),
         }
     }
 }
@@ -63,6 +86,7 @@ mod tests {
         let settings = Settings::default();
         assert_eq!(settings.font_size, 14.0);
         assert_eq!(settings.cursor_width, 2.0);
+        assert_eq!(settings.cursor_style, CursorStyle::Bar);
         assert_eq!(settings.clamped(), settings);
     }
 
@@ -71,23 +95,27 @@ mod tests {
         let wild = Settings {
             font_size: 300.0,
             cursor_width: 0.0,
+            cursor_style: CursorStyle::Block,
         };
         assert_eq!(
             wild.clamped(),
             Settings {
                 font_size: 28.0,
                 cursor_width: 1.0,
+                cursor_style: CursorStyle::Block,
             }
         );
         let broken = Settings {
             font_size: f32::NAN,
             cursor_width: f32::INFINITY,
+            ..Settings::default()
         };
         assert_eq!(
             broken.clamped(),
             Settings {
                 font_size: 14.0,
                 cursor_width: 6.0,
+                ..Settings::default()
             }
         );
     }

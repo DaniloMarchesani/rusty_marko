@@ -118,12 +118,14 @@ mod tests {
         let settings = Settings {
             font_size: 18.0,
             cursor_width: 3.5,
+            cursor_style: rusty_marko_core::models::CursorStyle::Underline,
         };
         assert!(save(&path, &settings).is_ok());
         assert_eq!(load(&path).ok(), Some(settings));
         let text = fs::read_to_string(&path).unwrap_or_default();
         assert!(text.starts_with("# Rusty Marko settings"));
         assert!(text.contains("font-size = 18.0"), "{text}");
+        assert!(text.contains("cursor-style = \"underline\""), "{text}");
         let _ = fs::remove_dir_all(dir);
     }
 

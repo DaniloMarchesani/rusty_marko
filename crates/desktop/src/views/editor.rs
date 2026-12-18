@@ -11,14 +11,14 @@ use eframe::egui::{
 };
 
 use rusty_marko_core::{
-    models::{Buffer, Settings, StyledSpan},
+    models::{Buffer, CursorStyle, Settings, StyledSpan},
     services::HighlightCache,
 };
 
 use crate::{
     state::view::ViewOptions,
     views::{
-        chrome,
+        chrome, cursor,
         render::{self, BlockKind, RenderOptions},
         theme::{self, Palette},
     },
@@ -82,6 +82,10 @@ pub struct EditorOutput {
 pub struct EditorCache {
     highlight: HighlightCache,
     decorations: Option<CachedDecorations>,
+    /// The cursor last frame, and when it last moved or the text changed: a cursor the
+    /// editor draws itself blinks from that moment, like egui's own.
+    cursor_seen: Option<CCursorRange>,
+    cursor_moved_at: f64,
 }
 
 /// Decoration shapes of a galley, relative to its top-left corner.
@@ -166,6 +170,11 @@ fn text_column(
                         cache.galley(ui, text, palette, options, wrap_width)
                     };
                     let min_height = (viewport_height - TOP_PADDING).max(0.0);
+                    let cursor_style = request.settings.cursor_style;
+                    if cursor_style != CursorStyle::Bar {
+                        // egui draws a bar: hide it, the editor draws the chosen shape below.
+                        ui.visuals_mut().text_cursor.stroke.color = egui::Color32::TRANSPARENT;
+                    }
                     let output = TextEdit::multiline(buffer.text_mut())
                         .id(id)
                         .frame(Frame::NONE)
@@ -213,6 +222,34 @@ fn text_column(
                         let mut shapes = Shape::Vec(cached.shapes.clone());
                         shapes.translate(output.galley_pos.to_vec2());
                         ui.painter().set(decorations, shapes);
+                    }
+
+                    let now = ui.input(|input| input.time);
+                    if output.cursor_range != cache.cursor_seen || output.response.changed() {
+                        cache.cursor_seen = output.cursor_range;
+                        cache.cursor_moved_at = now;
+                    }
+                    if cursor_style != CursorStyle::Bar
+                        && output.response.has_focus()
+                        && ui.input(|input| input.focused)
+                        && let Some(range) = output.cursor_range
+                    {
+                        let (visible, next_change) =
+                            cursor::blink(ui.visuals(), now - cache.cursor_moved_at);
+                        if visible {
+                            let place = cursor::translated(
+                                cursor::place(&output.galley, range.primary),
+                                output.galley_pos,
+                            );
+                            cursor::paint(
+                                &ui.painter_at(output.text_clip_rect),
+                                place,
+                                cursor_style,
+                                request.settings.cursor_width,
+                                palette.accent,
+                            );
+                        }
+                        ui.ctx().request_repaint_after_secs(next_change);
                     }
 
                     if request.focus {

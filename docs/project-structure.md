@@ -82,7 +82,8 @@ rusty_marko/
             │   ├── outline.rs  # right panel listing the headings (hidden by default)
             │   ├── status_bar.rs # small status box in the bottom-right corner
             │   ├── menu.rs     # File/Edit/View menus, behind the ribbon's ⋯ button
-    │   ├── settings.rs # Settings window: font size and cursor width sliders, sample
+    │   ├── cursor.rs   # text cursor shapes (bar, underline, block): placement, painting, blink
+    │   ├── settings.rs # Settings window: font size, cursor style and width, live sample
             │   ├── icons.rs    # Phosphor icons and helpers to draw them
             │   └── theme.rs    # palettes, fonts, light/dark styles
             ├── screenshots.rs  # test only: renders the UI to PNG files (ignored by default)
