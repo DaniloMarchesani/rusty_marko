@@ -49,7 +49,7 @@ fn escape_before(text: &str, start: usize) -> Option<Range<usize>> {
 
 /// The Markdown extensions understood on top of CommonMark (GitHub Flavored Markdown).
 pub(crate) fn options() -> Options {
-    Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS
+    Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS | Options::ENABLE_FOOTNOTES
 }
 
 /// Parses CommonMark `text` and returns its elements, ordered by where they start.
@@ -67,7 +67,17 @@ pub fn parse(text: &str) -> Vec<Element> {
     let mut in_code_block = false;
     let mut push = |range: Range<usize>, kind: ElementKind| elements.push(Element { range, kind });
 
-    for (event, range) in Parser::new_ext(text, options()).into_offset_iter() {
+    let parser = Parser::new_ext(text, options());
+    // Reference definitions produce no events: the parser lists them apart.
+    let definitions: Vec<Range<usize>> = parser
+        .reference_definitions()
+        .iter()
+        .map(|(_, definition)| definition.span.clone())
+        .collect();
+    for range in definitions {
+        push(range, ElementKind::Definition);
+    }
+    for (event, range) in parser.into_offset_iter() {
         let is_link_boundary = matches!(
             event,
             Event::Start(Tag::Link { .. } | Tag::Image { .. })
@@ -152,6 +162,13 @@ pub fn parse(text: &str) -> Vec<Element> {
                     });
                 }
                 Tag::HtmlBlock => push(range, ElementKind::Html),
+                Tag::FootnoteDefinition(_) => {
+                    if let Some(label) = markers::footnote_label(text, range.start) {
+                        push(label.start..label.end, ElementKind::Footnote);
+                        push(label.start..label.start + 2, ElementKind::Marker);
+                        push(label.end - 2..label.end, ElementKind::Marker);
+                    }
+                }
                 _ => {}
             },
             Event::End(TagEnd::Link | TagEnd::Image) => {
@@ -191,6 +208,11 @@ pub fn parse(text: &str) -> Vec<Element> {
                 }
             }
             Event::InlineHtml(_) => push(range, ElementKind::Html),
+            Event::FootnoteReference(_) if range.len() >= 4 => {
+                push(range.clone(), ElementKind::Footnote);
+                push(range.start..range.start + 2, ElementKind::Marker);
+                push(range.end - 1..range.end, ElementKind::Marker);
+            }
             Event::Rule => push(range, ElementKind::ThematicBreak),
             _ => {}
         }
@@ -445,6 +467,31 @@ mod tests {
                 (ElementKind::InlineCode, "`www.a.com`"),
                 (ElementKind::Link, "[www.b.com](u)"),
                 (ElementKind::CodeBlock, "```\nwww.c.com\n```"),
+            ]
+        );
+    }
+
+    #[test]
+    fn footnotes_show_their_label() {
+        let text = "Said[^1].\n\n[^1]: The note.\n";
+        assert_eq!(
+            found(text),
+            [
+                (ElementKind::Footnote, "[^1]"),
+                (ElementKind::Footnote, "[^1]:"),
+            ]
+        );
+        assert_eq!(markers(text), ["[^", "]", "[^", "]:"]);
+    }
+
+    #[test]
+    fn reference_definitions() {
+        let text = "A [link][r].\n\n[r]: https://x.com \"Title\"\n";
+        assert_eq!(
+            found(text),
+            [
+                (ElementKind::Link, "[link][r]"),
+                (ElementKind::Definition, "[r]: https://x.com \"Title\""),
             ]
         );
     }

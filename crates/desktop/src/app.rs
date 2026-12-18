@@ -197,6 +197,10 @@ impl App {
                 None
             }
             LinkTarget::Heading(anchor) => self.heading_cursor(&anchor),
+            LinkTarget::FootnoteDefinition(byte) | LinkTarget::FootnoteReference(byte) => {
+                let text = self.document.buffer.text();
+                text.get(..byte).map(|before| before.chars().count())
+            }
             LinkTarget::File { path, heading } => {
                 let base = self
                     .document

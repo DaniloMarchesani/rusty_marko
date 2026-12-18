@@ -399,7 +399,7 @@ fn link_under_pointer(
     let on_link = spans
         .iter()
         .find(|span| span.range.contains(&byte))
-        .is_some_and(|span| span.style.link);
+        .is_some_and(|span| span.style.link || span.style.footnote);
     if on_link {
         ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
     }
