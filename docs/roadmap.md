@@ -275,6 +275,7 @@ Branch: `feat/settings` — first round: the editor's font size (14 px by defaul
 - [x] **08.2** `settings/config-file` — `settings.toml` in the user's config folder, read at startup and written when a setting changes
 - [x] **08.3** `settings/window` — Settings window (ribbon button, menu, `Cmd/Ctrl+,`) with live sliders and "Reset to defaults"
 - [x] **08.4** `settings/docs` — Documentation
+- [ ] **08.7** `settings/cursor-style` — Cursor shape in the settings: bar `|`, underline `_` or block, drawn by the editor with the usual blinking
 - ⏸️ **08.5** `settings/more` — Later: theme, text width and the editor font in the settings window
 - ⏸️ **08.6** `settings/recent-files` — Later: recent files list and reopening the last file
 
