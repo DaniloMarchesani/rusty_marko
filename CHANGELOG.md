@@ -19,6 +19,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 
 - On the empty line after a heading, the cursor has the size of normal text instead of the heading's.
+- The cursor is as tall as the letters, not the whole line, so it no longer looks oversized in body text.
+- The underline and block cursors no longer disappear while typing.
 
 ## [0.1.2] - 2026-12-18
 

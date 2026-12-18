@@ -1,7 +1,8 @@
 //! The editor's text cursor in the shape chosen in the settings: bar, underline or block.
 //!
-//! egui draws a bar itself; for the other two shapes the editor hides egui's cursor and
-//! paints its own with [`paint`], blinking the same way.
+//! egui's own cursor is a bar as tall as the whole row, line spacing included, so it looks
+//! oversized next to body text. The editor hides it and paints its own with [`paint`], on the
+//! height of the letters, blinking the same way.
 
 use eframe::egui::{
     Color32, Painter, Pos2, Rect, Stroke, Visuals,
@@ -11,6 +12,9 @@ use eframe::egui::{
 use rusty_marko_core::models::CursorStyle;
 
 use super::render;
+
+/// Height of a line of text relative to its font size, for a cursor with nothing to measure.
+const EMPTY_FONT_HEIGHT: f32 = 1.2;
 
 /// Where a cursor goes: the text's height on its row, and the width of the character
 /// after it (for an underline or a block).
@@ -24,7 +28,8 @@ pub struct CursorPlace {
 }
 
 /// Where the cursor at `cursor` sits in `galley`, relative to the galley's top-left corner.
-pub fn place(galley: &Galley, cursor: CCursor) -> CursorPlace {
+/// `font_size` is the body text size, for an empty document whose only row has no height.
+pub fn place(galley: &Galley, cursor: CCursor, font_size: f32) -> CursorPlace {
     let row_rect = galley.pos_from_cursor(cursor);
     let layout = galley.layout_from_cursor(cursor);
     let glyphs = galley
@@ -35,10 +40,20 @@ pub fn place(galley: &Galley, cursor: CCursor) -> CursorPlace {
     let column = layout.column.0;
     let after = glyphs.get(column).filter(|glyph| glyph.chr != '\n');
     let near = after.or_else(|| column.checked_sub(1).and_then(|i| glyphs.get(i)));
-    // An empty line has no glyph: its row is the body line height.
-    let font_height = near.map_or(row_rect.height() / render::LINE_SPACING, |g| g.font_height);
+    // An empty line has no glyph: its row is the body line height (none at all when the
+    // whole document is empty).
+    let font_height = match near {
+        Some(glyph) => glyph.font_height,
+        None if row_rect.height() > 0.0 => row_rect.height() / render::LINE_SPACING,
+        None => font_size * EMPTY_FONT_HEIGHT,
+    };
     let glyph_width = after.map_or(font_height * 0.45, |glyph| glyph.advance_width);
-    let top = row_rect.center().y - font_height / 2.0;
+    let center = if row_rect.height() > 0.0 {
+        row_rect.center().y
+    } else {
+        row_rect.top() + font_height * render::LINE_SPACING / 2.0
+    };
+    let top = center - font_height / 2.0;
     CursorPlace {
         text: Rect::from_min_size(pos2(row_rect.left(), top), vec2(0.0, font_height)),
         glyph_width,
