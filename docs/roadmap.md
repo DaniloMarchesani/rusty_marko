@@ -22,7 +22,7 @@ Finished features merge into `develop`. Details in [git-workflow.md](git-workflo
 |---|---|---|---|
 | M0 | `v0.0.1` | Foundations: project, documentation, empty window | ✅ |
 | M1 | `v0.1.0` | MVP: type, see Markdown rendered live, open and save files | ✅ released 2026-12-17 |
-| M2 | `v0.2.0` | GFM, Markdown extras, code highlighting, settings | 🟨 |
+| M2 | `v0.2.0` | GFM, Markdown extras, code highlighting, settings | ✅ |
 | M3 | `v0.3.0` | Writing tools: search, outline, images, export | ⬜ |
 | M4 | `v1.0.0` | Polish, performance, installers | ⬜ |
 
@@ -30,40 +30,32 @@ Finished features merge into `develop`. Details in [git-workflow.md](git-workflo
 
 ## Where we are
 
-*Last updated: 2026-12-18 (frozen mint, centered name). Read this first when starting a new session; update it at the end of each one.*
+*Last updated: 2026-12-18 (v0.2.0). Read this first when starting a new session; update it at the end of each one.*
 
 ### Released
 
-- **`v0.1.0`** (M1 · MVP), **`v0.1.1`** (first downloads) and **`v0.1.2`** (app icon) are on `main`,
-  tagged; `develop` contains `main`.
-- [GitHub Release v0.1.2](https://github.com/DaniloMarchesani/rusty_marko/releases/tag/v0.1.2): macOS
-  universal `.dmg`, Windows `.zip`, Linux `.tar.gz`, built by `release.yml`. Checked after download: the
-  `.app` holds `AppIcon.icns`, the `.exe` embeds all 7 icon sizes, the Linux archive has the PNG. The
-  Windows and Linux builds were never run on a real machine.
+- **`v0.1.0`** (M1 · MVP), **`v0.1.1`** (first downloads), **`v0.1.2`** (app icon) and **`v0.2.0`**
+  (M2 · GFM and customization) are on `main`, tagged; `develop` contains `main`.
+- `v0.2.0`: Settings window (font size, cursor style and width), GitHub Flavored Markdown (F06), Markdown
+  extras (F26), code highlighting (F07), frozen mint as the main color, the document name centered in
+  the top strip, Typora-like `---` (a rule, never an accidental heading), git hooks for development.
+- GitHub Releases carry a macOS universal `.dmg`, a Windows `.zip` and a Linux `.tar.gz`, built by
+  `release.yml`. The Windows and Linux builds were never run on a real machine.
 
 ### In progress
 
-Nothing: the last features are done on `develop`, not released yet.
-
-- **F08 · Settings** (first round): Settings window with font size (14 px by default), cursor style
-  (bar, underline, block) and cursor width, saved in `settings.toml`. Later rounds: 08.5 (theme, text
-  width, font) and 08.6 (recent files).
-- **F06 · GFM extensions**: strikethrough, task lists with clickable checkboxes, bare links, links
-  opened with `Cmd/Ctrl+click` (web, `#heading`, other `.md` files), footnotes, reference definitions,
-  aligned tables, GitHub alerts, YAML front matter.
-- **F26 · Markdown extras**: subscript and superscript, definition lists, `==highlight==`, emoji
-  shortcodes in color.
-- **F07 · Code highlighting**: fenced blocks that name their language are colored by `syntect`, in both
-  themes, every color at least 4.5:1 on the code background. With F07 every M2 feature is done.
+Nothing.
 
 ### Next steps, in order
 
-1. **Release `v0.2.0`** with settings, GFM, extras and highlighting: `release/0.2.0`, dry run, PR or
-   merge to `main`, tag (see `docs/releasing.md`).
+1. **M3 · Writing tools**, starting with table editing (a new feature: insert a table, Tab between
+   cells, Enter for a new row, add/remove rows and columns, realign the pipes), then F13 formatting
+   shortcuts, F10 find and replace, F09 images, F12 export.
 2. **Choose an easier install method** for unsigned builds (decision pending, F15). Proposed first:
    install scripts (`curl … | sh` for macOS/Linux, `irm … | iex` for Windows, task 15.1), which avoid the
    Gatekeeper and SmartScreen warnings because the files are not downloaded by a browser.
-3. Optional: a social preview image (1280×640, icon and name) for the repository, uploaded by the owner in
+3. F08 later rounds: 08.5 (theme, text width, font in Settings) and 08.6 (recent files).
+4. Optional: a social preview image (1280×640, icon and name) for the repository, uploaded by the owner in
    GitHub → Settings → General → Social preview.
 
 ### Decisions taken
@@ -508,3 +500,4 @@ One row per merged task or feature, and per release.
 | 2026-12-18 | `fix/rule-separator` | The empty line between text and a `---` rule (`rule_separators`) is collapsed (its line break cut out of the merged section, hidden size) and skipped by the cursor; typed dashes turn into a rule when the cursor leaves their line by any key, not only Enter, so deleting the empty line puts it back |
 | 2026-12-18 | `fix/rule-separator-enter` | The empty line right above a rule is hidden whatever is above it, so Enter after the text above a rule shows one empty line (the user's), not two |
 | 2026-12-18 | `fix/placeholder` | Empty-document hint drawn by the editor as body text (italic, muted at 60%) at the text's position; the cursor is measured on it, so they line up; egui's hint stays, transparent, as the accessible name |
+| 2026-12-18 | `release/0.2.0` | **v0.2.0** (M2): settings, GitHub Flavored Markdown, Markdown extras, code highlighting, frozen mint, centered document name, Typora-like `---` |

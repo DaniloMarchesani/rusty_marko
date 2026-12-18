@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-18
+
 ### Added
 
 - Settings window (gear button, menu, or `Cmd/Ctrl+,`): font size and cursor width, applied as you move the sliders and kept between sessions.
@@ -97,7 +99,8 @@ First usable version: a Markdown note editor that renders as you type.
 - The document's text no longer disappears after switching theme.
 - Large documents no longer slow down every frame.
 
-[Unreleased]: https://github.com/DaniloMarchesani/rusty_marko/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/DaniloMarchesani/rusty_marko/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/DaniloMarchesani/rusty_marko/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/DaniloMarchesani/rusty_marko/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/DaniloMarchesani/rusty_marko/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/DaniloMarchesani/rusty_marko/releases/tag/v0.1.0
