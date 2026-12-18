@@ -34,6 +34,8 @@ const TOP_PADDING: f32 = chrome::HEADER_HEIGHT + 16.0;
 /// Size of the document's name in the top strip, and its room from the strip's ends.
 const TITLE_SIZE: f32 = 13.0;
 const TITLE_SIDE_MARGIN: f32 = 80.0;
+/// Shown in an empty document.
+const PLACEHOLDER: &str = "Start writing…";
 /// Thickness of the line a thematic break (`---`) becomes.
 const RULE_WIDTH: f32 = 1.0;
 /// Space after the last line, so it never sits on the status bar.
@@ -259,12 +261,34 @@ fn text_column(
                         .margin(Margin::ZERO)
                         .font(FontId::proportional(request.settings.font_size))
                         .layouter(&mut layouter)
-                        .hint_text(RichText::new("Start writing…").weak())
+                        // The name screen readers announce; the visible hint is drawn below,
+                        // lined up with the cursor.
+                        .hint_text(egui::text::LayoutJob::single_section(
+                            PLACEHOLDER.to_owned(),
+                            egui::TextFormat {
+                                color: egui::Color32::TRANSPARENT,
+                                ..egui::TextFormat::default()
+                            },
+                        ))
                         .desired_width(width)
                         // Fill the viewport so a click anywhere below the text still focuses it.
                         .min_size(vec2(width, min_height))
                         .lock_focus(true)
                         .show(ui);
+
+                    // An empty document shows a hint, laid out like the text it stands for, so
+                    // the cursor lines up with it as with a first typed letter.
+                    let placeholder = buffer.text().is_empty().then(|| {
+                        let job = render::placeholder_job(
+                            PLACEHOLDER,
+                            palette,
+                            request.settings.font_size,
+                        );
+                        let galley = ui.fonts_mut(|fonts| fonts.layout_job(job));
+                        ui.painter()
+                            .galley(output.galley_pos, galley.clone(), palette.text);
+                        galley
+                    });
 
                     let fresh = cache.decorations.as_ref().is_some_and(|cached| {
                         Arc::ptr_eq(&cached.galley, &output.galley) && cached.width == width
@@ -420,12 +444,10 @@ fn text_column(
                         let (visible, next_change) =
                             cursor::blink(ui.visuals(), now - cache.cursor_moved_at);
                         if visible {
+                            // In an empty document, measured on the hint: its first letter.
+                            let measured = placeholder.as_ref().unwrap_or(&output.galley);
                             let place = cursor::translated(
-                                cursor::place(
-                                    &output.galley,
-                                    range.primary,
-                                    request.settings.font_size,
-                                ),
+                                cursor::place(measured, range.primary, request.settings.font_size),
                                 output.galley_pos,
                             );
                             cursor::paint(
