@@ -51,6 +51,8 @@ impl Default for RenderOptions {
     }
 }
 
+/// Room left for an emoji in place of its hidden `:shortcode:`, relative to the text size.
+pub const EMOJI_WIDTH_SCALE: f32 = 1.3;
 /// How far a definition (`: text`) is indented once its `:` is hidden, relative to the text size.
 const DEFINITION_INDENT_SCALE: f32 = 1.6;
 /// Space between a table cell's content and the column's edges, relative to the text size.
@@ -211,6 +213,12 @@ pub fn layout_job_with_tables(
             // The hidden `:` leaves the definition indented under its term.
             leading += options.font_size * DEFINITION_INDENT_SCALE;
         }
+        if concealed && span.style.emoji {
+            // The editor draws the emoji in the room left before the hidden shortcode.
+            let room = options.font_size * EMOJI_WIDTH_SCALE;
+            job.append(source, leading + room, hidden_format());
+            continue;
+        }
         let format = if concealed && is_hideable(span.style) {
             hidden_format()
         } else if concealed && (is_bullet(span.style, source) || span.style.task.is_some()) {
@@ -285,6 +293,26 @@ pub fn concealed_bullets(text: &str, spans: &[StyledSpan], options: RenderOption
         .filter(|span| is_bullet(span.style, &text[span.range.clone()]))
         .filter(|span| !touches(options.cursor, &span.range))
         .map(|span| span.range.start)
+        .collect()
+}
+
+/// The `:shortcode:`s that [`layout_job`] hides for the editor to draw as emoji: where each
+/// starts, and its emoji.
+pub fn concealed_emoji(
+    text: &str,
+    spans: &[StyledSpan],
+    options: RenderOptions,
+) -> Vec<(usize, &'static str)> {
+    if !options.hide_markers {
+        return Vec::new();
+    }
+    spans
+        .iter()
+        .filter(|span| span.style.emoji && !touches(options.cursor, &span.range))
+        .filter_map(|span| {
+            rusty_marko_core::services::emoji(&text[span.range.clone()])
+                .map(|emoji| (span.range.start, emoji))
+        })
         .collect()
 }
 
@@ -1001,6 +1029,25 @@ mod tests {
             ..Style::default()
         });
         assert_eq!(format.background, LIGHT.highlight);
+    }
+
+    #[test]
+    fn shortcodes_hide_and_leave_room_for_the_emoji() {
+        let text = "Hi :wave: there";
+        let options = |cursor| RenderOptions {
+            hide_markers: true,
+            cursor,
+            ..RenderOptions::default()
+        };
+        let spans = highlight(text);
+        assert_eq!(concealed_emoji(text, &spans, options(None)), [(3, "👋")]);
+        let job = hiding(text, None);
+        assert!(hidden_at(&job, 3));
+        let section = job.sections.iter().find(|s| s.byte_range.start.0 == 3);
+        assert!(section.is_some_and(|s| s.leading_space > 0.0));
+        // The cursor on it shows the shortcode, to edit it.
+        assert!(concealed_emoji(text, &spans, options(Some(5))).is_empty());
+        assert!(!hidden_at(&hiding(text, Some(5)), 3));
     }
 
     #[test]

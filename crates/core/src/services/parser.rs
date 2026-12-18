@@ -5,7 +5,7 @@ use std::{borrow::Cow, ops::Range};
 use pulldown_cmark::{BlockQuoteKind, Event, Options, Parser, Tag, TagEnd};
 
 use super::{
-    autolink, mark, markers,
+    autolink, emoji, mark, markers,
     scripts::{self, Script},
     tables,
 };
@@ -320,6 +320,17 @@ pub fn parse(text: &str) -> Vec<Element> {
                 });
             }
             elements.push(Element { range, kind });
+        }
+        for code in emoji::shortcodes(&text[run.clone()]) {
+            let inside_link = links
+                .iter()
+                .any(|link| link.start < code.end && code.start < link.end);
+            if !inside_link {
+                elements.push(Element {
+                    range: run.start + code.start..run.start + code.end,
+                    kind: ElementKind::Emoji,
+                });
+            }
         }
         for link in links {
             elements.push(Element {
@@ -773,6 +784,16 @@ mod tests {
             .map(|(_, source)| source)
             .collect();
         assert_eq!(kinds, ["==b==", "==**d**=="]);
+    }
+
+    #[test]
+    fn emoji_shortcodes_in_text_only() {
+        let text = "Hi :wave: `:wave:` https://a.com/:wave:";
+        let emoji: Vec<_> = found(text)
+            .into_iter()
+            .filter(|(kind, _)| *kind == ElementKind::Emoji)
+            .collect();
+        assert_eq!(emoji, [(ElementKind::Emoji, ":wave:")]);
     }
 
     #[test]

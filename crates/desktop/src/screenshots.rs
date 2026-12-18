@@ -65,7 +65,10 @@ fn capture_after(
         .with_pixels_per_point(2.0)
         .with_theme(theme)
         .wgpu()
-        .build_eframe(|cc| App::new(cc, Some(file)));
+        .build_eframe(|cc| {
+            add_system_fonts(&cc.egui_ctx);
+            App::new(cc, Some(file))
+        });
     harness.run_steps(4);
     interact(&mut harness);
     harness.run_steps(4);
@@ -73,6 +76,13 @@ fn capture_after(
     image
         .save(dir.join(format!("{name}.png")))
         .expect("save png");
+}
+
+/// The fallback to the system's fonts (emoji, scripts our fonts lack) that eframe installs
+/// when it opens a window, which the test harness does not.
+fn add_system_fonts(ctx: &egui::Context) {
+    let provider = egui_system_font_provider::SystemFontProvider::new();
+    ctx.add_font_provider(std::sync::Arc::new(provider));
 }
 
 /// Types `text` one character at a time, Enter for each line break.
@@ -225,7 +235,10 @@ fn cursor_stays_visible_while_typing() {
             .with_pixels_per_point(2.0)
             .with_theme(Theme::Light)
             .wgpu()
-            .build_eframe(|cc| App::new(cc, None));
+            .build_eframe(|cc| {
+                add_system_fonts(&cc.egui_ctx);
+                App::new(cc, None)
+            });
         harness.run_steps(4);
         choose_cursor(&mut harness, style);
         let mut counts = Vec::new();
@@ -257,7 +270,10 @@ fn markdown_file() {
         .with_pixels_per_point(2.0)
         .with_theme(Theme::Light)
         .wgpu()
-        .build_eframe(|cc| App::new(cc, Some(file)));
+        .build_eframe(|cc| {
+            add_system_fonts(&cc.egui_ctx);
+            App::new(cc, Some(file))
+        });
     harness.run_steps(6);
     // `MARKDOWN_UP=n` moves the cursor up n lines first (a file opens with it at the end).
     let up = std::env::var("MARKDOWN_UP")
