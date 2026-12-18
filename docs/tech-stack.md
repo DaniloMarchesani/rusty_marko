@@ -22,8 +22,7 @@ Each one is added when the matching [roadmap](roadmap.md) feature is developed.
 | `egui-phosphor` 0.15 | Phosphor icon font (MIT) for toolbar and menus | F17 ✅ |
 | `thiserror` 2.0 | Typed domain errors in `core` (replaced `anyhow`) | F16 ✅ |
 | `rfd` 0.18 | Native open/save dialogs and message boxes | F05 ✅ |
-| `serde` + `toml` | Persisting settings | F08 |
-| `directories` | Correct config folder on every operating system | F08 |
+| `serde` + `toml` | Settings stored in `settings.toml` (serde derives in `core`, TOML in `storage`) | F08 ✅ |
 | `syntect` | Syntax highlighting in code blocks | F07 |
 | `ropey` | Efficient buffer for very large files (if needed) | F14 |
 | `notify` | Reload the file when it changes outside the app | F14 |
@@ -51,3 +50,4 @@ Each one is added when the matching [roadmap](roadmap.md) feature is developed.
 | 2026-12-17 | Added `egui-phosphor` for icons and `egui_kittest` (dev) for off-screen screenshots of the UI |
 | 2026-12-17 | Dependencies are built with `opt-level = 2` in the dev profile: unoptimized egui made `cargo run` lag on large documents |
 | 2026-12-17 | Licensed under MIT OR Apache-2.0; `cargo-about` lists the licenses of every shipped dependency (permissive ones only) |
+| 2026-12-18 | The settings folder is computed in `storage::settings` instead of with `directories`, which depends on an MPL-2.0 crate (`option-ext`) outside the accepted licenses |
