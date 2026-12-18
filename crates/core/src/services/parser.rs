@@ -70,6 +70,12 @@ pub(crate) fn parsable(text: &str) -> Cow<'_, str> {
     }
 }
 
+/// `range` without the line breaks and blank lines at its end.
+fn trim_end_lines(text: &str, range: Range<usize>) -> Range<usize> {
+    let kept = text[range.clone()].trim_end_matches(['\n', '\r']).len();
+    range.start..range.start + kept
+}
+
 /// The backslash of an escape like `\*` right before `start`, if there is one.
 ///
 /// The parser leaves the backslash out of the text it reports, so the text starts just
@@ -94,6 +100,7 @@ pub(crate) fn options() -> Options {
         // A single `~` is a subscript, not strikethrough (which stays `~~`).
         | Options::ENABLE_SUBSCRIPT
         | Options::ENABLE_SUPERSCRIPT
+        | Options::ENABLE_DEFINITION_LIST
 }
 
 /// Parses CommonMark `text` and returns its elements, ordered by where they start.
@@ -226,6 +233,16 @@ pub fn parse(text: &str) -> Vec<Element> {
                     });
                 }
                 Tag::HtmlBlock => push(range, ElementKind::Html),
+                Tag::DefinitionListTitle => {
+                    push(trim_end_lines(text, range), ElementKind::DefinitionTerm);
+                }
+                Tag::DefinitionListDefinition => {
+                    let detail = trim_end_lines(text, range);
+                    if let Some(marker) = markers::definition_marker(text, detail.start) {
+                        push(marker, ElementKind::Marker);
+                    }
+                    push(detail, ElementKind::DefinitionDetail);
+                }
                 Tag::FootnoteDefinition(_) => {
                     if let Some(label) = markers::footnote_label(text, range.start) {
                         push(label.start..label.end, ElementKind::Footnote);
@@ -701,6 +718,20 @@ mod tests {
     fn a_tilde_in_an_address_is_not_a_subscript() {
         let text = "see https://a.com/~me/x~y";
         assert_eq!(found(text), [(ElementKind::Link, "https://a.com/~me/x~y")]);
+    }
+
+    #[test]
+    fn definition_lists() {
+        let text = "Apple\n: A red fruit.\n:   A company.\n\nafter";
+        assert_eq!(
+            found(text),
+            [
+                (ElementKind::DefinitionTerm, "Apple"),
+                (ElementKind::DefinitionDetail, ": A red fruit."),
+                (ElementKind::DefinitionDetail, ":   A company."),
+            ]
+        );
+        assert_eq!(markers(text), [": ", ":   "]);
     }
 
     #[test]

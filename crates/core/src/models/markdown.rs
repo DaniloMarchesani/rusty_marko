@@ -36,6 +36,10 @@ pub enum ElementKind {
     Footnote,
     /// A link reference definition: `[id]: https://… "title"`.
     Definition,
+    /// The term of a definition list (the line before `: definition`).
+    DefinitionTerm,
+    /// A definition of a term, `: text`, its `:` included.
+    DefinitionDetail,
     /// YAML front matter: a block between `---` lines at the very start of the document.
     FrontMatter,
     /// A whole table.
@@ -97,6 +101,8 @@ pub struct Style {
     pub image: bool,
     pub footnote: bool,
     pub definition: bool,
+    pub definition_term: bool,
+    pub definition_detail: bool,
     pub front_matter: bool,
     pub table: bool,
     pub table_header: bool,
@@ -132,6 +138,8 @@ impl Style {
             ElementKind::Image => self.image = true,
             ElementKind::Footnote => self.footnote = true,
             ElementKind::Definition => self.definition = true,
+            ElementKind::DefinitionTerm => self.definition_term = true,
+            ElementKind::DefinitionDetail => self.definition_detail = true,
             ElementKind::FrontMatter => self.front_matter = true,
             ElementKind::Table => self.table = true,
             ElementKind::TableHeader => self.table_header = true,
