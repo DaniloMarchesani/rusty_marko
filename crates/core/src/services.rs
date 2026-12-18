@@ -4,6 +4,7 @@ mod autoformat;
 mod autolink;
 mod highlight;
 mod links;
+mod mark;
 mod markers;
 mod outline;
 mod parser;

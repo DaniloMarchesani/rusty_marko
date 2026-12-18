@@ -5,7 +5,7 @@ use std::{borrow::Cow, ops::Range};
 use pulldown_cmark::{BlockQuoteKind, Event, Options, Parser, Tag, TagEnd};
 
 use super::{
-    autolink, markers,
+    autolink, mark, markers,
     scripts::{self, Script},
     tables,
 };
@@ -337,6 +337,36 @@ pub fn parse(text: &str) -> Vec<Element> {
     }
     for table in tables::tables(text) {
         table_elements(&table, &mut elements);
+    }
+
+    // Highlights may hold other styles (`==**b**==`), so they are found in the source, away
+    // from code, HTML and front matter.
+    let mut excluded: Vec<Range<usize>> = elements
+        .iter()
+        .filter(|e| {
+            matches!(
+                e.kind,
+                ElementKind::InlineCode
+                    | ElementKind::CodeBlock
+                    | ElementKind::Html
+                    | ElementKind::FrontMatter
+            )
+        })
+        .map(|e| e.range.clone())
+        .collect();
+    excluded.sort_by_key(|range| range.start);
+    for highlight in mark::highlights(text, &excluded) {
+        let marks = markers::delimiters(highlight.clone(), 2);
+        elements.push(Element {
+            range: highlight,
+            kind: ElementKind::Highlight,
+        });
+        for marker in marks {
+            elements.push(Element {
+                range: marker,
+                kind: ElementKind::Marker,
+            });
+        }
     }
 
     // A task's bullet (`- [ ]`) is syntax: the checkbox stands for it. Its space goes with it.
@@ -732,6 +762,17 @@ mod tests {
             ]
         );
         assert_eq!(markers(text), [": ", ":   "]);
+    }
+
+    #[test]
+    fn highlights_outside_code() {
+        let text = "a ==b== `==c==` ==**d**==\n\n```\n==e==\n```\n";
+        let kinds: Vec<_> = found(text)
+            .into_iter()
+            .filter(|(kind, _)| *kind == ElementKind::Highlight)
+            .map(|(_, source)| source)
+            .collect();
+        assert_eq!(kinds, ["==b==", "==**d**=="]);
     }
 
     #[test]

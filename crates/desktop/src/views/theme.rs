@@ -61,6 +61,8 @@ pub struct Palette {
     pub shadow: Color32,
     /// GitHub alerts: note, tip, important, warning, caution.
     pub alerts: [Color32; 5],
+    /// Behind `==highlighted==` text: a highlighter's soft yellow.
+    pub highlight: Color32,
 }
 
 impl Palette {
@@ -100,6 +102,7 @@ pub const LIGHT: Palette = Palette {
         Color32::from_rgb(0x9A, 0x67, 0x00),
         Color32::from_rgb(0xCF, 0x22, 0x2E),
     ],
+    highlight: Color32::from_rgb(0xFC, 0xEE, 0x9E),
 };
 
 /// Dark theme: neutral charcoal page, slightly lighter side panels, azure and mint accents.
@@ -124,6 +127,7 @@ pub const DARK: Palette = Palette {
         Color32::from_rgb(0xD2, 0x99, 0x22),
         Color32::from_rgb(0xF8, 0x51, 0x49),
     ],
+    highlight: Color32::from_rgb(0x5A, 0x4D, 0x1C),
 };
 
 /// Returns the palette of a theme.
