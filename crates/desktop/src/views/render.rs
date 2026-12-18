@@ -401,8 +401,10 @@ fn collapse_rule_separators(job: &mut LayoutJob, text: &str, spans: &[StyledSpan
     }
 }
 
-/// Byte of each empty line that sits between a line of text and a horizontal rule: the line
-/// break that makes up the empty line.
+/// Byte of the empty line right above each horizontal rule (below another line): the line
+/// break that makes up the empty line. Under text it keeps the rule from underlining the text
+/// into a heading; it stays hidden when the line above is empty too (a new line opened there),
+/// so only the empty lines the user made show.
 pub fn rule_separators(text: &str, spans: &[StyledSpan]) -> Vec<usize> {
     let mut separators: Vec<usize> = spans
         .iter()
@@ -411,12 +413,7 @@ pub fn rule_separators(text: &str, spans: &[StyledSpan]) -> Vec<usize> {
             let rule_line = text[..span.range.start].rfind('\n')? + 1;
             let separator = rule_line.checked_sub(1)?;
             let above_end = separator.checked_sub(1)?;
-            if text.as_bytes().get(above_end) != Some(&b'\n') {
-                return None;
-            }
-            let above_start = text[..above_end].rfind('\n').map_or(0, |at| at + 1);
-            let text_above = !text[above_start..above_end].trim().is_empty();
-            text_above.then_some(separator)
+            (text.as_bytes().get(above_end) == Some(&b'\n')).then_some(separator)
         })
         .collect();
     separators.dedup();
@@ -1453,7 +1450,9 @@ mod tests {
     fn the_empty_line_between_text_and_a_rule_takes_no_room() {
         let text = "Ciao\n\n---\n\nNext\n\n\n---\n";
         let spans = highlight(text);
-        assert_eq!(rule_separators(text, &spans), [5], "only right under text");
+        // Under `Next` the user opened a line: it shows, the rule's own empty line does not.
+        assert_eq!(rule_separators(text, &spans), [5, 17]);
+        assert!(rule_separators("Ciao\n---\n\n***\n", &highlight("Ciao\n---\n\n***\n")).len() == 1);
         let options = RenderOptions {
             hide_markers: true,
             cursor: Some(text.len()),
