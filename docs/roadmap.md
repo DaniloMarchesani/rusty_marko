@@ -266,7 +266,7 @@ Branch: `feat/icon` — the "hash" concept: a `#` in the app's azure and mint on
 
 ## M2 — GFM and customization (`v0.2.0`)
 
-### F06 · GFM extensions — 🟨
+### F06 · GFM extensions — ✅
 Branch: `feat/gfm`
 
 Found missing by rendering a document with every GitHub Flavored Markdown feature (2026-12-18).
@@ -471,3 +471,4 @@ One row per merged task or feature, and per release.
 | 2026-12-18 | `gfm/tables` | `ENABLE_TABLES`; `services::tables` gives rows, trimmed cells and alignments (delimiter line inferred); pipes and padding are markers; away from the cursor each cell gets leading space from measured column widths, the delimiter line collapses, the editor draws frame, header fill and lines; geometry cached by parse, options and palette |
 | 2026-12-18 | `gfm/alerts` | `ENABLE_GFM` gives the quote kind; `[!KIND]` is a semibold colored title with `[!`/`]` as markers; alert text not dimmed; the editor colors the bar and washes the background with the kind's color (five alert colors added to both palettes) |
 | 2026-12-18 | `gfm/front-matter` | Front matter detected only at the start (pulldown-cmark's metadata option finds it anywhere); blanked out before parsing so offsets stay; shown as a muted monospace box labelled yaml |
+| 2026-12-18 | `feat/gfm` | GitHub Flavored Markdown: strikethrough, task lists, bare links, opening links, footnotes and reference definitions, aligned tables, alerts, front matter; hidden syntax no longer leaves gaps |
