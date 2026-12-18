@@ -37,6 +37,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The cursor is as tall as the letters, not the whole line, so it no longer looks oversized in body text.
 - The underline and block cursors no longer disappear while typing.
 - Hidden Markdown syntax no longer leaves a gap: a link with a long address showed extra space after its text.
+- A horizontal rule (`---`) is drawn as a line across the text column, instead of three short dashes; on the cursor's line the dashes show so they can be edited.
 
 ## [0.1.2] - 2026-12-18
 

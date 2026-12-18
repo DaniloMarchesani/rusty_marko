@@ -34,6 +34,8 @@ const TOP_PADDING: f32 = chrome::HEADER_HEIGHT + 16.0;
 /// Size of the document's name in the top strip, and its room from the strip's ends.
 const TITLE_SIZE: f32 = 13.0;
 const TITLE_SIDE_MARGIN: f32 = 80.0;
+/// Thickness of the line a thematic break (`---`) becomes.
+const RULE_WIDTH: f32 = 1.0;
 /// Space after the last line, so it never sits on the status bar.
 const BOTTOM_PADDING: f32 = 48.0;
 /// How far a code block's box reaches beyond the text, horizontally and vertically.
@@ -289,6 +291,8 @@ fn text_column(
                             request.settings.font_size,
                             palette,
                         ));
+                        let rules = render::concealed_rules(spans, options);
+                        shapes.extend(rule_lines(galley, text, &rules, width, palette));
                         let emoji = render::concealed_emoji(text, spans, options);
                         shapes.extend(emoji_shapes(
                             ui,
@@ -555,6 +559,30 @@ fn table_grids(
 }
 
 /// Each concealed shortcode's emoji, drawn in the room left before it, relative to the galley.
+/// A line across the text column for each concealed thematic break, through the middle of
+/// its row.
+fn rule_lines(
+    galley: &Galley,
+    text: &str,
+    rules: &[usize],
+    width: f32,
+    palette: &Palette,
+) -> Vec<Shape> {
+    let mut locate = Locator::new(galley, text);
+    rules
+        .iter()
+        .map(|&start| {
+            let index = locate.char_index(start);
+            let row = locate.rect(index);
+            let y = row.center().y;
+            Shape::line_segment(
+                [pos2(0.0, y), pos2(width, y)],
+                Stroke::new(RULE_WIDTH, palette.marker),
+            )
+        })
+        .collect()
+}
+
 fn emoji_shapes(
     ui: &Ui,
     galley: &Galley,
