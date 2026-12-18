@@ -43,8 +43,8 @@ Finished features merge into `develop`. Details in [git-workflow.md](git-workflo
 
 ### In progress
 
-- **F08 · Settings**, first round done on `develop` (not released): Settings window with font size (14 px by
-  default) and cursor width, saved in `settings.toml`. Later rounds: 08.5 (theme, text width, font) and 08.6
+- **F08 · Settings**, done on `develop` (not released): Settings window with font size (14 px by default),
+  cursor style (bar, underline, block) and cursor width, saved in `settings.toml`. Later rounds: 08.5 (theme, text width, font) and 08.6
   (recent files).
 
 ### Next steps, in order
@@ -432,3 +432,4 @@ One row per merged task or feature, and per release.
 | 2026-12-18 | `feat/settings` | F08 first round merged: Settings window, font size 14 px by default, cursor width, settings.toml; 08.5 and 08.6 parked for later |
 | 2026-12-18 | `fix/cursor-after-heading` | Line breaks are laid out in the body format, so the empty line after a heading (or a hidden fence) gets a body-sized cursor; tested on egui's real layout |
 | 2026-12-17 | `settings/cursor-style` | CursorStyle (bar, underline, block) in Settings and settings.toml; views::cursor places the cursor on the text's height and paints underline/block over egui's hidden bar, blinking like egui; picker and shaped sample in the window (width disabled for block); editor refocused when settings close; tests never touch the real settings file; cursor screenshots |
+| 2026-12-18 | `feat/settings` | Cursor style merged into `develop` |
