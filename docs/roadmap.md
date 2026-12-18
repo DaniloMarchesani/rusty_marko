@@ -291,7 +291,7 @@ Found missing by rendering a document with every GitHub Flavored Markdown featur
 Not GitHub Flavored Markdown, planned in F26: `==highlight==`, `H~2~O` and `x^2^`, `:emoji:`
 shortcodes, definition lists. Images are F09, math formulas are in the Backlog.
 
-### F07 · Code highlighting — ⬜
+### F07 · Code highlighting — ✅
 Branch: `feat/highlight`
 
 - [x] **07.1** `highlight/syntect` — Integrate `syntect` in code blocks that declare a language
@@ -493,3 +493,4 @@ One row per merged task or feature, and per release.
 | 2026-12-18 | `feat/extras` | Subscript and superscript, definition lists, `==highlight==`, emoji shortcodes in color |
 | 2026-12-18 | `highlight/syntect` | `syntect` 5.3 without C code (`regex-fancy`), built-in grammars and themes; each block's colors cached by language and code, so typing in one block does not highlight the others; 2000 distinct blocks: 0.3 s on open, 0.5 ms per keystroke; first block 24 ms (grammar load) |
 | 2026-12-18 | `highlight/themes` | InspiredGitHub (light) and base16-ocean.dark (dark); token colors under 4.5:1 on our code background move toward the text color (light comments were 2.66:1); contrast helpers moved out of the theme tests; test over 9 languages in both themes |
+| 2026-12-18 | `feat/highlight` | `syntect` colors fenced blocks that name their language, in both themes, every token at least 4.5:1 on the code background |
