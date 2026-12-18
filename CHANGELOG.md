@@ -42,6 +42,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A horizontal rule shows as a line again as soon as the cursor moves to the next line.
 - A `---` on the first line opens front matter (as in Typora): while the block is being written it stays three dashes instead of a line across the page, and becomes the gray front matter box once closed.
 - Writing on the empty line above a horizontal rule no longer turns your text into a heading and the rule into its hidden underline: an empty line stays between them (as in Typora). Front matter is left as it is.
+- The empty line that keeps a horizontal rule apart from the text above it takes no room and the cursor skips it, so the rule sits right under the text; if it is deleted, it comes back when the cursor leaves the dashes, and the text never turns into a heading.
 
 ## [0.1.2] - 2026-12-18
 
