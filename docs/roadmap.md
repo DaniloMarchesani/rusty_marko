@@ -263,7 +263,7 @@ Branch: `feat/highlight`
 ### F08 · Settings — 🟨
 Branch: `feat/settings` — first round: the editor's font size (14 px by default) and cursor width
 
-- [ ] **08.1** `settings/model` — `Settings` in core (font size, cursor width, limits, defaults); the editor and the cursor follow them; body text 14 px by default
+- [x] **08.1** `settings/model` — `Settings` in core (font size, cursor width, limits, defaults); the editor and the cursor follow them; body text 14 px by default
 - [ ] **08.2** `settings/config-file` — `settings.toml` in the user's config folder, read at startup and written when a setting changes
 - [ ] **08.3** `settings/window` — Settings window (ribbon button, menu, `Cmd/Ctrl+,`) with live sliders and "Reset to defaults"
 - [ ] **08.4** `settings/docs` — Documentation
@@ -416,3 +416,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `fix/readme-icon` | App icon at the top of the README |
 | 2026-12-18 | `release/0.1.2` | **v0.1.2**: app icon on every platform, clearer first-launch steps |
 | 2026-12-18 | `fix/roadmap-status-0.1.2` | "Where we are" updated after v0.1.2: released, verified downloads, next steps |
+| 2026-12-17 | `settings/model` | core::models::Settings (font size 10–28, default 14; cursor width 1–6, default 2; clamped; serde with defaults); RenderOptions.font_size scales text, headings, code, title and bullets; cursor width via theme::set_cursor_width |

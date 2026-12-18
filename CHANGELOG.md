@@ -7,6 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- The document's text is smaller by default (14 points instead of 16); headings, code and the title scale with it.
+
 ## [0.1.2] - 2026-12-18
 
 ### Added

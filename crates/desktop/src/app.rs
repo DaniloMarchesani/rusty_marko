@@ -3,7 +3,10 @@
 use std::{borrow::Cow, path::PathBuf};
 
 use eframe::egui;
-use rusty_marko_core::services::{self as core_services, OutlineItem};
+use rusty_marko_core::{
+    models::Settings,
+    services::{self as core_services, OutlineItem},
+};
 
 use crate::{
     platform::{
@@ -45,6 +48,8 @@ pub struct App {
     /// itself (e.g. the space inserted after `##`).
     pending_cursor: Option<usize>,
     view: ViewOptions,
+    /// The user's preferences.
+    settings: Settings,
     /// Title currently shown by the window, so it is only sent again when it changes.
     shown_title: String,
     /// Fade played when the theme changes.
@@ -57,6 +62,8 @@ impl App {
     /// A `file` that does not exist yet starts an empty document that will be saved there.
     pub fn new(cc: &eframe::CreationContext<'_>, file: Option<PathBuf>) -> Self {
         views::theme::install(&cc.egui_ctx);
+        let settings = Settings::default();
+        views::theme::set_cursor_width(&cc.egui_ctx, settings.cursor_width);
         let document = match file {
             Some(path) if path.exists() => open_or_report(path).unwrap_or_default(),
             Some(path) => DocumentState::at(path),
@@ -80,6 +87,7 @@ impl App {
             focus_editor: true,
             pending_cursor: None,
             view: ViewOptions::default(),
+            settings,
         };
         app.update_outline();
         app
@@ -332,6 +340,7 @@ impl eframe::App for App {
             view: self.view,
             last_cursor: cursor.unwrap_or(self.status.cursor()),
             title: &title,
+            settings: self.settings,
         };
         let buffer = &mut self.document.buffer;
         let length_before = buffer.text().len();
