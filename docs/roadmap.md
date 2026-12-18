@@ -22,7 +22,7 @@ Finished features merge into `develop`. Details in [git-workflow.md](git-workflo
 |---|---|---|---|
 | M0 | `v0.0.1` | Foundations: project, documentation, empty window | ✅ |
 | M1 | `v0.1.0` | MVP: type, see Markdown rendered live, open and save files | ✅ released 2026-12-17 |
-| M2 | `v0.2.0` | GFM, code highlighting, settings | ⬜ |
+| M2 | `v0.2.0` | GFM, code highlighting, settings | 🟨 |
 | M3 | `v0.3.0` | Writing tools: search, outline, images, export | ⬜ |
 | M4 | `v1.0.0` | Polish, performance, installers | ⬜ |
 
@@ -260,12 +260,17 @@ Branch: `feat/highlight`
 - [ ] **07.1** `highlight/syntect` — Integrate `syntect` in code blocks that declare a language
 - [ ] **07.2** `highlight/themes` — Highlighting theme consistent with the light or dark theme
 
-### F08 · Settings — ⬜
-Branch: `feat/settings`
+### F08 · Settings — 🟨
+Branch: `feat/settings` — first round: the editor's font size (14 px by default) and cursor width
 
-- [ ] **08.1** `settings/config-file` — TOML config file in the user's config folder
-- [ ] **08.2** `settings/window` — Settings window: font, size, theme, text width
-- [ ] **08.3** `settings/recent-files` — Recent files list and reopening the last file
+- [ ] **08.1** `settings/model` — `Settings` in core (font size, cursor width, limits, defaults); the editor and the cursor follow them; body text 14 px by default
+- [ ] **08.2** `settings/config-file` — `settings.toml` in the user's config folder, read at startup and written when a setting changes
+- [ ] **08.3** `settings/window` — Settings window (ribbon button, menu, `Cmd/Ctrl+,`) with live sliders and "Reset to defaults"
+- [ ] **08.4** `settings/docs` — Documentation
+- [ ] **08.5** `settings/more` — Later: theme, text width and the editor font in the settings window
+- [ ] **08.6** `settings/recent-files` — Later: recent files list and reopening the last file
+
+**Done when:** the font size and cursor width chosen in the settings window apply at once and are still there after a restart.
 
 ---
 
