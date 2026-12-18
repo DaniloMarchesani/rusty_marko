@@ -66,7 +66,7 @@ mod tests {
     #[test]
     fn excluded_ranges_are_skipped() {
         let text = "`==code==` ==yes==";
-        let excluded = [0..10];
+        let excluded = [Range { start: 0, end: 10 }];
         let found: Vec<_> = highlights(text, &excluded)
             .into_iter()
             .map(|r| &text[r])
