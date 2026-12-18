@@ -4,7 +4,7 @@ use std::ops::Range;
 
 use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
 
-use super::markers;
+use super::{autolink, markers};
 use crate::models::{Element, ElementKind};
 
 /// A link or image whose closing event has not been seen yet.
@@ -62,6 +62,9 @@ pub fn parse(text: &str) -> Vec<Element> {
     // Bullets of the list items being parsed (innermost last), and of the task items found.
     let mut item_bullets: Vec<Option<Range<usize>>> = Vec::new();
     let mut task_bullets: Vec<usize> = Vec::new();
+    // Plain text where bare addresses may be: runs of adjacent text outside code and links.
+    let mut text_runs: Vec<Range<usize>> = Vec::new();
+    let mut in_code_block = false;
     let mut push = |range: Range<usize>, kind: ElementKind| elements.push(Element { range, kind });
 
     for (event, range) in Parser::new_ext(text, options()).into_offset_iter() {
@@ -72,6 +75,17 @@ pub fn parse(text: &str) -> Vec<Element> {
         );
         if !is_link_boundary && let Some(link) = open_links.last_mut() {
             link.include(&range);
+        }
+
+        let plain_text = matches!(event, Event::Text(_)) && open_links.is_empty() && !in_code_block;
+        if plain_text {
+            match text_runs.last_mut() {
+                Some(run) if run.end == range.start => run.end = range.end,
+                _ => text_runs.push(range.clone()),
+            }
+        } else if !matches!(event, Event::Text(_)) {
+            // Anything else ends the run: the next text starts a new one.
+            text_runs.push(range.end..range.end);
         }
 
         match event {
@@ -102,6 +116,7 @@ pub fn parse(text: &str) -> Vec<Element> {
                         .for_each(|m| push(m, ElementKind::Marker));
                 }
                 Tag::CodeBlock(_) => {
+                    in_code_block = true;
                     push(range.clone(), ElementKind::CodeBlock);
                     markers::code_fences(text, range)
                         .into_iter()
@@ -146,6 +161,7 @@ pub fn parse(text: &str) -> Vec<Element> {
                         .for_each(|m| push(m, ElementKind::Marker));
                 }
             }
+            Event::End(TagEnd::CodeBlock) => in_code_block = false,
             Event::End(TagEnd::Item) => {
                 item_bullets.pop();
             }
@@ -177,6 +193,15 @@ pub fn parse(text: &str) -> Vec<Element> {
             Event::InlineHtml(_) => push(range, ElementKind::Html),
             Event::Rule => push(range, ElementKind::ThematicBreak),
             _ => {}
+        }
+    }
+
+    for run in text_runs.into_iter().filter(|run| !run.is_empty()) {
+        for link in autolink::autolinks(&text[run.clone()]) {
+            elements.push(Element {
+                range: run.start + link.start..run.start + link.end,
+                kind: ElementKind::Link,
+            });
         }
     }
 
@@ -398,6 +423,30 @@ mod tests {
     #[test]
     fn brackets_outside_a_list_are_not_a_task() {
         assert!(found("[ ] not a task").is_empty());
+    }
+
+    #[test]
+    fn bare_addresses_are_links() {
+        assert_eq!(
+            found("Visit www.example.com or https://a.b/c_d_e, mail me@x.org."),
+            [
+                (ElementKind::Link, "www.example.com"),
+                (ElementKind::Link, "https://a.b/c_d_e"),
+                (ElementKind::Link, "me@x.org"),
+            ]
+        );
+    }
+
+    #[test]
+    fn addresses_in_code_or_links_are_left_alone() {
+        assert_eq!(
+            found("`www.a.com` [www.b.com](u)\n\n```\nwww.c.com\n```"),
+            [
+                (ElementKind::InlineCode, "`www.a.com`"),
+                (ElementKind::Link, "[www.b.com](u)"),
+                (ElementKind::CodeBlock, "```\nwww.c.com\n```"),
+            ]
+        );
     }
 
     #[test]

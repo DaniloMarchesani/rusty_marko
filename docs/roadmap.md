@@ -261,7 +261,7 @@ Found missing by rendering a document with every GitHub Flavored Markdown featur
 
 - [x] **06.1** `gfm/strikethrough` — `~~text~~` crossed out, the tildes hidden like other markers
 - [x] **06.2** `gfm/task-lists` — `- [ ]` and `- [x]` drawn as checkboxes, toggled with a click
-- [ ] **06.3** `gfm/autolinks` — Bare `https://…`, `www.…` and e-mail addresses recognized as links
+- [x] **06.3** `gfm/autolinks` — Bare `https://…`, `www.…` and e-mail addresses recognized as links
 - [ ] **06.4** `gfm/open-links` — `Cmd/Ctrl+click` opens a link: web addresses in the browser, `#heading`
   anchors scroll to the heading, relative `.md` paths open in the editor
 - [ ] **06.5** `gfm/references` — Reference definitions (`[id]: url`) and footnotes (`[^1]`) styled as
@@ -453,3 +453,4 @@ One row per merged task or feature, and per release.
 | 2026-12-18 | `gfm/strikethrough` | Strikethrough parsed with `ENABLE_STRIKETHROUGH`, tildes as markers, crossed out in the text color |
 | 2026-12-18 | `fix/hidden-marker-gap` | Hidden syntax drawn at 0.05 pt instead of 1 pt: each hidden character still took half a point, so long link addresses left a gap |
 | 2026-12-18 | `gfm/task-lists` | `ENABLE_TASKLISTS`: `[ ]`/`[x]` as task markers, the bullet becomes syntax, done text muted and crossed out; the editor draws checkboxes and toggles them on click (a widget added after the text, so the click does not move the cursor) |
+| 2026-12-18 | `gfm/autolinks` | Own scanner for GFM extended autolinks (`https://`, `http://`, `www.`, e-mail) over runs of plain text outside code and links; trailing punctuation, unbalanced `)` and entities left out |
