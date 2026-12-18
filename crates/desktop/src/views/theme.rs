@@ -5,13 +5,12 @@
 
 use std::sync::Arc;
 
+use rusty_marko_core::models::Settings;
+
 use eframe::egui::{
     self, Color32, Context, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Margin,
     Shadow, Stroke, Style, TextStyle, Theme, ThemePreference, Visuals,
 };
-
-/// Font size of the document text in the editor.
-pub const EDITOR_FONT_SIZE: f32 = 16.0;
 
 /// Font family name of the semibold UI font, used for headings.
 pub const SEMIBOLD: &str = "Inter-SemiBold";
@@ -112,6 +111,11 @@ pub fn install(ctx: &Context) {
     ctx.set_theme(ThemePreference::System);
 }
 
+/// Sets the width of the text cursor, in both themes.
+pub fn set_cursor_width(ctx: &Context, width: f32) {
+    ctx.all_styles_mut(|style| style.visuals.text_cursor.stroke.width = width);
+}
+
 /// Inter for the interface, JetBrains Mono for code, Phosphor for icons. egui's default fonts
 /// stay as fallbacks (e.g. for emoji).
 fn fonts() -> FontDefinitions {
@@ -204,7 +208,7 @@ fn visuals(p: &Palette, mut v: Visuals) -> Visuals {
 
     v.selection.bg_fill = p.accent_soft.gamma_multiply(0.35);
     v.selection.stroke = Stroke::new(1.0, p.accent);
-    v.text_cursor.stroke = Stroke::new(2.0, p.accent);
+    v.text_cursor.stroke = Stroke::new(Settings::DEFAULT_CURSOR_WIDTH, p.accent);
 
     v.window_corner_radius = CornerRadius::same(WINDOW_RADIUS);
     v.menu_corner_radius = CornerRadius::same(MENU_RADIUS);

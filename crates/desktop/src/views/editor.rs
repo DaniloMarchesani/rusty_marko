@@ -11,7 +11,7 @@ use eframe::egui::{
 };
 
 use rusty_marko_core::{
-    models::{Buffer, StyledSpan},
+    models::{Buffer, Settings, StyledSpan},
     services::HighlightCache,
 };
 
@@ -30,7 +30,8 @@ const MIN_SIDE_GAP: f32 = 40.0;
 /// on macOS, free of text.
 const TOP_PADDING: f32 = chrome::HEADER_HEIGHT + 24.0;
 /// Size of the inline title, and the space under it.
-const INLINE_TITLE_SIZE: f32 = 30.0;
+/// Size of the inline title, relative to the body text.
+const INLINE_TITLE_SCALE: f32 = 1.9;
 const INLINE_TITLE_GAP: f32 = 18.0;
 /// Space after the last line, so it never sits on the status bar.
 const BOTTOM_PADDING: f32 = 48.0;
@@ -42,7 +43,8 @@ const CODE_BOX_RADIUS: u8 = 8;
 const QUOTE_BAR_WIDTH: f32 = 3.0;
 const QUOTE_BAR_GAP: f32 = 14.0;
 /// Radius of the dot drawn for a list bullet.
-const BULLET_RADIUS: f32 = 2.6;
+/// Radius of the dot drawn for a list bullet, relative to the body text size.
+const BULLET_RADIUS_SCALE: f32 = 0.17;
 
 /// What the app asks of the editor for this frame.
 #[derive(Debug, Clone, Copy, Default)]
@@ -57,6 +59,8 @@ pub struct EditorRequest<'a> {
     pub last_cursor: usize,
     /// Large title shown above the text (not part of it).
     pub title: &'a str,
+    /// The user's settings: text size and cursor width.
+    pub settings: Settings,
 }
 
 /// What happened in the editor during this frame.
@@ -143,7 +147,8 @@ fn text_column(
             let max_width = request.view.text_width.max_points();
             let (side_gap, width) = column_layout(ui.available_width(), max_width);
             ui.add_space(TOP_PADDING);
-            inline_title(ui, request.title, side_gap, width, palette);
+            let title_size = request.settings.font_size * INLINE_TITLE_SCALE;
+            inline_title(ui, request.title, title_size, side_gap, width, palette);
             let output = ui
                 .horizontal_top(|ui| {
                     ui.spacing_mut().item_spacing.x = 0.0;
@@ -156,6 +161,7 @@ fn text_column(
                         let options = RenderOptions {
                             hide_markers: !request.view.show_syntax,
                             cursor: Some(byte_offset(text, request.last_cursor)),
+                            font_size: request.settings.font_size,
                         };
                         cache.galley(ui, text, palette, options, wrap_width)
                     };
@@ -164,7 +170,7 @@ fn text_column(
                         .id(id)
                         .frame(Frame::NONE)
                         .margin(Margin::ZERO)
-                        .font(FontId::proportional(theme::EDITOR_FONT_SIZE))
+                        .font(FontId::proportional(request.settings.font_size))
                         .layouter(&mut layouter)
                         .hint_text(RichText::new("Start writing…").weak())
                         .desired_width(width)
@@ -182,12 +188,21 @@ fn text_column(
                         let options = RenderOptions {
                             hide_markers: !request.view.show_syntax,
                             cursor: Some(byte_offset(text, request.last_cursor)),
+                            font_size: request.settings.font_size,
                         };
                         let bullets = render::concealed_bullets(text, spans, options);
                         let galley = &output.galley;
                         let mut shapes =
                             block_decorations(ui, galley, Pos2::ZERO, width, text, spans, palette);
-                        shapes.extend(bullet_dots(galley, Pos2::ZERO, text, &bullets, palette));
+                        let radius = request.settings.font_size * BULLET_RADIUS_SCALE;
+                        shapes.extend(bullet_dots(
+                            galley,
+                            Pos2::ZERO,
+                            text,
+                            &bullets,
+                            radius,
+                            palette,
+                        ));
                         cache.decorations = Some(CachedDecorations {
                             galley: galley.clone(),
                             width,
@@ -224,18 +239,18 @@ fn text_column(
 }
 
 /// The document's title, large, above the text column.
-fn inline_title(ui: &mut Ui, title: &str, side_gap: f32, width: f32, palette: &Palette) {
+fn inline_title(ui: &mut Ui, title: &str, size: f32, side_gap: f32, width: f32, palette: &Palette) {
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = 0.0;
         ui.add_space(side_gap);
         let text = RichText::new(title)
             .font(FontId::new(
-                INLINE_TITLE_SIZE,
+                size,
                 egui::FontFamily::Name(theme::SEMIBOLD.into()),
             ))
             .color(palette.text);
         ui.allocate_ui_with_layout(
-            vec2(width, INLINE_TITLE_SIZE * 1.3),
+            vec2(width, size * 1.3),
             egui::Layout::left_to_right(egui::Align::Center),
             |ui| ui.add(egui::Label::new(text).truncate()),
         );
@@ -249,6 +264,7 @@ fn bullet_dots(
     origin: Pos2,
     text: &str,
     bullets: &[usize],
+    radius: f32,
     palette: &Palette,
 ) -> Vec<Shape> {
     let mut locate = Locator::new(galley, text);
@@ -260,7 +276,7 @@ fn bullet_dots(
             let after = locate.rect(index + 1);
             let center =
                 pos2((before.left() + after.left()) / 2.0, before.center().y) + origin.to_vec2();
-            Shape::circle_filled(center, BULLET_RADIUS, palette.text_muted)
+            Shape::circle_filled(center, radius, palette.text_muted)
         })
         .collect()
 }
