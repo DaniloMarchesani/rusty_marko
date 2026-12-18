@@ -322,8 +322,6 @@ fn text_column(
                         });
                     }
                     let mut toggled = false;
-                    // Characters added before the cursor by the editor itself, after the edit.
-                    let mut cursor_shift = 0;
                     #[cfg(test)]
                     {
                         cache.origin = output.galley_pos;
@@ -349,36 +347,64 @@ fn text_column(
                         }
                     }
 
-                    if output.response.changed() {
-                        let cursor = output.cursor_range.map(|range| range.primary.index.0);
-                        let cursor = cursor.map(|index| byte_offset(buffer.text(), index));
-                        let dashes = cache.typed_dashes.take();
-                        let blank = cache.blank_above_rule.take();
-                        if let Some(line) = blank
-                            && keep_rule_apart(buffer.text_mut(), line)
-                        {
-                            // Added after the cursor: it stays where it is.
-                            toggled = true;
-                        } else if let (Some(start), Some(cursor)) = (dashes, cursor)
-                            && dashes_to_rule(buffer.text_mut(), start, cursor)
-                        {
-                            // The text moved one character down: so does the cursor.
-                            let index = output.cursor_range.map_or(0, |r| r.primary.index.0);
-                            move_cursor(ui.ctx(), id, index + 1);
-                            cursor_shift = 1;
-                            toggled = true;
-                        } else if let Some(cursor) = cursor {
-                            let text = buffer.text();
-                            let spans = cache.highlight.get(text);
-                            cache.typed_dashes = render::setext_in_progress(text, spans, cursor)
-                                .and_then(|_| render::dash_line(text, cursor))
-                                .map(|line| line.start);
+                    // Typora-like rules: see `keep_rule_apart`, `dashes_to_rule` and
+                    // `render::rule_separators`.
+                    let changed = output.response.changed();
+                    let mut cursor_index = output.cursor_range.map(|range| range.primary.index.0);
+                    if changed
+                        && let Some(line) = cache.blank_above_rule.take()
+                        && keep_rule_apart(buffer.text_mut(), line)
+                    {
+                        // Added after the cursor: it stays where it is.
+                        toggled = true;
+                    }
+                    if let (Some(start), Some(index)) = (cache.typed_dashes, cursor_index) {
+                        let cursor = byte_offset(buffer.text(), index);
+                        if !same_line(buffer.text(), start, cursor) {
+                            cache.typed_dashes = None;
+                            if dashes_to_rule(buffer.text_mut(), start) {
+                                if cursor > start {
+                                    // The text moved one character down: so does the cursor.
+                                    cursor_index = Some(index + 1);
+                                }
+                                toggled = true;
+                            }
                         }
                     }
-
-                    cache.blank_above_rule = output.cursor_range.and_then(|range| {
+                    if changed && let Some(index) = cursor_index {
                         let text = buffer.text();
-                        let cursor = byte_offset(text, range.primary.index.0 + cursor_shift);
+                        let cursor = byte_offset(text, index);
+                        let spans = cache.highlight.get(text);
+                        cache.typed_dashes = render::setext_in_progress(text, spans, cursor)
+                            .and_then(|_| render::dash_line(text, cursor))
+                            .map(|line| line.start);
+                    }
+                    // The hidden empty line between text and a rule is skipped over.
+                    let selecting = output
+                        .cursor_range
+                        .is_some_and(|range| range.primary != range.secondary);
+                    if let Some(index) = cursor_index
+                        && !selecting
+                    {
+                        let text = buffer.text();
+                        let cursor = byte_offset(text, index);
+                        let separators = render::rule_separators(text, cache.highlight.get(text));
+                        if separators.contains(&cursor) {
+                            let before = cache.cursor_seen.map(|range| range.primary.index.0);
+                            let upward = before.is_some_and(|before| before > index);
+                            cursor_index = Some(if upward { index - 1 } else { index + 1 });
+                        }
+                    }
+                    if cursor_index != output.cursor_range.map(|range| range.primary.index.0)
+                        && let Some(index) = cursor_index
+                    {
+                        move_cursor(ui.ctx(), id, index);
+                        ui.ctx().request_repaint();
+                    }
+
+                    cache.blank_above_rule = cursor_index.and_then(|index| {
+                        let text = buffer.text();
+                        let cursor = byte_offset(text, index);
                         blank_line_above_rule(text, cache.highlight.get(text), cursor)
                     });
 
@@ -431,9 +457,7 @@ fn text_column(
                         .filter(|_| output.response.clicked());
                     EditorOutput {
                         changed: output.response.changed() || toggled,
-                        cursor: output
-                            .cursor_range
-                            .map(|range| range.primary.index.0 + cursor_shift),
+                        cursor: cursor_index,
                         open_link,
                     }
                 })
@@ -727,24 +751,31 @@ fn keep_rule_apart(text: &mut String, line: usize) -> bool {
     true
 }
 
-/// After Enter at the end of the dashes the user typed under a paragraph (starting at `start`,
-/// cursor now at `cursor`, the start of the new line), adds an empty line above the dashes:
-/// three or more become a horizontal rule and the paragraph stays one, as in Typora. Fewer are
-/// left alone. Returns whether the text changed.
-fn dashes_to_rule(text: &mut String, start: usize, cursor: usize) -> bool {
+/// Once the cursor has left the dashes the user typed under a line of text (starting at
+/// `start`), adds an empty line above them: three or more become a horizontal rule and the
+/// text stays a paragraph, as in Typora (fewer are left alone). Returns whether the text
+/// changed.
+fn dashes_to_rule(text: &mut String, start: usize) -> bool {
     let Some(line) = render::dash_line(text, start) else {
         return false;
     };
     let line_start = text[..line.start].rfind('\n').map_or(0, |at| at + 1);
-    let line_end = text[line.start..]
-        .find('\n')
-        .map_or(text.len(), |at| line.start + at);
-    let just_entered = cursor == line_end + 1;
-    if !just_entered || line.len() < 3 || line_start == 0 {
+    if line.len() < 3 || line_start == 0 {
+        return false;
+    }
+    let above_start = text[..line_start - 1].rfind('\n').map_or(0, |at| at + 1);
+    if text[above_start..line_start - 1].trim().is_empty() {
+        // Already apart from the text: a rule.
         return false;
     }
     text.insert(line_start, '\n');
     true
+}
+
+/// Whether bytes `a` and `b` of `text` are on the same line.
+fn same_line(text: &str, a: usize, b: usize) -> bool {
+    let (low, high) = (a.min(b).min(text.len()), a.max(b).min(text.len()));
+    !text[low..high].contains('\n')
 }
 
 /// Checks or unchecks the task whose box holds the character at `byte`. Returns whether the
@@ -1128,10 +1159,13 @@ mod tests {
             harness.run();
         }
         assert_eq!(harness.state().0.text(), "Intro\n\n---\ntest\n\n---\n");
-        // Back up to the empty line above the second rule, and write there.
+        // Back up between the rules: the hidden empty line above the second one is skipped,
+        // so the cursor lands at the end of `test`. A new line there, and some text.
         harness.key_press(egui::Key::ArrowUp);
         harness.run();
         harness.key_press(egui::Key::ArrowUp);
+        harness.run();
+        harness.key_press(egui::Key::Enter);
         harness.run();
         harness
             .input_mut()
@@ -1145,15 +1179,60 @@ mod tests {
     }
 
     #[test]
+    fn deleting_the_space_above_a_rule_keeps_it_a_rule() {
+        let mut harness = Harness::new_ui_state(
+            |ui, (buffer, cache): &mut (Buffer, EditorCache)| {
+                if ui.ctx().cumulative_frame_nr() == 0 {
+                    theme::install(ui.ctx());
+                }
+                let request = EditorRequest {
+                    focus: true,
+                    ..EditorRequest::default()
+                };
+                show(ui, buffer, cache, request);
+            },
+            (Buffer::default(), EditorCache::new()),
+        );
+        harness.run();
+        for character in "Ciao\n---\n".chars() {
+            if character == '\n' {
+                harness.key_press(egui::Key::Enter);
+            } else {
+                harness
+                    .input_mut()
+                    .events
+                    .push(egui::Event::Text(character.to_string()));
+            }
+            harness.run();
+        }
+        assert_eq!(harness.state().0.text(), "Ciao\n\n---\n");
+        // Up to the start of the rule's line, and Backspace: the hidden empty line goes.
+        harness.key_press(egui::Key::ArrowUp);
+        harness.run();
+        harness.key_press(egui::Key::Backspace);
+        harness.run();
+        assert_eq!(
+            harness.state().0.text(),
+            "Ciao\n---\n",
+            "while on the dashes"
+        );
+        // Leaving the dashes puts it back: the rule stays a rule, Ciao a paragraph.
+        harness.key_press(egui::Key::ArrowDown);
+        harness.run();
+        assert_eq!(harness.state().0.text(), "Ciao\n\n---\n");
+    }
+
+    #[test]
     fn enter_after_typed_dashes_makes_a_rule() {
         let mut text = String::from("Ciao\n---\n");
-        assert!(dashes_to_rule(&mut text, 5, 9));
+        assert!(dashes_to_rule(&mut text, 5));
         assert_eq!(text, "Ciao\n\n---\n");
+        assert!(!dashes_to_rule(&mut text, 6), "already a rule");
 
         let mut text = String::from("Ciao\n--\n");
-        assert!(!dashes_to_rule(&mut text, 5, 8), "two dashes stay");
-        let mut text = String::from("Ciao\n---\nmore");
-        assert!(!dashes_to_rule(&mut text, 5, 12), "not right after Enter");
+        assert!(!dashes_to_rule(&mut text, 5), "two dashes stay");
+        assert!(same_line("ab\ncd", 0, 2));
+        assert!(!same_line("ab\ncd", 1, 4));
     }
 
     #[test]

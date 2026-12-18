@@ -6,7 +6,8 @@
 use std::ops::Range;
 
 use eframe::egui::{
-    Align, Color32, CornerRadius, FontFamily, FontId, Stroke, TextFormat, text::LayoutJob,
+    Align, Color32, CornerRadius, FontFamily, FontId, Stroke, TextFormat,
+    text::{ByteIndex, LayoutJob, LayoutSection},
 };
 
 use super::theme::{self, Palette};
@@ -354,7 +355,72 @@ pub fn layout_job_with(
             options.font_size,
         );
     }
+    if options.hide_markers {
+        collapse_rule_separators(&mut job, text, spans);
+    }
     job
+}
+
+/// The empty line that keeps a horizontal rule apart from the text above it (or it would
+/// underline the text into a heading) takes no room: the rule sits right under the text.
+fn collapse_rule_separators(job: &mut LayoutJob, text: &str, spans: &[StyledSpan]) {
+    for separator in rule_separators(text, spans) {
+        // Sections of the same format are merged: cut the line break out of its section.
+        let Some(index) = job.sections.iter().position(|section| {
+            section.byte_range.start.0 <= separator && separator < section.byte_range.end.0
+        }) else {
+            continue;
+        };
+        let section = job.sections.remove(index);
+        let (start, end) = (section.byte_range.start.0, section.byte_range.end.0);
+        let base = section.clone();
+        let piece = |range: Range<usize>, leading_space: f32, format: TextFormat| LayoutSection {
+            leading_space,
+            byte_range: ByteIndex(range.start)..ByteIndex(range.end),
+            format,
+            ..base.clone()
+        };
+        let mut pieces = Vec::new();
+        if start < separator {
+            pieces.push(piece(
+                start..separator,
+                section.leading_space,
+                section.format.clone(),
+            ));
+        }
+        let leading = if start < separator {
+            0.0
+        } else {
+            section.leading_space
+        };
+        pieces.push(piece(separator..separator + 1, leading, hidden_format()));
+        if separator + 1 < end {
+            pieces.push(piece(separator + 1..end, 0.0, section.format));
+        }
+        job.sections.splice(index..index, pieces);
+    }
+}
+
+/// Byte of each empty line that sits between a line of text and a horizontal rule: the line
+/// break that makes up the empty line.
+pub fn rule_separators(text: &str, spans: &[StyledSpan]) -> Vec<usize> {
+    let mut separators: Vec<usize> = spans
+        .iter()
+        .filter(|span| span.style.thematic_break)
+        .filter_map(|span| {
+            let rule_line = text[..span.range.start].rfind('\n')? + 1;
+            let separator = rule_line.checked_sub(1)?;
+            let above_end = separator.checked_sub(1)?;
+            if text.as_bytes().get(above_end) != Some(&b'\n') {
+                return None;
+            }
+            let above_start = text[..above_end].rfind('\n').map_or(0, |at| at + 1);
+            let text_above = !text[above_start..above_end].trim().is_empty();
+            text_above.then_some(separator)
+        })
+        .collect();
+    separators.dedup();
+    separators
 }
 
 /// Appends the code in `range`, each token in its color (text not covered keeps `format`).
@@ -1381,6 +1447,34 @@ mod tests {
         assert!(dash_line("- item", 3).is_none(), "first line");
         assert!(dash_line("a\n- item", 4).is_none(), "a list item");
         assert_eq!(dash_line("a\n   ---  ", 6), Some(5..8));
+    }
+
+    #[test]
+    fn the_empty_line_between_text_and_a_rule_takes_no_room() {
+        let text = "Ciao\n\n---\n\nNext\n\n\n---\n";
+        let spans = highlight(text);
+        assert_eq!(rule_separators(text, &spans), [5], "only right under text");
+        let options = RenderOptions {
+            hide_markers: true,
+            cursor: Some(text.len()),
+            ..RenderOptions::default()
+        };
+        let job = layout_job(text, &spans, &LIGHT, options);
+        let separator = job
+            .sections
+            .iter()
+            .find(|s| s.byte_range.start.0 == 5)
+            .expect("separator");
+        assert_eq!(separator.format.font_id.size, HIDDEN_FONT_SIZE);
+        let shown = layout_job(text, &spans, &LIGHT, RenderOptions::default());
+        let separator = shown
+            .sections
+            .iter()
+            .find(|s| s.byte_range.start.0 <= 5 && 5 < s.byte_range.end.0);
+        assert!(
+            separator.is_some_and(|s| s.format.font_id.size > 1.0),
+            "syntax shown"
+        );
     }
 
     #[test]
