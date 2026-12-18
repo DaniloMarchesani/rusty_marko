@@ -8,10 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
-- Strikethrough: `~~text~~` is crossed out, with its tildes hidden like the other markers.
 
 - Settings window (gear button, menu, or `Cmd/Ctrl+,`): font size and cursor width, applied as you move the sliders and kept between sessions.
 - Cursor style in the settings: bar `|`, underline `_` or block, blinking like the usual cursor.
+- Strikethrough: `~~text~~` is crossed out, with its tildes hidden like the other markers.
 
 ### Changed
 
@@ -22,6 +22,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - On the empty line after a heading, the cursor has the size of normal text instead of the heading's.
 - The cursor is as tall as the letters, not the whole line, so it no longer looks oversized in body text.
 - The underline and block cursors no longer disappear while typing.
+- Hidden Markdown syntax no longer leaves a gap: a link with a long address showed extra space after its text.
 
 ## [0.1.2] - 2026-12-18
 

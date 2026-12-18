@@ -187,11 +187,15 @@ fn is_hideable(style: Style) -> bool {
     style.marker
 }
 
+/// Size of hidden syntax: small enough that even a long link address takes no visible room
+/// (at 1 point each character still took half a point).
+const HIDDEN_FONT_SIZE: f32 = 0.05;
+
 /// Practically invisible: transparent and almost zero-width, but still in the text so the
 /// cursor and editing keep working.
 fn hidden_format() -> TextFormat {
     TextFormat {
-        font_id: FontId::proportional(1.0),
+        font_id: FontId::proportional(HIDDEN_FONT_SIZE),
         color: Color32::TRANSPARENT,
         ..TextFormat::default()
     }
@@ -669,5 +673,38 @@ mod tests {
             }
             assert_eq!(job.text, text, "text is unchanged");
         }
+    }
+}
+#[cfg(test)]
+mod layout_tests {
+    use super::*;
+    use eframe::egui;
+    use rusty_marko_core::services::highlight;
+
+    /// Width taken by the hidden syntax of `text`: the laid-out width minus the visible one.
+    fn hidden_width(text: &str, visible: &str) -> f32 {
+        let ctx = egui::Context::default();
+        let mut width = 0.0;
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let options = RenderOptions {
+                hide_markers: true,
+                ..RenderOptions::default()
+            };
+            let job = layout_job(text, &highlight(text), &theme::LIGHT, options);
+            let plain = layout_job(visible, &highlight(visible), &theme::LIGHT, options);
+            let laid = ui.fonts_mut(|fonts| fonts.layout_job(job)).size().x;
+            let bare = ui.fonts_mut(|fonts| fonts.layout_job(plain)).size().x;
+            width = laid - bare;
+        });
+        // Nothing renders here: drop the font atlas updates on purpose.
+        output.textures_delta.clear();
+        width
+    }
+
+    #[test]
+    fn hidden_syntax_leaves_no_gap() {
+        // A long address used to leave a visible gap after the link text.
+        assert!(hidden_width("x [link](https://example.com/a/long/path) y", "x link y") < 1.0);
+        assert!(hidden_width("x ~~both~~ *it* y", "x both it y") < 1.0);
     }
 }
