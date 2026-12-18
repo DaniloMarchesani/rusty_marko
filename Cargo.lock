@@ -2936,6 +2936,7 @@ name = "rusty-marko-core"
 version = "0.1.2"
 dependencies = [
  "pulldown-cmark",
+ "serde",
  "thiserror 2.0.21",
 ]
 
@@ -2958,6 +2959,7 @@ name = "rusty-marko-storage"
 version = "0.1.2"
 dependencies = [
  "rusty-marko-core",
+ "toml",
 ]
 
 [[package]]

@@ -8,3 +8,4 @@ repository.workspace = true
 
 [dependencies]
 rusty-marko-core.workspace = true
+toml.workspace = true

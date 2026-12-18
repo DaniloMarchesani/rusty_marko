@@ -124,6 +124,24 @@ fn screenshots() {
             harness.run_steps(30);
         },
     );
+    capture_after(
+        "settings",
+        Theme::Light,
+        egui::vec2(1200.0, 780.0),
+        |harness| {
+            harness.get_by_label(icons::SETTINGS).click();
+            harness.run_steps(2);
+        },
+    );
+    capture_after(
+        "settings-dark",
+        Theme::Dark,
+        egui::vec2(1200.0, 780.0),
+        |harness| {
+            harness.get_by_label(icons::SETTINGS).click();
+            harness.run_steps(2);
+        },
+    );
     capture_after("menu", Theme::Light, egui::vec2(1200.0, 780.0), |harness| {
         harness.get_by_label(icons::MORE).click();
         harness.run_steps(2);

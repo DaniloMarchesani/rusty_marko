@@ -10,7 +10,7 @@ use eframe::egui::{
 };
 
 use super::theme::{self, Palette};
-use rusty_marko_core::models::{Style, StyledSpan};
+use rusty_marko_core::models::{Settings, Style, StyledSpan};
 
 /// Line height as a multiple of the font size, for comfortable reading.
 const LINE_SPACING: f32 = 1.5;
@@ -22,12 +22,24 @@ const CODE_SCALE: f32 = 0.9;
 const HEADING_SCALE: [f32; 6] = [2.0, 1.6, 1.35, 1.2, 1.05, 1.0];
 
 /// Rendering choices that are not part of the theme.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct RenderOptions {
     /// Hide syntax markers, except the ones the cursor touches (Typora-style).
     pub hide_markers: bool,
     /// Cursor position as a byte offset into the text, if known.
     pub cursor: Option<usize>,
+    /// Size of the body text in points (from the settings); headings and code scale from it.
+    pub font_size: f32,
+}
+
+impl Default for RenderOptions {
+    fn default() -> Self {
+        Self {
+            hide_markers: false,
+            cursor: None,
+            font_size: Settings::DEFAULT_FONT_SIZE,
+        }
+    }
 }
 
 /// Builds the layout of `text`, styling each span. `spans` must cover the text in order.
@@ -47,10 +59,10 @@ pub fn layout_job(
             // Keeps its width so the text does not move; the editor draws a dot instead.
             TextFormat {
                 color: Color32::TRANSPARENT,
-                ..text_format(span.style, palette)
+                ..text_format(span.style, palette, options.font_size)
             }
         } else {
-            text_format(span.style, palette)
+            text_format(span.style, palette, options.font_size)
         };
         job.append(source, 0.0, format);
     }
@@ -163,8 +175,7 @@ fn hidden_format() -> TextFormat {
 }
 
 /// How a span with the given logical style looks.
-fn text_format(style: Style, palette: &Palette) -> TextFormat {
-    let base = theme::EDITOR_FONT_SIZE;
+fn text_format(style: Style, palette: &Palette, base: f32) -> TextFormat {
     let (size, spacing) = match style.heading {
         Some(level) => (base * heading_scale(level), HEADING_LINE_SPACING),
         None => (base, LINE_SPACING),
@@ -246,6 +257,7 @@ mod tests {
         let options = RenderOptions {
             hide_markers: true,
             cursor,
+            ..RenderOptions::default()
         };
         layout_job(text, &highlight(text), &LIGHT, options)
     }
@@ -309,6 +321,7 @@ mod tests {
         let hide = |cursor| RenderOptions {
             hide_markers: true,
             cursor,
+            ..RenderOptions::default()
         };
         assert_eq!(concealed_bullets(text, &spans, hide(None)), [0, 6]);
         assert_eq!(concealed_bullets(text, &spans, hide(Some(1))), [6]);
@@ -320,7 +333,7 @@ mod tests {
         let size = bullet.map(|s| s.format.font_id.size);
         assert_eq!(
             size,
-            Some(theme::EDITOR_FONT_SIZE),
+            Some(Settings::DEFAULT_FONT_SIZE),
             "bullet keeps its width"
         );
         assert!(!hidden_at(&job, text.find("1.").unwrap_or_default()));
@@ -385,7 +398,7 @@ mod tests {
             heading: Some(level),
             ..Style::default()
         };
-        text_format(style, &LIGHT)
+        text_format(style, &LIGHT, Settings::DEFAULT_FONT_SIZE)
     }
 
     #[test]
@@ -393,7 +406,7 @@ mod tests {
         for level in 1..6 {
             assert!(heading(level).font_id.size > heading(level + 1).font_id.size);
         }
-        assert!(heading(6).font_id.size >= theme::EDITOR_FONT_SIZE);
+        assert!(heading(6).font_id.size >= Settings::DEFAULT_FONT_SIZE);
     }
 
     #[test]
@@ -412,7 +425,7 @@ mod tests {
     }
 
     fn styled(style: Style) -> TextFormat {
-        text_format(style, &LIGHT)
+        text_format(style, &LIGHT, Settings::DEFAULT_FONT_SIZE)
     }
 
     #[test]
@@ -575,11 +588,27 @@ mod tests {
 
     #[test]
     fn plain_text_uses_the_editor_font() {
-        let format = text_format(Style::default(), &LIGHT);
+        let format = text_format(Style::default(), &LIGHT, Settings::DEFAULT_FONT_SIZE);
         assert_eq!(
             format.font_id,
-            FontId::proportional(theme::EDITOR_FONT_SIZE)
+            FontId::proportional(Settings::DEFAULT_FONT_SIZE)
         );
         assert_eq!(format.color, LIGHT.text);
+    }
+
+    #[test]
+    fn everything_scales_with_the_font_size() {
+        let at = |size: f32, style: Style| text_format(style, &LIGHT, size).font_id.size;
+        let title = Style {
+            heading: Some(1),
+            ..Style::default()
+        };
+        let code = Style {
+            inline_code: true,
+            ..Style::default()
+        };
+        assert_eq!(at(20.0, Style::default()), 20.0);
+        assert_eq!(at(20.0, title), 2.0 * at(10.0, title));
+        assert_eq!(at(20.0, code), 2.0 * at(10.0, code));
     }
 }
