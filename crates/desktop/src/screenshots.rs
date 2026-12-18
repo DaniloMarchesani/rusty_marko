@@ -243,3 +243,25 @@ fn cursor_stays_visible_while_typing() {
         assert!(missing.is_empty(), "{style}: no cursor after {missing:?}");
     }
 }
+
+/// Renders the Markdown file named by `MARKDOWN_FILE` (to check how any syntax looks).
+#[test]
+#[ignore = "renders with the GPU; run on demand"]
+fn markdown_file() {
+    let Some(path) = std::env::var_os("MARKDOWN_FILE") else {
+        return;
+    };
+    let file = PathBuf::from(path);
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(1200.0, 1100.0))
+        .with_pixels_per_point(2.0)
+        .with_theme(Theme::Light)
+        .wgpu()
+        .build_eframe(|cc| App::new(cc, Some(file)));
+    harness.run_steps(6);
+    let image = harness.render().expect("render");
+    std::fs::create_dir_all(output_dir()).expect("create screenshot dir");
+    image
+        .save(output_dir().join("markdown-file.png"))
+        .expect("save png");
+}

@@ -254,13 +254,26 @@ Branch: `feat/icon` — the "hash" concept: a `#` in the app's azure and mint on
 
 ## M2 — GFM and customization (`v0.2.0`)
 
-### F06 · GFM extensions — ⬜
+### F06 · GFM extensions — 🟨
 Branch: `feat/gfm`
 
-- [ ] **06.1** `gfm/strikethrough` — Strikethrough
-- [ ] **06.2** `gfm/task-lists` — Task lists with clickable checkboxes
-- [ ] **06.3** `gfm/tables` — Aligned tables
-- [ ] **06.4** `gfm/autolinks` — Links without `<>`, opened in the browser with `Cmd/Ctrl+click`
+Found missing by rendering a document with every GitHub Flavored Markdown feature (2026-12-18).
+
+- [ ] **06.1** `gfm/strikethrough` — `~~text~~` crossed out, the tildes hidden like other markers
+- [ ] **06.2** `gfm/task-lists` — `- [ ]` and `- [x]` drawn as checkboxes, toggled with a click
+- [ ] **06.3** `gfm/autolinks` — Bare `https://…`, `www.…` and e-mail addresses recognized as links
+- [ ] **06.4** `gfm/open-links` — `Cmd/Ctrl+click` opens a link: web addresses in the browser, `#heading`
+  anchors scroll to the heading, relative `.md` paths open in the editor
+- [ ] **06.5** `gfm/references` — Reference definitions (`[id]: url`) and footnotes (`[^1]`) styled as
+  syntax; `Cmd/Ctrl+click` on a footnote jumps to its text
+- [ ] **06.6** `gfm/tables` — Aligned tables: columns lined up, pipes and the separator row hidden away
+  from the cursor, header in bold, grid lines drawn by the editor
+- [ ] **06.7** `gfm/alerts` — GitHub alerts (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`,
+  `[!CAUTION]`) as colored quotes with a title
+- [ ] **06.8** `gfm/front-matter` — YAML front matter (`---` block at the top) shown as muted metadata
+
+Not GitHub Flavored Markdown, kept for later (see Backlog): `==highlight==`, `H~2~O` and `x^2^`,
+`:emoji:` shortcodes, definition lists. Images are F09, math formulas are in the Backlog.
 
 ### F07 · Code highlighting — ⬜
 Branch: `feat/highlight`
@@ -328,6 +341,9 @@ Ideas not yet planned:
 - Tabs for multiple open files
 - Focus mode (only the current paragraph highlighted)
 - Math formulas (LaTeX)
+- `==highlight==`, subscript (`H~2~O`) and superscript (`x^2^`)
+- `:emoji:` shortcodes
+- Definition lists
 - Mermaid diagrams
 - Spell checking
 - Pure source mode (Markdown without styles)
