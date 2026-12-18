@@ -260,7 +260,7 @@ Branch: `feat/gfm`
 Found missing by rendering a document with every GitHub Flavored Markdown feature (2026-12-18).
 
 - [x] **06.1** `gfm/strikethrough` — `~~text~~` crossed out, the tildes hidden like other markers
-- [ ] **06.2** `gfm/task-lists` — `- [ ]` and `- [x]` drawn as checkboxes, toggled with a click
+- [x] **06.2** `gfm/task-lists` — `- [ ]` and `- [x]` drawn as checkboxes, toggled with a click
 - [ ] **06.3** `gfm/autolinks` — Bare `https://…`, `www.…` and e-mail addresses recognized as links
 - [ ] **06.4** `gfm/open-links` — `Cmd/Ctrl+click` opens a link: web addresses in the browser, `#heading`
   anchors scroll to the heading, relative `.md` paths open in the editor
@@ -452,3 +452,4 @@ One row per merged task or feature, and per release.
 | 2026-12-18 | `fix/cursor-while-typing` | Underline/block cursor was clipped to the text area while typing (painted with the scroll area's clip now); the bar is drawn by the editor too, on the letters' height; empty-document fallback; ignored GPU regression test checks the cursor after every typed character |
 | 2026-12-18 | `gfm/strikethrough` | Strikethrough parsed with `ENABLE_STRIKETHROUGH`, tildes as markers, crossed out in the text color |
 | 2026-12-18 | `fix/hidden-marker-gap` | Hidden syntax drawn at 0.05 pt instead of 1 pt: each hidden character still took half a point, so long link addresses left a gap |
+| 2026-12-18 | `gfm/task-lists` | `ENABLE_TASKLISTS`: `[ ]`/`[x]` as task markers, the bullet becomes syntax, done text muted and crossed out; the editor draws checkboxes and toggles them on click (a widget added after the text, so the click does not move the cursor) |

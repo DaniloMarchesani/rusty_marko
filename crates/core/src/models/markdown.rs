@@ -29,6 +29,10 @@ pub enum ElementKind {
     Html,
     /// A list bullet (`-`) or number (`1.`).
     ListMarker,
+    /// The `[ ]` or `[x]` of a task list item, and whether it is checked.
+    TaskMarker(bool),
+    /// The text of a checked task, after its `[x]`, to the end of the line.
+    TaskDone,
     /// Syntax characters rather than content: `#`, `**`, backticks, `](url)`, `>`...
     Marker,
 }
@@ -59,6 +63,10 @@ pub struct Style {
     pub html: bool,
     /// A list bullet or number.
     pub list_marker: bool,
+    /// The `[ ]` (`Some(false)`) or `[x]` (`Some(true)`) of a task.
+    pub task: Option<bool>,
+    /// The text of a checked task.
+    pub task_done: bool,
     /// Markdown syntax (`#`, `**`, `` ` ``, `](url)`...) rather than content.
     pub marker: bool,
 }
@@ -79,6 +87,8 @@ impl Style {
             ElementKind::ThematicBreak => self.thematic_break = true,
             ElementKind::Html => self.html = true,
             ElementKind::ListMarker => self.list_marker = true,
+            ElementKind::TaskMarker(checked) => self.task = Some(checked),
+            ElementKind::TaskDone => self.task_done = true,
             ElementKind::Marker => self.marker = true,
         }
     }
