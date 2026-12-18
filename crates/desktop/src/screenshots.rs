@@ -259,6 +259,15 @@ fn markdown_file() {
         .wgpu()
         .build_eframe(|cc| App::new(cc, Some(file)));
     harness.run_steps(6);
+    // `MARKDOWN_UP=n` moves the cursor up n lines first (a file opens with it at the end).
+    let up = std::env::var("MARKDOWN_UP")
+        .ok()
+        .and_then(|n| n.parse().ok());
+    for _ in 0..up.unwrap_or(0) {
+        harness.key_press(egui::Key::ArrowUp);
+        harness.step();
+    }
+    harness.run_steps(4);
     let image = harness.render().expect("render");
     std::fs::create_dir_all(output_dir()).expect("create screenshot dir");
     image

@@ -10,7 +10,10 @@ use eframe::egui::{
 };
 
 use super::theme::{self, Palette};
-use rusty_marko_core::models::{Settings, Style, StyledSpan};
+use rusty_marko_core::{
+    models::{Settings, Style, StyledSpan},
+    services::{ColumnAlign, Table},
+};
 
 /// Line height as a multiple of the font size, for comfortable reading.
 pub const LINE_SPACING: f32 = 1.5;
@@ -44,6 +47,116 @@ impl Default for RenderOptions {
     }
 }
 
+/// Space between a table cell's content and the column's edges, relative to the text size.
+const CELL_PADDING_SCALE: f32 = 0.8;
+
+/// Where a table's columns go once its syntax is hidden (the cursor is elsewhere), from the
+/// widths of its cells' content.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TableGeometry {
+    pub range: Range<usize>,
+    /// The left edge of each column, then the table's right edge, from the text's left edge.
+    pub edges: Vec<f32>,
+    /// Where each row starts, header first.
+    pub rows: Vec<usize>,
+    /// Space to put before each non-empty cell, by the byte where its content starts.
+    leadings: Vec<(usize, f32)>,
+}
+
+/// The geometry of each table of `text` whose syntax is hidden. `measure` gives the width of
+/// a laid-out job (the caller has the fonts).
+pub fn table_geometry(
+    text: &str,
+    spans: &[StyledSpan],
+    tables: &[Table],
+    palette: &Palette,
+    options: RenderOptions,
+    measure: &mut dyn FnMut(LayoutJob) -> f32,
+) -> Vec<TableGeometry> {
+    let padding = options.font_size * CELL_PADDING_SCALE;
+    tables
+        .iter()
+        .filter(|table| options.hide_markers && !touches(options.cursor, &table.range))
+        .map(|table| {
+            let rows: Vec<_> = std::iter::once(&table.header).chain(&table.rows).collect();
+            let columns = table.alignments.len();
+            let cell_width = |cell: &Range<usize>, measure: &mut dyn FnMut(LayoutJob) -> f32| {
+                let job = cell_job(text, spans, cell, palette, options);
+                measure(job)
+            };
+            let measured: Vec<Vec<f32>> = rows
+                .iter()
+                .map(|row| {
+                    row.cells
+                        .iter()
+                        .take(columns)
+                        .map(|cell| cell_width(cell, measure))
+                        .collect()
+                })
+                .collect();
+            let mut widths = vec![options.font_size; columns];
+            for row in &measured {
+                for (width, cell) in widths.iter_mut().zip(row) {
+                    *width = width.max(*cell);
+                }
+            }
+            let mut edges = vec![0.0];
+            for width in &widths {
+                edges.push(edges.last().copied().unwrap_or(0.0) + width + 2.0 * padding);
+            }
+            let mut leadings = Vec::new();
+            for (row, cells) in rows.iter().zip(&measured) {
+                let mut x = 0.0;
+                for (column, (cell, width)) in row.cells.iter().zip(cells).enumerate() {
+                    if cell.is_empty() {
+                        continue;
+                    }
+                    let free = widths[column] - width;
+                    let offset = match table.alignments[column] {
+                        ColumnAlign::Left => 0.0,
+                        ColumnAlign::Center => free / 2.0,
+                        ColumnAlign::Right => free,
+                    };
+                    let content_x = edges[column] + padding + offset;
+                    leadings.push((cell.start, (content_x - x).max(0.0)));
+                    x = content_x + width;
+                }
+            }
+            TableGeometry {
+                range: table.range.clone(),
+                edges,
+                rows: rows.iter().map(|row| row.range.start).collect(),
+                leadings,
+            }
+        })
+        .collect()
+}
+
+/// The layout of one cell's content on its own, syntax hidden, to measure it.
+fn cell_job(
+    text: &str,
+    spans: &[StyledSpan],
+    cell: &Range<usize>,
+    palette: &Palette,
+    options: RenderOptions,
+) -> LayoutJob {
+    let local: Vec<StyledSpan> = spans
+        .iter()
+        .filter(|span| span.range.start < cell.end && cell.start < span.range.end)
+        .map(|span| StyledSpan {
+            range: span.range.start.max(cell.start) - cell.start
+                ..span.range.end.min(cell.end) - cell.start,
+            style: span.style,
+        })
+        .collect();
+    let options = RenderOptions {
+        hide_markers: true,
+        cursor: None,
+        ..options
+    };
+    layout_job(&text[cell.clone()], &local, palette, options)
+}
+
 /// Builds the layout of `text`, styling each span. `spans` must cover the text in order.
 pub fn layout_job(
     text: &str,
@@ -51,10 +164,42 @@ pub fn layout_job(
     palette: &Palette,
     options: RenderOptions,
 ) -> LayoutJob {
+    layout_job_with_tables(text, spans, palette, options, &[])
+}
+
+/// Like [`layout_job`], lining up the columns of the tables in `tables` (from
+/// [`table_geometry`]) and hiding their delimiter lines.
+pub fn layout_job_with_tables(
+    text: &str,
+    spans: &[StyledSpan],
+    palette: &Palette,
+    options: RenderOptions,
+    tables: &[TableGeometry],
+) -> LayoutJob {
+    let leadings: std::collections::HashMap<usize, f32> = tables
+        .iter()
+        .flat_map(|table| table.leadings.iter().copied())
+        .collect();
+    // The table the cursor is in shows all of its syntax, so it can be edited as a grid.
+    let editing_table = table_ranges(spans)
+        .into_iter()
+        .find(|table| touches(options.cursor, table));
     let mut job = LayoutJob::default();
     for span in spans {
         let source = &text[span.range.clone()];
-        let concealed = options.hide_markers && !touches(options.cursor, &span.range);
+        let in_table = tables.iter().any(|table| {
+            table.range.start <= span.range.start && span.range.start < table.range.end
+        });
+        if in_table && span.style.table_delimiter {
+            // The whole line, its break too, so it takes no height at all.
+            job.append(source, 0.0, hidden_format());
+            continue;
+        }
+        let leading = leadings.get(&span.range.start).copied().unwrap_or(0.0);
+        let editing = editing_table
+            .as_ref()
+            .is_some_and(|table| span.style.table && table.contains(&span.range.start));
+        let concealed = options.hide_markers && !editing && !touches(options.cursor, &span.range);
         let format = if concealed && is_hideable(span.style) {
             hidden_format()
         } else if concealed && (is_bullet(span.style, source) || span.style.task.is_some()) {
@@ -67,17 +212,39 @@ pub fn layout_job(
         } else {
             text_format(span.style, palette, options.font_size)
         };
-        append_with_plain_newlines(&mut job, source, format, palette, options.font_size);
+        append_with_plain_newlines(
+            &mut job,
+            source,
+            leading,
+            format,
+            palette,
+            options.font_size,
+        );
     }
     job
+}
+
+/// The byte ranges of the tables, from the spans: runs of spans in a table.
+fn table_ranges(spans: &[StyledSpan]) -> Vec<Range<usize>> {
+    let mut tables: Vec<Range<usize>> = Vec::new();
+    for span in spans.iter().filter(|span| span.style.table) {
+        match tables.last_mut() {
+            Some(last) if last.end == span.range.start => last.end = span.range.end,
+            _ => tables.push(span.range.clone()),
+        }
+    }
+    tables
 }
 
 /// Appends `source` in `format`, but each line break in the body text's format: egui gives
 /// the empty line after a break the height of the break's font, so a break styled as a
 /// heading would leave a heading-sized cursor on the plain line below it.
+///
+/// `leading` is empty space before the first character (to line up table cells).
 fn append_with_plain_newlines(
     job: &mut LayoutJob,
     source: &str,
+    mut leading: f32,
     format: TextFormat,
     palette: &Palette,
     font_size: f32,
@@ -86,11 +253,12 @@ fn append_with_plain_newlines(
         match piece.strip_suffix('\n') {
             Some(line) => {
                 if !line.is_empty() {
-                    job.append(line, 0.0, format.clone());
+                    job.append(line, std::mem::take(&mut leading), format.clone());
                 }
-                job.append("\n", 0.0, text_format(Style::default(), palette, font_size));
+                let line_break = text_format(Style::default(), palette, font_size);
+                job.append("\n", std::mem::take(&mut leading), line_break);
             }
-            None => job.append(piece, 0.0, format.clone()),
+            None => job.append(piece, std::mem::take(&mut leading), format.clone()),
         }
     }
 }
@@ -235,11 +403,12 @@ fn text_format(style: Style, palette: &Palette, base: f32) -> TextFormat {
         Some(level) => (base * heading_scale(level), HEADING_LINE_SPACING),
         None => (base, LINE_SPACING),
     };
-    let family = if style.heading.is_some() || style.strong || style.list_marker {
-        semibold()
-    } else {
-        FontFamily::Proportional
-    };
+    let family =
+        if style.heading.is_some() || style.strong || style.list_marker || style.table_header {
+            semibold()
+        } else {
+            FontFamily::Proportional
+        };
     let mut format = TextFormat {
         font_id: FontId::new(size, family),
         // Computed from the surrounding size so code or markers never change the row height.
@@ -633,6 +802,72 @@ mod tests {
             ..Style::default()
         });
         assert_eq!(definition.color, LIGHT.text_muted);
+    }
+
+    /// Table geometry with every character 10 points wide.
+    fn geometry(text: &str, cursor: Option<usize>) -> Vec<TableGeometry> {
+        let spans = highlight(text);
+        let tables = rusty_marko_core::services::tables(text);
+        let options = RenderOptions {
+            hide_markers: true,
+            cursor,
+            ..RenderOptions::default()
+        };
+        let mut measure = |job: LayoutJob| job.text.chars().count() as f32 * 10.0;
+        table_geometry(text, &spans, &tables, &LIGHT, options, &mut measure)
+    }
+
+    #[test]
+    fn table_columns_line_up_by_their_widest_cell() {
+        let text = "| a | bb |\n|---|--:|\n| ccc | d |\n\nafter";
+        let tables = geometry(text, Some(text.len()));
+        assert_eq!(tables.len(), 1);
+        let table = &tables[0];
+        let padding = Settings::DEFAULT_FONT_SIZE * CELL_PADDING_SCALE;
+        // Columns of 30 and 20 points, each with padding on both sides.
+        let widths: Vec<f32> = table.edges.windows(2).map(|w| w[1] - w[0]).collect();
+        assert_eq!(widths, [30.0 + 2.0 * padding, 20.0 + 2.0 * padding]);
+        assert_eq!(table.rows, [0, 21]);
+        let leading = |cell: &str| {
+            let start = text.find(cell).expect("cell");
+            let found = table.leadings.iter().find(|(at, _)| *at == start);
+            found.map(|(_, leading)| *leading).expect("leading")
+        };
+        assert_eq!(leading("a "), padding);
+        // Right-aligned: "d" sits 10 points in from the right of its 20-point column.
+        let d_x = table.edges[1] + padding + 10.0;
+        assert!((leading("d ") - (d_x - (padding + 30.0))).abs() < 0.01);
+    }
+
+    #[test]
+    fn a_table_shows_its_syntax_while_the_cursor_is_in_it() {
+        let text = "| a |\n|---|\n| b |\n";
+        assert!(geometry(text, Some(2)).is_empty());
+        let job = |cursor| {
+            let spans = highlight(text);
+            let options = RenderOptions {
+                hide_markers: true,
+                cursor,
+                ..RenderOptions::default()
+            };
+            let tables = geometry(text, cursor);
+            layout_job_with_tables(text, &spans, &LIGHT, options, &tables)
+        };
+        let delimiter = text.find("|---").expect("delimiter");
+        assert!(
+            hidden_at(&job(None), delimiter),
+            "away from it, the delimiter hides"
+        );
+        assert!(!hidden_at(&job(Some(2)), delimiter), "inside, it shows");
+    }
+
+    #[test]
+    fn table_headers_are_bold() {
+        let format = styled(Style {
+            table_header: true,
+            ..Style::default()
+        });
+        assert_eq!(format.font_id.family, semibold());
     }
 
     #[test]

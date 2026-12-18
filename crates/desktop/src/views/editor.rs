@@ -83,6 +83,10 @@ pub struct EditorOutput {
 #[derive(Debug, Default)]
 pub struct EditorCache {
     highlight: HighlightCache,
+    /// The tables of the last layout whose syntax is hidden, lined up, and what they were
+    /// computed for: the parse, the options and the palette.
+    tables: Vec<render::TableGeometry>,
+    tables_key: Option<(u64, RenderOptions, *const Palette)>,
     decorations: Option<CachedDecorations>,
     /// The cursor last frame, and when it last moved or the text changed: a cursor the
     /// editor draws itself blinks from that moment, like egui's own.
@@ -117,7 +121,26 @@ impl EditorCache {
         options: RenderOptions,
         wrap_width: f32,
     ) -> Arc<Galley> {
-        let mut job = render::layout_job(text, self.highlight.get(text), palette, options);
+        // Parses now if the text changed, so the parse count below is current.
+        self.highlight.get(text);
+        // Measuring every cell is cheap but not free: only when something changed.
+        let key = (
+            self.highlight.parse_count(),
+            options,
+            std::ptr::from_ref(palette),
+        );
+        if self.tables_key != Some(key) {
+            let (spans, tables) = self.highlight.get_with_tables(text);
+            self.tables = if tables.is_empty() {
+                Vec::new()
+            } else {
+                let mut measure = |job| ui.fonts_mut(|fonts| fonts.layout_job(job)).size().x;
+                render::table_geometry(text, spans, tables, palette, options, &mut measure)
+            };
+            self.tables_key = Some(key);
+        }
+        let (spans, _) = self.highlight.get_with_tables(text);
+        let mut job = render::layout_job_with_tables(text, spans, palette, options, &self.tables);
         job.wrap.max_width = wrap_width;
         ui.fonts_mut(|fonts| fonts.layout_job(job))
     }
@@ -215,6 +238,13 @@ fn text_column(
                             text,
                             &bullets,
                             radius,
+                            palette,
+                        ));
+                        shapes.extend(table_grids(
+                            galley,
+                            text,
+                            &cache.tables,
+                            request.settings.font_size,
                             palette,
                         ));
                         let boxes = render::concealed_checkboxes(spans, options);
@@ -404,6 +434,66 @@ fn link_under_pointer(
         ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
     }
     on_link.then_some(byte)
+}
+
+/// The grid of each lined-up table: a frame, the header's background, and lines between
+/// rows and columns, relative to the galley.
+fn table_grids(
+    galley: &Galley,
+    text: &str,
+    tables: &[render::TableGeometry],
+    font_size: f32,
+    palette: &Palette,
+) -> Vec<Shape> {
+    let mut shapes = Vec::new();
+    let mut locate = Locator::new(galley, text);
+    let line = Stroke::new(1.0, palette.border);
+    // Rows are as tall as their text; the grid leaves a little air above and below it.
+    let air = font_size * 0.2;
+    for table in tables {
+        let mut row_rects: Vec<Rect> = Vec::new();
+        for &start in &table.rows {
+            let index = locate.char_index(start);
+            row_rects.push(locate.rect(index));
+        }
+        let (Some(first), Some(last), Some(&right)) =
+            (row_rects.first(), row_rects.last(), table.edges.last())
+        else {
+            continue;
+        };
+        let frame = Rect::from_min_max(
+            pos2(0.0, first.top() - air),
+            pos2(right, last.bottom() + air),
+        );
+        let header = Rect::from_min_max(frame.min, pos2(right, first.bottom()));
+        let radius = CornerRadius::same(6);
+        shapes.push(Shape::rect_filled(
+            header,
+            CornerRadius {
+                sw: 0,
+                se: 0,
+                ..radius
+            },
+            palette.code_background,
+        ));
+        for rect in row_rects.iter().skip(1) {
+            let y = rect.top();
+            shapes.push(Shape::line_segment([pos2(0.0, y), pos2(right, y)], line));
+        }
+        for &x in &table.edges[1..table.edges.len() - 1] {
+            shapes.push(Shape::line_segment(
+                [pos2(x, frame.top()), pos2(x, frame.bottom())],
+                line,
+            ));
+        }
+        shapes.push(Shape::rect_stroke(
+            frame,
+            radius,
+            line,
+            egui::StrokeKind::Inside,
+        ));
+    }
+    shapes
 }
 
 /// Where each concealed checkbox goes, relative to the galley, with the byte of the

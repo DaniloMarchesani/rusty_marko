@@ -28,6 +28,12 @@ pub enum ElementKind {
     Footnote,
     /// A link reference definition: `[id]: https://… "title"`.
     Definition,
+    /// A whole table.
+    Table,
+    /// A table's header row.
+    TableHeader,
+    /// A table's `|---|:--:|` line, with its line break.
+    TableDelimiter,
     /// `---`, `***` or `___` on its own line.
     ThematicBreak,
     /// Raw HTML, inline or as a block.
@@ -66,6 +72,9 @@ pub struct Style {
     pub image: bool,
     pub footnote: bool,
     pub definition: bool,
+    pub table: bool,
+    pub table_header: bool,
+    pub table_delimiter: bool,
     pub thematic_break: bool,
     pub html: bool,
     /// A list bullet or number.
@@ -93,6 +102,9 @@ impl Style {
             ElementKind::Image => self.image = true,
             ElementKind::Footnote => self.footnote = true,
             ElementKind::Definition => self.definition = true,
+            ElementKind::Table => self.table = true,
+            ElementKind::TableHeader => self.table_header = true,
+            ElementKind::TableDelimiter => self.table_delimiter = true,
             ElementKind::ThematicBreak => self.thematic_break = true,
             ElementKind::Html => self.html = true,
             ElementKind::ListMarker => self.list_marker = true,
