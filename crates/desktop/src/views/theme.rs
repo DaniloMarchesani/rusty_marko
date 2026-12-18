@@ -290,29 +290,41 @@ fn visuals(p: &Palette, mut v: Visuals) -> Visuals {
     v
 }
 
+/// Relative luminance (WCAG), from 0 (black) to 1 (white).
+fn luminance(c: Color32) -> f32 {
+    let channel = |v: u8| {
+        let v = f32::from(v) / 255.0;
+        if v <= 0.040_45 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * channel(c.r()) + 0.7152 * channel(c.g()) + 0.0722 * channel(c.b())
+}
+
+/// WCAG contrast ratio, from 1 (none) to 21 (black on white).
+pub fn contrast(a: Color32, b: Color32) -> f32 {
+    let (la, lb) = (luminance(a), luminance(b));
+    (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
+}
+
+/// `color`, moved toward `text` just enough to reach `min` contrast on `background`.
+pub fn readable(color: Color32, background: Color32, text: Color32, min: f32) -> Color32 {
+    let mut t = 0.0;
+    let mut result = color;
+    while contrast(result, background) < min && t < 1.0 {
+        t += 0.05;
+        result = color.lerp_to_gamma(text, t);
+    }
+    result
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     /// WCAG relative luminance of an sRGB color.
-    fn luminance(c: Color32) -> f32 {
-        let channel = |v: u8| {
-            let v = f32::from(v) / 255.0;
-            if v <= 0.040_45 {
-                v / 12.92
-            } else {
-                ((v + 0.055) / 1.055).powf(2.4)
-            }
-        };
-        0.2126 * channel(c.r()) + 0.7152 * channel(c.g()) + 0.0722 * channel(c.b())
-    }
-
-    /// WCAG contrast ratio, from 1 (none) to 21 (black on white).
-    fn contrast(a: Color32, b: Color32) -> f32 {
-        let (la, lb) = (luminance(a), luminance(b));
-        (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
-    }
-
     #[test]
     fn main_text_is_highly_readable() {
         for p in [&LIGHT, &DARK] {

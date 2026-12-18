@@ -11,6 +11,8 @@ use std::{
 };
 
 use eframe::egui::Color32;
+
+use super::theme::{self, DARK, LIGHT};
 use syntect::{
     easy::HighlightLines,
     highlighting::{Theme, ThemeSet},
@@ -19,8 +21,12 @@ use syntect::{
 };
 
 /// syntect's theme for each of our themes: chosen to sit well on our code background.
+/// Colors too faint on it are made darker or lighter, see [`MIN_CONTRAST`].
 const LIGHT_THEME: &str = "InspiredGitHub";
 const DARK_THEME: &str = "base16-ocean.dark";
+
+/// Every token reads at least this well on the code background: WCAG AA for text.
+const MIN_CONTRAST: f32 = 4.5;
 
 /// The color of each token of a code block: byte ranges into the block's code.
 pub type TokenColors = Vec<(Range<usize>, Color32)>;
@@ -70,6 +76,11 @@ fn highlight(language: &str, code: &str, dark: bool) -> Option<TokenColors> {
     let syntaxes = syntaxes();
     let syntax = syntaxes.find_syntax_by_token(language)?;
     let mut highlighter = HighlightLines::new(syntax, theme(dark));
+    let palette = if dark { &DARK } else { &LIGHT };
+    let readable = |color: syntect::highlighting::Color| {
+        let color = Color32::from_rgb(color.r, color.g, color.b);
+        theme::readable(color, palette.code_background, palette.text, MIN_CONTRAST)
+    };
     let mut colors = Vec::new();
     let mut offset = 0;
     for line in LinesWithEndings::from(code) {
@@ -81,7 +92,7 @@ fn highlight(language: &str, code: &str, dark: bool) -> Option<TokenColors> {
             let color = style.foreground;
             let range = offset..offset + piece.len();
             offset += piece.len();
-            colors.push((range, Color32::from_rgb(color.r, color.g, color.b)));
+            colors.push((range, readable(color)));
         }
     }
     Some(colors)
@@ -115,6 +126,55 @@ mod tests {
             colors.colors("rs", code, true).is_some(),
             "extensions work too"
         );
+    }
+
+    #[test]
+    fn every_token_is_readable() {
+        let samples = [
+            (
+                "rust",
+                "// comment\n/// doc\nfn a<'a>(x: &'a str) -> u8 { 1 + 0x2 } // \"s\"\n",
+            ),
+            (
+                "python",
+                "# comment\n@deco\ndef f(a: int = 1) -> None:\n    '''doc'''\n    return f\"{a}\"\n",
+            ),
+            (
+                "js",
+                "/* c */ const a = `t ${b}`; class C extends D { #p = /re/g; }\n",
+            ),
+            ("html", "<!-- c --><a href=\"x\" class='y'>t &amp;</a>\n"),
+            (
+                "css",
+                ".a > #b:hover { color: #fff; margin: 1px !important; }\n",
+            ),
+            (
+                "sh",
+                "# c\nfor f in *.md; do echo \"$f\" | grep -v x; done\n",
+            ),
+            ("json", "{\"a\": [1, true, null, \"s\"]}\n"),
+            ("yaml", "# c\nkey: value\nlist:\n  - 1\n"),
+            ("diff", "--- a\n+++ b\n@@ -1 +1 @@\n-old\n+new\n"),
+        ];
+        let mut colors = CodeColors::default();
+        for dark in [false, true] {
+            let background = if dark {
+                DARK.code_background
+            } else {
+                LIGHT.code_background
+            };
+            for (language, code) in samples {
+                let tokens = colors.colors(language, code, dark).expect(language);
+                for (range, color) in tokens {
+                    let ratio = theme::contrast(*color, background);
+                    assert!(
+                        ratio >= MIN_CONTRAST,
+                        "{language} {:?} dark={dark}: {ratio:.2}",
+                        &code[range.clone()]
+                    );
+                }
+            }
+        }
     }
 
     #[test]
