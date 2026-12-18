@@ -30,7 +30,7 @@ Finished features merge into `develop`. Details in [git-workflow.md](git-workflo
 
 ## Where we are
 
-*Last updated: 2026-12-18 (GFM extensions). Read this first when starting a new session; update it at the end of each one.*
+*Last updated: 2026-12-18 (Markdown extras). Read this first when starting a new session; update it at the end of each one.*
 
 ### Released
 
@@ -51,16 +51,17 @@ Nothing: the last features are done on `develop`, not released yet.
 - **F06 · GFM extensions**: strikethrough, task lists with clickable checkboxes, bare links, links
   opened with `Cmd/Ctrl+click` (web, `#heading`, other `.md` files), footnotes, reference definitions,
   aligned tables, GitHub alerts, YAML front matter.
+- **F26 · Markdown extras**: subscript and superscript, definition lists, `==highlight==`, emoji
+  shortcodes in color.
 
 ### Next steps, in order
 
-1. **F26 · Markdown extras** (in progress): sub/superscript, definition lists, `==highlight==`, emoji.
-2. **F07 · Code highlighting** (`syntect`), the last feature of M2.
-3. **Release `v0.2.0`** with settings, GFM, extras and highlighting.
-4. **Choose an easier install method** for unsigned builds (decision pending, F15). Proposed first:
+1. **F07 · Code highlighting** (`syntect`), the last feature of M2.
+2. **Release `v0.2.0`** with settings, GFM, extras and highlighting.
+3. **Choose an easier install method** for unsigned builds (decision pending, F15). Proposed first:
    install scripts (`curl … | sh` for macOS/Linux, `irm … | iex` for Windows, task 15.1), which avoid the
    Gatekeeper and SmartScreen warnings because the files are not downloaded by a browser.
-5. Optional: a social preview image (1280×640, icon and name) for the repository, uploaded by the owner in
+4. Optional: a social preview image (1280×640, icon and name) for the repository, uploaded by the owner in
    GitHub → Settings → General → Social preview.
 
 ### Decisions taken
@@ -86,6 +87,9 @@ Nothing: the last features are done on `develop`, not released yet.
 - To look at how any Markdown renders without opening a window:
   `MARKDOWN_FILE=file.md SCREENSHOT_DIR=dir cargo test -p rusty-marko-desktop markdown_file -- --ignored`
   (`MARKDOWN_UP=n` moves the cursor up n lines first).
+- Emoji come from the system's emoji font (Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji on most
+  Linux desktops): without one they show as boxes. A few symbols (❤, ⚠) are found first in a text font
+  and drawn in one color. Only checked on macOS.
 
 ---
 
