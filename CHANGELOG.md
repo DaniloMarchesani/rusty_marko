@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Cursor style in the settings: bar `|`, underline `_` or block, blinking like the usual cursor.
 - Strikethrough: `~~text~~` is crossed out, with its tildes hidden like the other markers.
 - Task lists: `- [ ]` and `- [x]` are drawn as checkboxes; click one to check or uncheck it. Done tasks are muted and crossed out.
+- Web addresses (`https://…`, `www.…`) and e-mail addresses written without `<>` are recognized as links.
 
 ### Changed
 
