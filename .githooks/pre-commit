@@ -1,0 +1,8 @@
+#!/bin/sh
+# Runs before every commit: formatting only, so committing stays instant.
+# Turn the hooks on once per clone: git config core.hooksPath .githooks
+# Skip once, in an emergency: git commit --no-verify
+if ! cargo fmt --all --check >/dev/null 2>&1; then
+    echo "pre-commit: the code is not formatted. Run 'cargo fmt' and commit again." >&2
+    exit 1
+fi
