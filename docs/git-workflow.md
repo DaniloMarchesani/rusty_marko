@@ -77,6 +77,19 @@ Once the repository is on GitHub, steps 3 and 5 happen through a Pull Request in
 - A task must be small: ideally a few hours to a couple of days of work.
 - A branch is deleted after it is merged.
 
+## Automatic checks
+
+Git hooks in `.githooks/`, turned on once per clone with `./scripts/install-hooks.sh`:
+
+| Hook | When | Checks | Time |
+|---|---|---|---|
+| `pre-commit` | every commit | `cargo fmt --check` | under a second |
+| `pre-push` | every push | fmt, clippy `-D warnings`, `cargo test`: the CI checks | seconds; longer after big changes, which recompile |
+
+A failing check stops the commit or push. `pre-push` checks the working tree, so uncommitted changes are
+checked too (it warns). `--no-verify` skips the hooks, only for emergencies. GitHub CI (`ci.yml`) runs
+the same checks again on every push and pull request, for clones without the hooks.
+
 ## Pre-merge checklist
 
 - [ ] `cargo fmt --check` reports no differences

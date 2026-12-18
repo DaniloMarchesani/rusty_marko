@@ -79,6 +79,15 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
+Once per clone, turn on the git hooks, which run these checks for you:
+
+```sh
+./scripts/install-hooks.sh
+```
+
+Then formatting is checked before each commit, and formatting, clippy and tests (the same checks as CI)
+before each push. A failing check stops the commit or the push. In an emergency, `--no-verify` skips them.
+
 ## Workspace
 
 | Crate | Path | Role |
