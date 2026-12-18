@@ -268,7 +268,7 @@ Found missing by rendering a document with every GitHub Flavored Markdown featur
   syntax; `Cmd/Ctrl+click` on a footnote jumps to its text
 - [x] **06.6** `gfm/tables` — Aligned tables: columns lined up, pipes and the separator row hidden away
   from the cursor, header in bold, grid lines drawn by the editor
-- [ ] **06.7** `gfm/alerts` — GitHub alerts (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`,
+- [x] **06.7** `gfm/alerts` — GitHub alerts (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`,
   `[!CAUTION]`) as colored quotes with a title
 - [ ] **06.8** `gfm/front-matter` — YAML front matter (`---` block at the top) shown as muted metadata
 
@@ -457,3 +457,4 @@ One row per merged task or feature, and per release.
 | 2026-12-18 | `gfm/open-links` | `link_at` finds a link's destination (written, reference or bare) and sorts it into URL, heading anchor (GitHub slugs, `-1` for repeats) or file; Cmd/Ctrl+click opens URLs with `ctx.open_url`, jumps to headings, opens relative files (`.md` may be left out); pointing hand while Cmd is held over a link |
 | 2026-12-18 | `gfm/references` | `ENABLE_FOOTNOTES`: footnote references and definition labels as small raised accented labels with `[^`/`]` as markers; reference definitions (from `reference_definitions()`, no events) muted; Cmd/Ctrl+click goes from a reference to its note and back |
 | 2026-12-18 | `gfm/tables` | `ENABLE_TABLES`; `services::tables` gives rows, trimmed cells and alignments (delimiter line inferred); pipes and padding are markers; away from the cursor each cell gets leading space from measured column widths, the delimiter line collapses, the editor draws frame, header fill and lines; geometry cached by parse, options and palette |
+| 2026-12-18 | `gfm/alerts` | `ENABLE_GFM` gives the quote kind; `[!KIND]` is a semibold colored title with `[!`/`]` as markers; alert text not dimmed; the editor colors the bar and washes the background with the kind's color (five alert colors added to both palettes) |

@@ -2,10 +2,10 @@
 
 use std::ops::Range;
 
-use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{BlockQuoteKind, Event, Options, Parser, Tag, TagEnd};
 
 use super::{autolink, markers, tables};
-use crate::models::{Element, ElementKind};
+use crate::models::{AlertKind, Element, ElementKind};
 
 /// A link or image whose closing event has not been seen yet.
 struct OpenLink {
@@ -53,6 +53,7 @@ pub(crate) fn options() -> Options {
         | Options::ENABLE_TASKLISTS
         | Options::ENABLE_FOOTNOTES
         | Options::ENABLE_TABLES
+        | Options::ENABLE_GFM
 }
 
 /// Parses CommonMark `text` and returns its elements, ordered by where they start.
@@ -135,8 +136,16 @@ pub fn parse(text: &str) -> Vec<Element> {
                         .into_iter()
                         .for_each(|m| push(m, ElementKind::Marker));
                 }
-                Tag::BlockQuote(_) => {
+                Tag::BlockQuote(kind) => {
                     push(range.clone(), ElementKind::BlockQuote);
+                    if let Some(kind) = kind {
+                        push(range.clone(), ElementKind::Alert(alert_kind(kind)));
+                        if let Some(title) = markers::alert_title(text, range.clone()) {
+                            push(title.clone(), ElementKind::AlertTitle);
+                            push(title.start..title.start + 2, ElementKind::Marker);
+                            push(title.end - 1..title.end, ElementKind::Marker);
+                        }
+                    }
                     markers::quote(text, range)
                         .into_iter()
                         .for_each(|m| push(m, ElementKind::Marker));
@@ -251,6 +260,16 @@ pub fn parse(text: &str) -> Vec<Element> {
     // Stable: an element keeps coming before the markers that start where it starts.
     elements.sort_by_key(|e| e.range.start);
     elements
+}
+
+fn alert_kind(kind: BlockQuoteKind) -> AlertKind {
+    match kind {
+        BlockQuoteKind::Note => AlertKind::Note,
+        BlockQuoteKind::Tip => AlertKind::Tip,
+        BlockQuoteKind::Important => AlertKind::Important,
+        BlockQuoteKind::Warning => AlertKind::Warning,
+        BlockQuoteKind::Caution => AlertKind::Caution,
+    }
 }
 
 /// A table's elements: the table, its header, its delimiter line, and as syntax everything in
@@ -542,6 +561,24 @@ mod tests {
                 ElementKind::TableDelimiter
             ]
         );
+    }
+
+    #[test]
+    fn alerts_are_quotes_with_a_title() {
+        let text = "> [!WARNING]\n> Careful.\n\n> plain\n";
+        assert_eq!(
+            found(text),
+            [
+                (ElementKind::BlockQuote, "> [!WARNING]\n> Careful.\n"),
+                (
+                    ElementKind::Alert(AlertKind::Warning),
+                    "> [!WARNING]\n> Careful.\n"
+                ),
+                (ElementKind::AlertTitle, "[!WARNING]"),
+                (ElementKind::BlockQuote, "> plain\n"),
+            ]
+        );
+        assert_eq!(markers(text), ["> ", "[!", "]", "> ", "> "]);
     }
 
     #[test]

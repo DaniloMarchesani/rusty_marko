@@ -132,6 +132,15 @@ pub fn list_marker(text: &str, range: Range<usize>) -> Option<Range<usize>> {
     followed_by_space(len).then(|| range.start + indent..range.start + indent + len)
 }
 
+/// The `[!KIND]` on the first line of a GitHub alert.
+pub fn alert_title(text: &str, range: Range<usize>) -> Option<Range<usize>> {
+    let source = &text[range.clone()];
+    let first_line = &source[..source.find('\n').unwrap_or(source.len())];
+    let open = first_line.find("[!")?;
+    let close = open + first_line[open..].find(']')?;
+    Some(range.start + open..range.start + close + 1)
+}
+
 /// The `[^label]:` that starts a footnote definition at `start`.
 pub fn footnote_label(text: &str, start: usize) -> Option<Range<usize>> {
     let source = &text[start..];
