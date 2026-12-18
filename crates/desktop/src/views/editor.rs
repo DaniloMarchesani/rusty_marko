@@ -469,6 +469,28 @@ mod tests {
     }
 
     #[test]
+    fn cursor_below_a_heading_has_the_body_height() {
+        let ctx = egui::Context::default();
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let mut cache = EditorCache::new();
+            let mut end_height = |text: &str| {
+                let galley = cache.galley(ui, text, &theme::LIGHT, RenderOptions::default(), 600.0);
+                let end = CCursor::new(CharIndex(text.chars().count()));
+                galley.pos_from_cursor(end).height()
+            };
+            let body = end_height("Some text\n");
+            assert_eq!(end_height("# Title\n"), body);
+            assert_eq!(end_height("## Title\n\n"), body);
+            assert!(
+                end_height("# Title") > body,
+                "on the heading line itself it is tall"
+            );
+        });
+        // Nothing renders here: drop the font atlas updates on purpose.
+        output.textures_delta.clear();
+    }
+
+    #[test]
     fn byte_offsets_account_for_multibyte_characters() {
         assert_eq!(byte_offset("aè☕b", 0), 0);
         assert_eq!(byte_offset("aè☕b", 2), 3);

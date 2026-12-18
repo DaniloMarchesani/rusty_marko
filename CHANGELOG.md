@@ -15,6 +15,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - The document's text is smaller by default (14 points instead of 16); headings, code and the title scale with it.
 
+### Fixed
+
+- On the empty line after a heading, the cursor has the size of normal text instead of the heading's.
+
 ## [0.1.2] - 2026-12-18
 
 ### Added
