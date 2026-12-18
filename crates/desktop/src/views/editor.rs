@@ -70,6 +70,8 @@ pub struct EditorOutput {
     pub changed: bool,
     /// Cursor position as a character index, if the editor has a cursor.
     pub cursor: Option<usize>,
+    /// A link was `Cmd/Ctrl`-clicked: the byte offset clicked, for the app to follow it.
+    pub open_link: Option<usize>,
 }
 
 /// What the editor keeps between frames so that a frame where nothing changed stays cheap,
@@ -299,9 +301,12 @@ fn text_column(
                     if toggled {
                         ui.ctx().request_repaint();
                     }
+                    let open_link = link_under_pointer(ui, &output, buffer.text(), cache)
+                        .filter(|_| output.response.clicked());
                     EditorOutput {
                         changed: output.response.changed() || toggled,
                         cursor: output.cursor_range.map(|range| range.primary.index.0),
+                        open_link,
                     }
                 })
                 .inner;
@@ -352,6 +357,53 @@ fn bullet_dots(
             Shape::circle_filled(center, radius, palette.text_muted)
         })
         .collect()
+}
+
+/// The byte offset of the link under the pointer while `Cmd/Ctrl` is held, if any, showing a
+/// pointing hand over it: the gesture that opens links.
+fn link_under_pointer(
+    ui: &Ui,
+    output: &egui::text_edit::TextEditOutput,
+    text: &str,
+    cache: &mut EditorCache,
+) -> Option<usize> {
+    let command = ui.input(|input| input.modifiers.command);
+    let pointer = ui.input(|input| input.pointer.hover_pos())?;
+    if !command || !output.response.hovered() {
+        return None;
+    }
+    let local = pointer - output.galley_pos;
+    let cursor = output.galley.cursor_from_pos(local);
+    // `cursor_from_pos` snaps to the nearest character: make sure the pointer is on it.
+    let left = output.galley.pos_from_cursor(cursor);
+    let index = if local.x >= left.left() {
+        cursor.index.0
+    } else {
+        cursor.index.0.checked_sub(1)?
+    };
+    let start = output
+        .galley
+        .pos_from_cursor(CCursor::new(CharIndex(index)));
+    let end = output
+        .galley
+        .pos_from_cursor(CCursor::new(CharIndex(index + 1)));
+    let on_glyph = start.left() <= local.x
+        && local.x <= end.left().max(start.left())
+        && start.top() <= local.y
+        && local.y <= start.bottom();
+    if !on_glyph {
+        return None;
+    }
+    let byte = byte_offset(text, index);
+    let spans = cache.highlight.get(text);
+    let on_link = spans
+        .iter()
+        .find(|span| span.range.contains(&byte))
+        .is_some_and(|span| span.style.link);
+    if on_link {
+        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+    }
+    on_link.then_some(byte)
 }
 
 /// Where each concealed checkbox goes, relative to the galley, with the byte of the
@@ -666,6 +718,49 @@ mod tests {
         });
         // Nothing renders here: drop the font atlas updates on purpose.
         output.textures_delta.clear();
+    }
+
+    #[test]
+    fn command_click_on_a_link_asks_to_open_it() {
+        let text = "Go [there](#b) now\n";
+        let state = (Buffer::from_saved(text), EditorCache::new(), None);
+        let mut harness = Harness::new_ui_state(
+            |ui, (buffer, cache, opened): &mut (Buffer, EditorCache, Option<usize>)| {
+                let output = show(ui, buffer, cache, EditorRequest::default());
+                *opened = output.open_link.or(*opened);
+            },
+            state,
+        );
+        harness.run();
+        let galley_origin = harness.state().1.origin;
+        // The middle of "there": about 5 characters in, on the first row.
+        let at = galley_origin + vec2(45.0, 10.0);
+        let click = |harness: &mut Harness<'_, _>, modifiers: egui::Modifiers| {
+            harness.event(egui::Event::ModifiersChanged(modifiers));
+            harness.hover_at(at);
+            harness.event(egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                modifiers,
+            });
+            harness.event(egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                modifiers,
+            });
+            harness.run();
+        };
+        click(&mut harness, egui::Modifiers::NONE);
+        assert_eq!(
+            harness.state().2,
+            None,
+            "a plain click only moves the cursor"
+        );
+        click(&mut harness, egui::Modifiers::COMMAND);
+        let byte = harness.state().2.expect("the link is opened");
+        assert!((4..9).contains(&byte), "inside the link text, got {byte}");
     }
 
     #[test]

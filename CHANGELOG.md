@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Strikethrough: `~~text~~` is crossed out, with its tildes hidden like the other markers.
 - Task lists: `- [ ]` and `- [x]` are drawn as checkboxes; click one to check or uncheck it. Done tasks are muted and crossed out.
 - Web addresses (`https://…`, `www.…`) and e-mail addresses written without `<>` are recognized as links.
+- `Cmd/Ctrl+click` on a link opens it: web and e-mail addresses in the browser or mail app, `#heading` links jump to that heading, links to other `.md` files open them in the editor.
 
 ### Changed
 
