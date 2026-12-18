@@ -217,6 +217,9 @@ fn text_format(style: Style, palette: &Palette, base: f32) -> TextFormat {
         ..TextFormat::default()
     };
 
+    if style.strikethrough {
+        format.strikethrough = Stroke::new(1.0, palette.text);
+    }
     if style.inline_code {
         format.font_id = FontId::monospace(size * CODE_SCALE);
         format.background = palette.code_background;
@@ -252,6 +255,7 @@ fn text_format(style: Style, palette: &Palette, base: f32) -> TextFormat {
         // Syntax recedes so the content stands out; it keeps its size so it stays editable.
         format.color = palette.marker;
         format.underline = Stroke::NONE;
+        format.strikethrough = Stroke::NONE;
     }
     format
 }
@@ -511,6 +515,20 @@ mod tests {
         });
         assert_eq!(format.color, LIGHT.accent);
         assert!(format.underline.width > 0.0);
+    }
+
+    #[test]
+    fn strikethrough_crosses_the_text_but_not_its_tildes() {
+        let struck = Style {
+            strikethrough: true,
+            ..Style::default()
+        };
+        assert!(styled(struck).strikethrough.width > 0.0);
+        let tildes = Style {
+            marker: true,
+            ..struck
+        };
+        assert_eq!(styled(tildes).strikethrough, Stroke::NONE);
     }
 
     #[test]
