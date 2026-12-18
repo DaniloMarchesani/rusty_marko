@@ -263,6 +263,23 @@ pub fn layout_job_with(
             // The hidden `:` leaves the definition indented under its term.
             leading += options.font_size * DEFINITION_INDENT_SCALE;
         }
+        if concealed && span.style.thematic_break {
+            // Invisible but still a line of text: the editor draws the rule across the column.
+            let format = TextFormat {
+                color: Color32::TRANSPARENT,
+                strikethrough: Stroke::NONE,
+                ..text_format(span.style, palette, options.font_size)
+            };
+            append_with_plain_newlines(
+                &mut job,
+                source,
+                leading,
+                format,
+                palette,
+                options.font_size,
+            );
+            continue;
+        }
         if concealed && span.style.emoji {
             // The editor draws the emoji in the room left before the hidden shortcode.
             let room = options.font_size * EMOJI_WIDTH_SCALE;
@@ -418,6 +435,19 @@ pub fn concealed_emoji(
             rusty_marko_core::services::emoji(&text[span.range.clone()])
                 .map(|emoji| (span.range.start, emoji))
         })
+        .collect()
+}
+
+/// Start of each thematic break (`---`) that [`layout_job`] makes invisible, for the editor to
+/// draw as a line across the text column.
+pub fn concealed_rules(spans: &[StyledSpan], options: RenderOptions) -> Vec<usize> {
+    if !options.hide_markers {
+        return Vec::new();
+    }
+    spans
+        .iter()
+        .filter(|span| span.style.thematic_break && !touches(options.cursor, &span.range))
+        .map(|span| span.range.start)
         .collect()
 }
 
@@ -1225,6 +1255,40 @@ mod tests {
         });
         assert_eq!(format.color, LIGHT.accent);
         assert_eq!(format.font_id.family, semibold());
+    }
+
+    #[test]
+    fn rules_away_from_the_cursor_are_left_to_the_editor() {
+        let text = "Intro\n\n---\n\nEnd";
+        let spans = highlight(text);
+        let rule = text.find("---").expect("rule");
+        let away = RenderOptions {
+            hide_markers: true,
+            cursor: Some(0),
+            ..RenderOptions::default()
+        };
+        assert_eq!(concealed_rules(&spans, away), [rule]);
+        let job = layout_job(text, &spans, &LIGHT, away);
+        let dashes = job
+            .sections
+            .iter()
+            .find(|s| s.byte_range.start.0 <= rule && rule < s.byte_range.end.0)
+            .expect("section");
+        assert_eq!(dashes.format.color, Color32::TRANSPARENT);
+        assert_eq!(
+            dashes.format.font_id.size,
+            RenderOptions::default().font_size,
+            "keeps its line"
+        );
+
+        let on_it = RenderOptions {
+            cursor: Some(rule + 1),
+            ..away
+        };
+        assert!(
+            concealed_rules(&spans, on_it).is_empty(),
+            "editable on its line"
+        );
     }
 
     #[test]
