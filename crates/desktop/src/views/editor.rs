@@ -28,12 +28,12 @@ use crate::{
 
 /// Smallest gap between the text and the window edges; leaves room for block decorations.
 const MIN_SIDE_GAP: f32 = 40.0;
-/// Space above the inline title. Leaves the window's top strip, which acts as the title bar
-/// on macOS, free of text.
-const TOP_PADDING: f32 = chrome::HEADER_HEIGHT + 24.0;
-/// Size of the inline title, relative to the body text, and the space under it.
-const INLINE_TITLE_SCALE: f32 = 1.9;
-const INLINE_TITLE_GAP: f32 = 18.0;
+/// Space above the text. Leaves the window's top strip, which acts as the title bar on macOS
+/// and holds the document's name, free of text.
+const TOP_PADDING: f32 = chrome::HEADER_HEIGHT + 16.0;
+/// Size of the document's name in the top strip, and its room from the strip's ends.
+const TITLE_SIZE: f32 = 13.0;
+const TITLE_SIDE_MARGIN: f32 = 80.0;
 /// Space after the last line, so it never sits on the status bar.
 const BOTTOM_PADDING: f32 = 48.0;
 /// How far a code block's box reaches beyond the text, horizontally and vertically.
@@ -59,7 +59,7 @@ pub struct EditorRequest<'a> {
     pub view: ViewOptions,
     /// Where the cursor was last seen, as a character index; decides which line is revealed.
     pub last_cursor: usize,
-    /// Large title shown above the text (not part of it).
+    /// The document's name, shown centered above the text (not part of it).
     pub title: &'a str,
     /// The user's settings: text size and cursor width.
     pub settings: Settings,
@@ -217,15 +217,14 @@ fn text_column(
 
     // Read before the scroll area: inside it the available height is unbounded.
     let viewport_height = ui.available_height();
+    let area = ui.max_rect();
 
-    ScrollArea::vertical()
+    let output = ScrollArea::vertical()
         .auto_shrink(false)
         .show(ui, |ui| {
             let max_width = request.view.text_width.max_points();
             let (side_gap, width) = column_layout(ui.available_width(), max_width);
             ui.add_space(TOP_PADDING);
-            let title_size = request.settings.font_size * INLINE_TITLE_SCALE;
-            inline_title(ui, request.title, title_size, side_gap, width, palette);
             let output = ui
                 .horizontal_top(|ui| {
                     ui.spacing_mut().item_spacing.x = 0.0;
@@ -395,29 +394,36 @@ fn text_column(
             ui.add_space(BOTTOM_PADDING);
             output
         })
-        .inner
+        .inner;
+    centered_title(ui, area, request.title, palette);
+    output
+}
+
+/// The document's name, small and centered in the window's top strip (the title bar on
+/// macOS), above the text: it stays put while the text scrolls under it.
+fn centered_title(ui: &mut Ui, area: Rect, title: &str, palette: &Palette) {
+    let strip = area.with_max_y(area.top() + chrome::HEADER_HEIGHT);
+    // Text scrolled up passes under the strip, not through the name.
+    ui.painter().rect_filled(strip, 0.0, palette.background);
+    let text = RichText::new(title)
+        .font(FontId::new(
+            TITLE_SIZE,
+            egui::FontFamily::Name(theme::SEMIBOLD.into()),
+        ))
+        .color(palette.text_muted);
+    // Clear of the window buttons and the panels' edges on both sides.
+    let width = (strip.width() - 2.0 * TITLE_SIDE_MARGIN).max(0.0);
+    let slot = Rect::from_center_size(strip.center(), vec2(width, strip.height()));
+    ui.put(
+        slot,
+        egui::Label::new(text)
+            .truncate()
+            .selectable(false)
+            .sense(egui::Sense::hover()),
+    );
 }
 
 /// The document's title, large, above the text column.
-fn inline_title(ui: &mut Ui, title: &str, size: f32, side_gap: f32, width: f32, palette: &Palette) {
-    ui.horizontal_top(|ui| {
-        ui.spacing_mut().item_spacing.x = 0.0;
-        ui.add_space(side_gap);
-        let text = RichText::new(title)
-            .font(FontId::new(
-                size,
-                egui::FontFamily::Name(theme::SEMIBOLD.into()),
-            ))
-            .color(palette.text);
-        ui.allocate_ui_with_layout(
-            vec2(width, size * 1.3),
-            egui::Layout::left_to_right(egui::Align::Center),
-            |ui| ui.add(egui::Label::new(text).truncate()),
-        );
-    });
-    ui.add_space(INLINE_TITLE_GAP);
-}
-
 /// A dot in place of each concealed list bullet, in screen coordinates.
 fn bullet_dots(
     galley: &Galley,

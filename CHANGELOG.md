@@ -28,6 +28,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 
 - The document's text is smaller by default (14 points instead of 16); headings, code and the title scale with it.
+- The document's name sits small and centered in the window's top strip, and stays there while the text scrolls; it no longer scrolls away as a large title above the text.
 
 ### Fixed
 
