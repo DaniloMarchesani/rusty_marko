@@ -50,6 +50,10 @@ pub struct App {
     view: ViewOptions,
     /// The user's preferences.
     settings: Settings,
+    /// The settings as last written to disk, to save only when they change.
+    saved_settings: Settings,
+    /// Where the settings are stored; `None` if the system has no place for them.
+    settings_path: Option<PathBuf>,
     /// Title currently shown by the window, so it is only sent again when it changes.
     shown_title: String,
     /// Fade played when the theme changes.
@@ -62,7 +66,14 @@ impl App {
     /// A `file` that does not exist yet starts an empty document that will be saved there.
     pub fn new(cc: &eframe::CreationContext<'_>, file: Option<PathBuf>) -> Self {
         views::theme::install(&cc.egui_ctx);
-        let settings = Settings::default();
+        let settings_path = rusty_marko_storage::settings::default_path();
+        let settings = settings_path
+            .as_deref()
+            .map_or_else(Settings::default, |path| {
+                rusty_marko_storage::settings::load(path)
+                    .inspect_err(|error| dialogs::show_error("Could not read the settings", error))
+                    .unwrap_or_default()
+            });
         views::theme::set_cursor_width(&cc.egui_ctx, settings.cursor_width);
         let document = match file {
             Some(path) if path.exists() => open_or_report(path).unwrap_or_default(),
@@ -88,6 +99,8 @@ impl App {
             pending_cursor: None,
             view: ViewOptions::default(),
             settings,
+            saved_settings: settings,
+            settings_path,
         };
         app.update_outline();
         app
@@ -161,6 +174,24 @@ impl App {
                 None
             }
         }
+    }
+
+    /// Applies changed settings at once, and writes them to disk once the user has let go
+    /// of the control being dragged (a slider changes them on every frame).
+    fn sync_settings(&mut self, ctx: &egui::Context) {
+        if ctx.global_style().visuals.text_cursor.stroke.width != self.settings.cursor_width {
+            views::theme::set_cursor_width(ctx, self.settings.cursor_width);
+        }
+        if self.settings == self.saved_settings || ctx.input(|input| input.pointer.any_down()) {
+            return;
+        }
+        if let Some(path) = &self.settings_path
+            && let Err(error) = rusty_marko_storage::settings::save(path, &self.settings)
+        {
+            dialogs::show_error("Could not save the settings", &error);
+        }
+        // Also after a failure: one error message, not one per frame.
+        self.saved_settings = self.settings;
     }
 
     /// Makes sure unsaved changes are not lost: asks the user to save them, discard them or
@@ -372,6 +403,7 @@ impl eframe::App for App {
 
         // After the editor, so the title reflects this frame's edits.
         self.sync_window_title(ui.ctx());
+        self.sync_settings(ui.ctx());
         self.theme_fade.show(ui.ctx());
     }
 }

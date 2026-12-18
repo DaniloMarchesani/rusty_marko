@@ -2959,6 +2959,7 @@ name = "rusty-marko-storage"
 version = "0.1.2"
 dependencies = [
  "rusty-marko-core",
+ "toml",
 ]
 
 [[package]]
