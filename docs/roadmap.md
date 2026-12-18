@@ -502,3 +502,4 @@ One row per merged task or feature, and per release.
 | 2026-12-18 | `feat/frozen-mint` | Frozen mint becomes the accent (cursor, links, checkboxes, active buttons), darkened to `#0F7B5C` in the light theme for 5.2:1 contrast; azure becomes the decorative color |
 | 2026-12-18 | `feat/centered-title` | The large inline title gives way to the document's name, small and centered in the top strip; text scrolls under the strip |
 | 2026-12-18 | `fix/git-hooks` | `.githooks/` pre-commit (fmt) and pre-push (fmt, clippy, tests); `scripts/install-hooks.sh` |
+| 2026-12-18 | `fix/thematic-break` | `---` away from the cursor: dashes transparent (the line keeps its height), the editor draws a line across the column; text then `---` stays a setext heading, as CommonMark says |
