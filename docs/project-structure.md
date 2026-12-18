@@ -75,7 +75,7 @@ rusty_marko/
             │   ├── chrome.rs   # title-strip height, icon buttons, macOS title-bar integration
             │   ├── ribbon.rs   # thin icon column on the left edge: every control and the ⋯ menu
             │   ├── sidebar.rs  # file explorer panel
-            │   ├── editor.rs   # inline title + text column (TextEdit + layouter), code boxes,
+            │   ├── editor.rs   # centered document name + text column (TextEdit + layouter), code boxes,
             │   │               # quote bars, bullet dots
             │   ├── render.rs   # logical style → fonts, sizes, colors; hides the syntax the
             │   │               # cursor does not touch
