@@ -22,7 +22,7 @@ Finished features merge into `develop`. Details in [git-workflow.md](git-workflo
 |---|---|---|---|
 | M0 | `v0.0.1` | Foundations: project, documentation, empty window | ✅ |
 | M1 | `v0.1.0` | MVP: type, see Markdown rendered live, open and save files | ✅ released 2026-12-17 |
-| M2 | `v0.2.0` | GFM, code highlighting, settings | 🟨 |
+| M2 | `v0.2.0` | GFM, Markdown extras, code highlighting, settings | 🟨 |
 | M3 | `v0.3.0` | Writing tools: search, outline, images, export | ⬜ |
 | M4 | `v1.0.0` | Polish, performance, installers | ⬜ |
 
@@ -30,7 +30,7 @@ Finished features merge into `develop`. Details in [git-workflow.md](git-workflo
 
 ## Where we are
 
-*Last updated: 2026-12-18 (GFM extensions). Read this first when starting a new session; update it at the end of each one.*
+*Last updated: 2026-12-18 (Markdown extras). Read this first when starting a new session; update it at the end of each one.*
 
 ### Released
 
@@ -51,12 +51,13 @@ Nothing: the last features are done on `develop`, not released yet.
 - **F06 · GFM extensions**: strikethrough, task lists with clickable checkboxes, bare links, links
   opened with `Cmd/Ctrl+click` (web, `#heading`, other `.md` files), footnotes, reference definitions,
   aligned tables, GitHub alerts, YAML front matter.
+- **F26 · Markdown extras**: subscript and superscript, definition lists, `==highlight==`, emoji
+  shortcodes in color.
 
 ### Next steps, in order
 
-1. **Release?** F06 and F08 are user-visible: either release now as `v0.1.3`, or finish M2 with F07
-   (code highlighting) and release `v0.2.0` whole. Owner's choice.
-2. **F07 · Code highlighting** (`syntect`), the last feature of M2.
+1. **F07 · Code highlighting** (`syntect`), the last feature of M2.
+2. **Release `v0.2.0`** with settings, GFM, extras and highlighting.
 3. **Choose an easier install method** for unsigned builds (decision pending, F15). Proposed first:
    install scripts (`curl … | sh` for macOS/Linux, `irm … | iex` for Windows, task 15.1), which avoid the
    Gatekeeper and SmartScreen warnings because the files are not downloaded by a browser.
@@ -83,11 +84,12 @@ Nothing: the last features are done on `develop`, not released yet.
   `NSWorkspace.icon(forFile:)` in a Swift script instead.
 - Tables wider than the text column wrap their rows and lose their alignment: a horizontal scroll or
   narrower cells would be needed.
-- `==highlight==`, sub/superscript, `:emoji:` and definition lists are not GitHub Flavored Markdown and
-  stay plain text (Backlog). Images are F09.
 - To look at how any Markdown renders without opening a window:
   `MARKDOWN_FILE=file.md SCREENSHOT_DIR=dir cargo test -p rusty-marko-desktop markdown_file -- --ignored`
   (`MARKDOWN_UP=n` moves the cursor up n lines first).
+- Emoji come from the system's emoji font (Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji on most
+  Linux desktops): without one they show as boxes. A few symbols (❤, ⚠) are found first in a text font
+  and drawn in one color. Only checked on macOS.
 
 ---
 
@@ -284,8 +286,8 @@ Found missing by rendering a document with every GitHub Flavored Markdown featur
   `[!CAUTION]`) as colored quotes with a title
 - [x] **06.8** `gfm/front-matter` — YAML front matter (`---` block at the top) shown as muted metadata
 
-Not GitHub Flavored Markdown, kept for later (see Backlog): `==highlight==`, `H~2~O` and `x^2^`,
-`:emoji:` shortcodes, definition lists. Images are F09, math formulas are in the Backlog.
+Not GitHub Flavored Markdown, planned in F26: `==highlight==`, `H~2~O` and `x^2^`, `:emoji:`
+shortcodes, definition lists. Images are F09, math formulas are in the Backlog.
 
 ### F07 · Code highlighting — ⬜
 Branch: `feat/highlight`
@@ -305,6 +307,19 @@ Branch: `feat/settings` — first round: the editor's font size (14 px by defaul
 - ⏸️ **08.6** `settings/recent-files` — Later: recent files list and reopening the last file
 
 **Done when:** the font size and cursor width chosen in the settings window apply at once and are still there after a restart.
+
+### F26 · Markdown extras — ✅
+Branch: `feat/extras` — syntax beyond GitHub Flavored Markdown, common in other editors (Obsidian,
+Typora, Pandoc). Files using it still open anywhere; other apps show the syntax as plain text.
+
+- [x] **26.1** `extras/sub-superscript` — `H~2~O` and `x^2^`, small and lowered or raised (`~~text~~`
+  stays strikethrough; a single `~` now means subscript)
+- [x] **26.2** `extras/definition-lists` — `Term` then `: definition`: term in bold, definition indented
+- [x] **26.3** `extras/highlight` — `==text==` on a colored background
+- [x] **26.4** `extras/emoji` — `:smile:` shortcodes shown as the emoji (egui draws emoji in one color)
+
+**Done when:** each of these renders live like the rest of the syntax, its markers hidden away from the
+cursor.
 
 ---
 
@@ -353,9 +368,6 @@ Ideas not yet planned:
 - Tabs for multiple open files
 - Focus mode (only the current paragraph highlighted)
 - Math formulas (LaTeX)
-- `==highlight==`, subscript (`H~2~O`) and superscript (`x^2^`)
-- `:emoji:` shortcodes
-- Definition lists
 - Mermaid diagrams
 - Spell checking
 - Pure source mode (Markdown without styles)
@@ -472,3 +484,8 @@ One row per merged task or feature, and per release.
 | 2026-12-18 | `gfm/alerts` | `ENABLE_GFM` gives the quote kind; `[!KIND]` is a semibold colored title with `[!`/`]` as markers; alert text not dimmed; the editor colors the bar and washes the background with the kind's color (five alert colors added to both palettes) |
 | 2026-12-18 | `gfm/front-matter` | Front matter detected only at the start (pulldown-cmark's metadata option finds it anywhere); blanked out before parsing so offsets stay; shown as a muted monospace box labelled yaml |
 | 2026-12-18 | `feat/gfm` | GitHub Flavored Markdown: strikethrough, task lists, bare links, opening links, footnotes and reference definitions, aligned tables, alerts, front matter; hidden syntax no longer leaves gaps |
+| 2026-12-18 | `extras/sub-superscript` | `ENABLE_SUBSCRIPT`/`ENABLE_SUPERSCRIPT` (single `~` no longer strikes) plus an own in-word scanner (Pandoc rule, no spaces) for `H~2~O`/`x^2^`, which the parser treats like `_`; drawn at 0.75 size in a short box aligned to the row's bottom or top; footnote labels raised the same way |
+| 2026-12-18 | `extras/definition-lists` | `ENABLE_DEFINITION_LIST`: terms semibold, each definition's `:` and spaces a marker that, once hidden, leaves leading space so the definition sits indented |
+| 2026-12-18 | `extras/highlight` | Own scanner for `==text==` on one line, outside code, HTML and front matter (so it may hold other styles); soft yellow background, a new palette color |
+| 2026-12-18 | `extras/emoji` | `emojis` crate (GitHub shortcodes; MIT OR Apache-2.0 and Unicode-3.0) finds `:name:` in plain text; away from the cursor the shortcode hides and leaves room where the editor draws the emoji; epaint `color_fonts` on, so eframe's system font fallback draws them in color (screenshots register the system fonts themselves) |
+| 2026-12-18 | `feat/extras` | Subscript and superscript, definition lists, `==highlight==`, emoji shortcodes in color |

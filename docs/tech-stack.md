@@ -23,6 +23,9 @@ Each one is added when the matching [roadmap](roadmap.md) feature is developed.
 | `thiserror` 2.0 | Typed domain errors in `core` (replaced `anyhow`) | F16 ✅ |
 | `rfd` 0.18 | Native open/save dialogs and message boxes | F05 ✅ |
 | `serde` + `toml` | Settings stored in `settings.toml` (serde derives in `core`, TOML in `storage`) | F08 ✅ |
+| `emojis` 0.9 | GitHub emoji shortcodes (`:rocket:` → 🚀). MIT OR Apache-2.0, data under Unicode-3.0 | F26 ✅ |
+| `epaint` 0.38 (`color_fonts`) | Not used directly: turns on color glyphs, so emoji from the system font (found by eframe's default `system_fonts`) are drawn in color | F26 ✅ |
+| `egui_system_font_provider` 0.38 (tests) | Screenshots install the system font fallback themselves, as eframe does for a real window | F26 ✅ |
 | `syntect` | Syntax highlighting in code blocks | F07 |
 | `ropey` | Efficient buffer for very large files (if needed) | F14 |
 | `notify` | Reload the file when it changes outside the app | F14 |
@@ -43,6 +46,8 @@ Each one is added when the matching [roadmap](roadmap.md) feature is developed.
 | Date | Decision |
 |---|---|
 | 2026-12-17 | Chose egui/eframe and pulldown-cmark for the first version |
+| 2026-12-18 | Our own scanners where pulldown-cmark falls short: bare autolinks, in-word sub/superscript, `==highlight==`, emoji shortcodes, front matter only at the top |
+| 2026-12-18 | Emoji from the system font (no bundled emoji font): color, nothing added to the download |
 | 2026-12-17 | Added `eframe` 0.38.1 and `pulldown-cmark` 0.13.6 (without default features) |
 | 2026-12-17 | Bundled Inter and JetBrains Mono (SIL OFL 1.1, licenses next to the files) for a modern look; indigo accent, light and dark palettes checked for WCAG contrast by unit tests |
 | 2026-12-17 | Added `rfd` 0.18 and `anyhow` 1.0 for file management; saves are atomic (temporary file + rename) |

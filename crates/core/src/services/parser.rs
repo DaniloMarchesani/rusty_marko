@@ -4,7 +4,11 @@ use std::{borrow::Cow, ops::Range};
 
 use pulldown_cmark::{BlockQuoteKind, Event, Options, Parser, Tag, TagEnd};
 
-use super::{autolink, markers, tables};
+use super::{
+    autolink, emoji, mark, markers,
+    scripts::{self, Script},
+    tables,
+};
 use crate::models::{AlertKind, Element, ElementKind};
 
 /// A link or image whose closing event has not been seen yet.
@@ -66,6 +70,12 @@ pub(crate) fn parsable(text: &str) -> Cow<'_, str> {
     }
 }
 
+/// `range` without the line breaks and blank lines at its end.
+fn trim_end_lines(text: &str, range: Range<usize>) -> Range<usize> {
+    let kept = text[range.clone()].trim_end_matches(['\n', '\r']).len();
+    range.start..range.start + kept
+}
+
 /// The backslash of an escape like `\*` right before `start`, if there is one.
 ///
 /// The parser leaves the backslash out of the text it reports, so the text starts just
@@ -87,6 +97,10 @@ pub(crate) fn options() -> Options {
         | Options::ENABLE_FOOTNOTES
         | Options::ENABLE_TABLES
         | Options::ENABLE_GFM
+        // A single `~` is a subscript, not strikethrough (which stays `~~`).
+        | Options::ENABLE_SUBSCRIPT
+        | Options::ENABLE_SUPERSCRIPT
+        | Options::ENABLE_DEFINITION_LIST
 }
 
 /// Parses CommonMark `text` and returns its elements, ordered by where they start.
@@ -163,6 +177,17 @@ pub fn parse(text: &str) -> Vec<Element> {
                         .into_iter()
                         .for_each(|m| push(m, ElementKind::Marker));
                 }
+                Tag::Subscript | Tag::Superscript => {
+                    let kind = if matches!(tag, Tag::Subscript) {
+                        ElementKind::Subscript
+                    } else {
+                        ElementKind::Superscript
+                    };
+                    push(range.clone(), kind);
+                    markers::delimiters(range, 1)
+                        .into_iter()
+                        .for_each(|m| push(m, ElementKind::Marker));
+                }
                 Tag::CodeBlock(_) => {
                     in_code_block = true;
                     push(range.clone(), ElementKind::CodeBlock);
@@ -208,6 +233,16 @@ pub fn parse(text: &str) -> Vec<Element> {
                     });
                 }
                 Tag::HtmlBlock => push(range, ElementKind::Html),
+                Tag::DefinitionListTitle => {
+                    push(trim_end_lines(text, range), ElementKind::DefinitionTerm);
+                }
+                Tag::DefinitionListDefinition => {
+                    let detail = trim_end_lines(text, range);
+                    if let Some(marker) = markers::definition_marker(text, detail.start) {
+                        push(marker, ElementKind::Marker);
+                    }
+                    push(detail, ElementKind::DefinitionDetail);
+                }
                 Tag::FootnoteDefinition(_) => {
                     if let Some(label) = markers::footnote_label(text, range.start) {
                         push(label.start..label.end, ElementKind::Footnote);
@@ -265,7 +300,39 @@ pub fn parse(text: &str) -> Vec<Element> {
     }
 
     for run in text_runs.into_iter().filter(|run| !run.is_empty()) {
-        for link in autolink::autolinks(&text[run.clone()]) {
+        let links = autolink::autolinks(&text[run.clone()]);
+        for (script, kind) in scripts::scripts(&text[run.clone()]) {
+            let inside_link = links
+                .iter()
+                .any(|link| link.start < script.end && script.start < link.end);
+            if inside_link {
+                continue;
+            }
+            let range = run.start + script.start..run.start + script.end;
+            let kind = match kind {
+                Script::Sub => ElementKind::Subscript,
+                Script::Super => ElementKind::Superscript,
+            };
+            for marker in markers::delimiters(range.clone(), 1) {
+                elements.push(Element {
+                    range: marker,
+                    kind: ElementKind::Marker,
+                });
+            }
+            elements.push(Element { range, kind });
+        }
+        for code in emoji::shortcodes(&text[run.clone()]) {
+            let inside_link = links
+                .iter()
+                .any(|link| link.start < code.end && code.start < link.end);
+            if !inside_link {
+                elements.push(Element {
+                    range: run.start + code.start..run.start + code.end,
+                    kind: ElementKind::Emoji,
+                });
+            }
+        }
+        for link in links {
             elements.push(Element {
                 range: run.start + link.start..run.start + link.end,
                 kind: ElementKind::Link,
@@ -281,6 +348,36 @@ pub fn parse(text: &str) -> Vec<Element> {
     }
     for table in tables::tables(text) {
         table_elements(&table, &mut elements);
+    }
+
+    // Highlights may hold other styles (`==**b**==`), so they are found in the source, away
+    // from code, HTML and front matter.
+    let mut excluded: Vec<Range<usize>> = elements
+        .iter()
+        .filter(|e| {
+            matches!(
+                e.kind,
+                ElementKind::InlineCode
+                    | ElementKind::CodeBlock
+                    | ElementKind::Html
+                    | ElementKind::FrontMatter
+            )
+        })
+        .map(|e| e.range.clone())
+        .collect();
+    excluded.sort_by_key(|range| range.start);
+    for highlight in mark::highlights(text, &excluded) {
+        let marks = markers::delimiters(highlight.clone(), 2);
+        elements.push(Element {
+            range: highlight,
+            kind: ElementKind::Highlight,
+        });
+        for marker in marks {
+            elements.push(Element {
+                range: marker,
+                kind: ElementKind::Marker,
+            });
+        }
     }
 
     // A task's bullet (`- [ ]`) is syntax: the checkbox stands for it. Its space goes with it.
@@ -641,6 +738,62 @@ mod tests {
             ]
         );
         assert!(front_matter("---\nnever closed\n").is_none());
+    }
+
+    #[test]
+    fn subscript_and_superscript() {
+        let text = "H~2~O, x^2^, a ~b~ c and ~~gone~~";
+        assert_eq!(
+            found(text),
+            [
+                (ElementKind::Subscript, "~2~"),
+                (ElementKind::Superscript, "^2^"),
+                (ElementKind::Subscript, "~b~"),
+                (ElementKind::Strikethrough, "~~gone~~"),
+            ]
+        );
+        assert_eq!(markers(text), ["~", "~", "^", "^", "~", "~", "~~", "~~"]);
+    }
+
+    #[test]
+    fn a_tilde_in_an_address_is_not_a_subscript() {
+        let text = "see https://a.com/~me/x~y";
+        assert_eq!(found(text), [(ElementKind::Link, "https://a.com/~me/x~y")]);
+    }
+
+    #[test]
+    fn definition_lists() {
+        let text = "Apple\n: A red fruit.\n:   A company.\n\nafter";
+        assert_eq!(
+            found(text),
+            [
+                (ElementKind::DefinitionTerm, "Apple"),
+                (ElementKind::DefinitionDetail, ": A red fruit."),
+                (ElementKind::DefinitionDetail, ":   A company."),
+            ]
+        );
+        assert_eq!(markers(text), [": ", ":   "]);
+    }
+
+    #[test]
+    fn highlights_outside_code() {
+        let text = "a ==b== `==c==` ==**d**==\n\n```\n==e==\n```\n";
+        let kinds: Vec<_> = found(text)
+            .into_iter()
+            .filter(|(kind, _)| *kind == ElementKind::Highlight)
+            .map(|(_, source)| source)
+            .collect();
+        assert_eq!(kinds, ["==b==", "==**d**=="]);
+    }
+
+    #[test]
+    fn emoji_shortcodes_in_text_only() {
+        let text = "Hi :wave: `:wave:` https://a.com/:wave:";
+        let emoji: Vec<_> = found(text)
+            .into_iter()
+            .filter(|(kind, _)| *kind == ElementKind::Emoji)
+            .collect();
+        assert_eq!(emoji, [(ElementKind::Emoji, ":wave:")]);
     }
 
     #[test]

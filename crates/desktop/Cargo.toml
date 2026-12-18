@@ -13,12 +13,14 @@ path = "src/main.rs"
 [dependencies]
 eframe.workspace = true
 egui-phosphor.workspace = true
+epaint.workspace = true
 rusty-marko-core.workspace = true
 rusty-marko-storage.workspace = true
 rfd.workspace = true
 
 [dev-dependencies]
 egui_kittest.workspace = true
+egui_system_font_provider.workspace = true
 image.workspace = true
 
 [build-dependencies]

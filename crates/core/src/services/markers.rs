@@ -132,6 +132,15 @@ pub fn list_marker(text: &str, range: Range<usize>) -> Option<Range<usize>> {
     followed_by_space(len).then(|| range.start + indent..range.start + indent + len)
 }
 
+/// The `:` (and the spaces after it) that starts a definition at `start`.
+pub fn definition_marker(text: &str, start: usize) -> Option<Range<usize>> {
+    let source = &text[start..];
+    let indent = source.len() - source.trim_start_matches(' ').len();
+    let rest = source[indent..].strip_prefix(':')?;
+    let spaces = rest.len() - rest.trim_start_matches([' ', '\t']).len();
+    Some(start + indent..start + indent + 1 + spaces)
+}
+
 /// The `[!KIND]` on the first line of a GitHub alert.
 pub fn alert_title(text: &str, range: Range<usize>) -> Option<Range<usize>> {
     let source = &text[range.clone()];

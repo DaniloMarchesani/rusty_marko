@@ -23,6 +23,10 @@ const HEADING_LINE_SPACING: f32 = 1.3;
 const CODE_SCALE: f32 = 0.9;
 /// Size of a footnote's label, raised like a superscript, relative to the text around it.
 const FOOTNOTE_SCALE: f32 = 0.75;
+/// Size of subscript and superscript text, relative to the text around it.
+const SCRIPT_SCALE: f32 = 0.75;
+/// Height of the box a subscript or superscript is aligned in, relative to its size.
+const SCRIPT_LINE_HEIGHT: f32 = 1.15;
 /// Font size of each heading level (H1 to H6), relative to body text.
 const HEADING_SCALE: [f32; 6] = [2.0, 1.6, 1.35, 1.2, 1.05, 1.0];
 
@@ -47,6 +51,10 @@ impl Default for RenderOptions {
     }
 }
 
+/// Room left for an emoji in place of its hidden `:shortcode:`, relative to the text size.
+pub const EMOJI_WIDTH_SCALE: f32 = 1.3;
+/// How far a definition (`: text`) is indented once its `:` is hidden, relative to the text size.
+const DEFINITION_INDENT_SCALE: f32 = 1.6;
 /// Space between a table cell's content and the column's edges, relative to the text size.
 const CELL_PADDING_SCALE: f32 = 0.8;
 
@@ -195,11 +203,22 @@ pub fn layout_job_with_tables(
             job.append(source, 0.0, hidden_format());
             continue;
         }
-        let leading = leadings.get(&span.range.start).copied().unwrap_or(0.0);
+        let mut leading = leadings.get(&span.range.start).copied().unwrap_or(0.0);
         let editing = editing_table
             .as_ref()
             .is_some_and(|table| span.style.table && table.contains(&span.range.start));
         let concealed = options.hide_markers && !editing && !touches(options.cursor, &span.range);
+        if concealed && span.style.definition_detail && span.style.marker && source.starts_with(':')
+        {
+            // The hidden `:` leaves the definition indented under its term.
+            leading += options.font_size * DEFINITION_INDENT_SCALE;
+        }
+        if concealed && span.style.emoji {
+            // The editor draws the emoji in the room left before the hidden shortcode.
+            let room = options.font_size * EMOJI_WIDTH_SCALE;
+            job.append(source, leading + room, hidden_format());
+            continue;
+        }
         let format = if concealed && is_hideable(span.style) {
             hidden_format()
         } else if concealed && (is_bullet(span.style, source) || span.style.task.is_some()) {
@@ -274,6 +293,26 @@ pub fn concealed_bullets(text: &str, spans: &[StyledSpan], options: RenderOption
         .filter(|span| is_bullet(span.style, &text[span.range.clone()]))
         .filter(|span| !touches(options.cursor, &span.range))
         .map(|span| span.range.start)
+        .collect()
+}
+
+/// The `:shortcode:`s that [`layout_job`] hides for the editor to draw as emoji: where each
+/// starts, and its emoji.
+pub fn concealed_emoji(
+    text: &str,
+    spans: &[StyledSpan],
+    options: RenderOptions,
+) -> Vec<(usize, &'static str)> {
+    if !options.hide_markers {
+        return Vec::new();
+    }
+    spans
+        .iter()
+        .filter(|span| span.style.emoji && !touches(options.cursor, &span.range))
+        .filter_map(|span| {
+            rusty_marko_core::services::emoji(&text[span.range.clone()])
+                .map(|emoji| (span.range.start, emoji))
+        })
         .collect()
 }
 
@@ -415,12 +454,16 @@ fn text_format(style: Style, palette: &Palette, base: f32) -> TextFormat {
         Some(level) => (base * heading_scale(level), HEADING_LINE_SPACING),
         None => (base, LINE_SPACING),
     };
-    let family =
-        if style.heading.is_some() || style.strong || style.list_marker || style.table_header {
-            semibold()
-        } else {
-            FontFamily::Proportional
-        };
+    let family = if style.heading.is_some()
+        || style.strong
+        || style.list_marker
+        || style.table_header
+        || style.definition_term
+    {
+        semibold()
+    } else {
+        FontFamily::Proportional
+    };
     let mut format = TextFormat {
         font_id: FontId::new(size, family),
         // Computed from the surrounding size so code or markers never change the row height.
@@ -430,6 +473,20 @@ fn text_format(style: Style, palette: &Palette, base: f32) -> TextFormat {
         ..TextFormat::default()
     };
 
+    if style.highlight {
+        format.background = palette.highlight;
+        format.background_corner_radius = CornerRadius::same(3);
+    }
+    if style.subscript || style.superscript {
+        format.font_id.size = size * SCRIPT_SCALE;
+        // A short box, pushed to the top or bottom of the row: the shift is the room left over.
+        format.line_height = Some(size * SCRIPT_SCALE * SCRIPT_LINE_HEIGHT);
+        format.valign = if style.subscript {
+            Align::BOTTOM
+        } else {
+            Align::TOP
+        };
+    }
     if style.strikethrough {
         format.strikethrough = Stroke::new(1.0, palette.text);
     }
@@ -482,6 +539,7 @@ fn text_format(style: Style, palette: &Palette, base: f32) -> TextFormat {
     }
     if style.footnote {
         format.font_id = FontId::new(size * FOOTNOTE_SCALE, semibold());
+        format.line_height = Some(size * FOOTNOTE_SCALE * SCRIPT_LINE_HEIGHT);
         format.valign = Align::TOP;
     }
     if style.definition {
@@ -929,6 +987,67 @@ mod tests {
         });
         assert_eq!(format.font_id.family, FontFamily::Monospace);
         assert_eq!(format.color, LIGHT.text_muted);
+    }
+
+    #[test]
+    fn subscripts_sit_low_and_superscripts_high() {
+        let body = styled(Style::default()).font_id.size;
+        let sub = styled(Style {
+            subscript: true,
+            ..Style::default()
+        });
+        let sup = styled(Style {
+            superscript: true,
+            ..Style::default()
+        });
+        assert!(sub.font_id.size < body && sup.font_id.size < body);
+        assert_eq!(sub.valign, Align::BOTTOM);
+        assert_eq!(sup.valign, Align::TOP);
+    }
+
+    #[test]
+    fn definitions_are_indented_under_a_bold_term() {
+        let text = "Term\n: Meaning\n";
+        let job = hiding(text, None);
+        let marker = job
+            .sections
+            .iter()
+            .find(|s| s.byte_range.start.0 == 5)
+            .expect("the definition's marker");
+        assert!(marker.leading_space > 0.0);
+        assert!(hidden_at(&job, 5));
+        assert_eq!(job.sections[0].format.font_id.family, semibold());
+        // With the cursor on the definition, its `:` shows and nothing is indented.
+        let editing = hiding(text, Some(6));
+        assert!(editing.sections.iter().all(|s| s.leading_space == 0.0));
+    }
+
+    #[test]
+    fn highlights_have_a_background() {
+        let format = styled(Style {
+            highlight: true,
+            ..Style::default()
+        });
+        assert_eq!(format.background, LIGHT.highlight);
+    }
+
+    #[test]
+    fn shortcodes_hide_and_leave_room_for_the_emoji() {
+        let text = "Hi :wave: there";
+        let options = |cursor| RenderOptions {
+            hide_markers: true,
+            cursor,
+            ..RenderOptions::default()
+        };
+        let spans = highlight(text);
+        assert_eq!(concealed_emoji(text, &spans, options(None)), [(3, "👋")]);
+        let job = hiding(text, None);
+        assert!(hidden_at(&job, 3));
+        let section = job.sections.iter().find(|s| s.byte_range.start.0 == 3);
+        assert!(section.is_some_and(|s| s.leading_space > 0.0));
+        // The cursor on it shows the shortcode, to edit it.
+        assert!(concealed_emoji(text, &spans, options(Some(5))).is_empty());
+        assert!(!hidden_at(&hiding(text, Some(5)), 3));
     }
 
     #[test]

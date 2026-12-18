@@ -13,6 +13,14 @@ pub enum ElementKind {
     Strong,
     /// `~~text~~` (GitHub Flavored Markdown).
     Strikethrough,
+    /// `==highlighted==`.
+    Highlight,
+    /// A known `:shortcode:`, shown as its emoji.
+    Emoji,
+    /// `H~2~O`.
+    Subscript,
+    /// `x^2^`.
+    Superscript,
     /// `` `code` ``.
     InlineCode,
     /// Fenced or indented code block.
@@ -32,6 +40,10 @@ pub enum ElementKind {
     Footnote,
     /// A link reference definition: `[id]: https://… "title"`.
     Definition,
+    /// The term of a definition list (the line before `: definition`).
+    DefinitionTerm,
+    /// A definition of a term, `: text`, its `:` included.
+    DefinitionDetail,
     /// YAML front matter: a block between `---` lines at the very start of the document.
     FrontMatter,
     /// A whole table.
@@ -81,6 +93,10 @@ pub struct Style {
     pub emphasis: bool,
     pub strong: bool,
     pub strikethrough: bool,
+    pub highlight: bool,
+    pub emoji: bool,
+    pub subscript: bool,
+    pub superscript: bool,
     pub inline_code: bool,
     pub code_block: bool,
     pub quote: bool,
@@ -91,6 +107,8 @@ pub struct Style {
     pub image: bool,
     pub footnote: bool,
     pub definition: bool,
+    pub definition_term: bool,
+    pub definition_detail: bool,
     pub front_matter: bool,
     pub table: bool,
     pub table_header: bool,
@@ -115,6 +133,10 @@ impl Style {
             ElementKind::Emphasis => self.emphasis = true,
             ElementKind::Strong => self.strong = true,
             ElementKind::Strikethrough => self.strikethrough = true,
+            ElementKind::Highlight => self.highlight = true,
+            ElementKind::Emoji => self.emoji = true,
+            ElementKind::Subscript => self.subscript = true,
+            ElementKind::Superscript => self.superscript = true,
             ElementKind::InlineCode => self.inline_code = true,
             ElementKind::CodeBlock => self.code_block = true,
             ElementKind::BlockQuote => self.quote = true,
@@ -124,6 +146,8 @@ impl Style {
             ElementKind::Image => self.image = true,
             ElementKind::Footnote => self.footnote = true,
             ElementKind::Definition => self.definition = true,
+            ElementKind::DefinitionTerm => self.definition_term = true,
+            ElementKind::DefinitionDetail => self.definition_detail = true,
             ElementKind::FrontMatter => self.front_matter = true,
             ElementKind::Table => self.table = true,
             ElementKind::TableHeader => self.table_header = true,
