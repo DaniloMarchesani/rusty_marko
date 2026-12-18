@@ -30,6 +30,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The document's text is smaller by default (14 points instead of 16); headings, code and the title scale with it.
 - Frozen mint is now the main color (cursor, links, checkboxes, active buttons); azure moves to quote bars and the selection.
 - The document's name sits small and centered in the window's top strip, and stays there while the text scrolls; it no longer scrolls away as a large title above the text.
+- The "Start writing…" hint of an empty document is lighter and in italics, and the cursor lines up with it.
 
 ### Fixed
 

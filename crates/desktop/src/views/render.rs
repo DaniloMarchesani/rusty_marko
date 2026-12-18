@@ -361,6 +361,15 @@ pub fn layout_job_with(
     job
 }
 
+/// The hint shown in an empty document: body text, so it lines up with the cursor and with
+/// what will be typed, but faint and in italics.
+pub fn placeholder_job(text: &str, palette: &Palette, font_size: f32) -> LayoutJob {
+    let mut format = text_format(Style::default(), palette, font_size);
+    format.italics = true;
+    format.color = palette.text_muted.gamma_multiply(PLACEHOLDER_OPACITY);
+    LayoutJob::single_section(text.to_owned(), format)
+}
+
 /// The empty line that keeps a horizontal rule apart from the text above it (or it would
 /// underline the text into a heading) takes no room: the rule sits right under the text.
 fn collapse_rule_separators(job: &mut LayoutJob, text: &str, spans: &[StyledSpan]) {
@@ -718,6 +727,9 @@ fn fence_language(block: &str) -> Option<&str> {
 fn is_hideable(style: Style) -> bool {
     style.marker
 }
+
+/// How much of the muted text color the empty document's hint keeps: fainter than any text.
+const PLACEHOLDER_OPACITY: f32 = 0.6;
 
 /// Size of hidden syntax: small enough that even a long link address takes no visible room
 /// (at 1 point each character still took half a point).
