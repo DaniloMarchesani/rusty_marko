@@ -22,7 +22,7 @@ Finished features merge into `develop`. Details in [git-workflow.md](git-workflo
 |---|---|---|---|
 | M0 | `v0.0.1` | Foundations: project, documentation, empty window | ✅ |
 | M1 | `v0.1.0` | MVP: type, see Markdown rendered live, open and save files | ✅ released 2026-12-17 |
-| M2 | `v0.2.0` | GFM, code highlighting, settings | 🟨 |
+| M2 | `v0.2.0` | GFM, Markdown extras, code highlighting, settings | 🟨 |
 | M3 | `v0.3.0` | Writing tools: search, outline, images, export | ⬜ |
 | M4 | `v1.0.0` | Polish, performance, installers | ⬜ |
 
@@ -54,13 +54,13 @@ Nothing: the last features are done on `develop`, not released yet.
 
 ### Next steps, in order
 
-1. **Release?** F06 and F08 are user-visible: either release now as `v0.1.3`, or finish M2 with F07
-   (code highlighting) and release `v0.2.0` whole. Owner's choice.
+1. **F26 · Markdown extras** (in progress): sub/superscript, definition lists, `==highlight==`, emoji.
 2. **F07 · Code highlighting** (`syntect`), the last feature of M2.
-3. **Choose an easier install method** for unsigned builds (decision pending, F15). Proposed first:
+3. **Release `v0.2.0`** with settings, GFM, extras and highlighting.
+4. **Choose an easier install method** for unsigned builds (decision pending, F15). Proposed first:
    install scripts (`curl … | sh` for macOS/Linux, `irm … | iex` for Windows, task 15.1), which avoid the
    Gatekeeper and SmartScreen warnings because the files are not downloaded by a browser.
-4. Optional: a social preview image (1280×640, icon and name) for the repository, uploaded by the owner in
+5. Optional: a social preview image (1280×640, icon and name) for the repository, uploaded by the owner in
    GitHub → Settings → General → Social preview.
 
 ### Decisions taken
@@ -83,8 +83,6 @@ Nothing: the last features are done on `develop`, not released yet.
   `NSWorkspace.icon(forFile:)` in a Swift script instead.
 - Tables wider than the text column wrap their rows and lose their alignment: a horizontal scroll or
   narrower cells would be needed.
-- `==highlight==`, sub/superscript, `:emoji:` and definition lists are not GitHub Flavored Markdown and
-  stay plain text (Backlog). Images are F09.
 - To look at how any Markdown renders without opening a window:
   `MARKDOWN_FILE=file.md SCREENSHOT_DIR=dir cargo test -p rusty-marko-desktop markdown_file -- --ignored`
   (`MARKDOWN_UP=n` moves the cursor up n lines first).
@@ -284,8 +282,8 @@ Found missing by rendering a document with every GitHub Flavored Markdown featur
   `[!CAUTION]`) as colored quotes with a title
 - [x] **06.8** `gfm/front-matter` — YAML front matter (`---` block at the top) shown as muted metadata
 
-Not GitHub Flavored Markdown, kept for later (see Backlog): `==highlight==`, `H~2~O` and `x^2^`,
-`:emoji:` shortcodes, definition lists. Images are F09, math formulas are in the Backlog.
+Not GitHub Flavored Markdown, planned in F26: `==highlight==`, `H~2~O` and `x^2^`, `:emoji:`
+shortcodes, definition lists. Images are F09, math formulas are in the Backlog.
 
 ### F07 · Code highlighting — ⬜
 Branch: `feat/highlight`
@@ -305,6 +303,19 @@ Branch: `feat/settings` — first round: the editor's font size (14 px by defaul
 - ⏸️ **08.6** `settings/recent-files` — Later: recent files list and reopening the last file
 
 **Done when:** the font size and cursor width chosen in the settings window apply at once and are still there after a restart.
+
+### F26 · Markdown extras — 🟨
+Branch: `feat/extras` — syntax beyond GitHub Flavored Markdown, common in other editors (Obsidian,
+Typora, Pandoc). Files using it still open anywhere; other apps show the syntax as plain text.
+
+- [ ] **26.1** `extras/sub-superscript` — `H~2~O` and `x^2^`, small and lowered or raised (`~~text~~`
+  stays strikethrough; a single `~` now means subscript)
+- [ ] **26.2** `extras/definition-lists` — `Term` then `: definition`: term in bold, definition indented
+- [ ] **26.3** `extras/highlight` — `==text==` on a colored background
+- [ ] **26.4** `extras/emoji` — `:smile:` shortcodes shown as the emoji (egui draws emoji in one color)
+
+**Done when:** each of these renders live like the rest of the syntax, its markers hidden away from the
+cursor.
 
 ---
 
@@ -353,9 +364,6 @@ Ideas not yet planned:
 - Tabs for multiple open files
 - Focus mode (only the current paragraph highlighted)
 - Math formulas (LaTeX)
-- `==highlight==`, subscript (`H~2~O`) and superscript (`x^2^`)
-- `:emoji:` shortcodes
-- Definition lists
 - Mermaid diagrams
 - Spell checking
 - Pure source mode (Markdown without styles)
