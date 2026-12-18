@@ -73,6 +73,8 @@ Nothing: the last features are done on `develop`, not released yet.
   reconsider when the app is meant for people other than the owner (F15).
 - App icon: the "hash" concept (azure and mint `#` on a dark rounded square). Concepts compared on a
   private design canvas.
+- Local git hooks (`.githooks/`, turned on with `./scripts/install-hooks.sh`): fmt before each commit,
+  the CI checks before each push. Turned on in the owner's clone.
 - After a release, `main` is merged back into `develop` (not the release branch), so GitHub does not show
   `develop` behind `main`.
 
