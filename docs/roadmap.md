@@ -259,7 +259,7 @@ Branch: `feat/gfm`
 
 Found missing by rendering a document with every GitHub Flavored Markdown feature (2026-12-18).
 
-- [ ] **06.1** `gfm/strikethrough` — `~~text~~` crossed out, the tildes hidden like other markers
+- [x] **06.1** `gfm/strikethrough` — `~~text~~` crossed out, the tildes hidden like other markers
 - [ ] **06.2** `gfm/task-lists` — `- [ ]` and `- [x]` drawn as checkboxes, toggled with a click
 - [ ] **06.3** `gfm/autolinks` — Bare `https://…`, `www.…` and e-mail addresses recognized as links
 - [ ] **06.4** `gfm/open-links` — `Cmd/Ctrl+click` opens a link: web addresses in the browser, `#heading`
@@ -450,3 +450,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `settings/cursor-style` | CursorStyle (bar, underline, block) in Settings and settings.toml; views::cursor places the cursor on the text's height and paints underline/block over egui's hidden bar, blinking like egui; picker and shaped sample in the window (width disabled for block); editor refocused when settings close; tests never touch the real settings file; cursor screenshots |
 | 2026-12-18 | `feat/settings` | Cursor style merged into `develop` |
 | 2026-12-18 | `fix/cursor-while-typing` | Underline/block cursor was clipped to the text area while typing (painted with the scroll area's clip now); the bar is drawn by the editor too, on the letters' height; empty-document fallback; ignored GPU regression test checks the cursor after every typed character |
+| 2026-12-18 | `gfm/strikethrough` | Strikethrough parsed with `ENABLE_STRIKETHROUGH`, tildes as markers, crossed out in the text color |

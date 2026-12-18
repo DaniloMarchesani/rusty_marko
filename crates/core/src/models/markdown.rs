@@ -11,6 +11,8 @@ pub enum ElementKind {
     Emphasis,
     /// `**text**` or `__text__`.
     Strong,
+    /// `~~text~~` (GitHub Flavored Markdown).
+    Strikethrough,
     /// `` `code` ``.
     InlineCode,
     /// Fenced or indented code block.
@@ -47,6 +49,7 @@ pub struct Style {
     pub heading: Option<u8>,
     pub emphasis: bool,
     pub strong: bool,
+    pub strikethrough: bool,
     pub inline_code: bool,
     pub code_block: bool,
     pub quote: bool,
@@ -67,6 +70,7 @@ impl Style {
             ElementKind::Heading(level) => self.heading = Some(level),
             ElementKind::Emphasis => self.emphasis = true,
             ElementKind::Strong => self.strong = true,
+            ElementKind::Strikethrough => self.strikethrough = true,
             ElementKind::InlineCode => self.inline_code = true,
             ElementKind::CodeBlock => self.code_block = true,
             ElementKind::BlockQuote => self.quote = true,

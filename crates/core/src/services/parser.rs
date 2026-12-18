@@ -47,6 +47,11 @@ fn escape_before(text: &str, start: usize) -> Option<Range<usize>> {
     (escapes_punctuation && !backslash_is_escaped).then(|| start - 1..start)
 }
 
+/// The Markdown extensions understood on top of CommonMark (GitHub Flavored Markdown).
+fn options() -> Options {
+    Options::ENABLE_STRIKETHROUGH
+}
+
 /// Parses CommonMark `text` and returns its elements, ordered by where they start.
 ///
 /// Elements can nest (a link inside a heading, markers inside both); ranges are byte
@@ -56,7 +61,7 @@ pub fn parse(text: &str) -> Vec<Element> {
     let mut open_links: Vec<OpenLink> = Vec::new();
     let mut push = |range: Range<usize>, kind: ElementKind| elements.push(Element { range, kind });
 
-    for (event, range) in Parser::new_ext(text, Options::empty()).into_offset_iter() {
+    for (event, range) in Parser::new_ext(text, options()).into_offset_iter() {
         let is_link_boundary = matches!(
             event,
             Event::Start(Tag::Link { .. } | Tag::Image { .. })
@@ -82,6 +87,14 @@ pub fn parse(text: &str) -> Vec<Element> {
                     };
                     push(range.clone(), kind);
                     markers::delimiters(range, width)
+                        .into_iter()
+                        .for_each(|m| push(m, ElementKind::Marker));
+                }
+                Tag::Strikethrough => {
+                    push(range.clone(), ElementKind::Strikethrough);
+                    let source = &text[range.clone()];
+                    let tildes = source.len() - source.trim_start_matches('~').len();
+                    markers::delimiters(range, tildes.max(1))
                         .into_iter()
                         .for_each(|m| push(m, ElementKind::Marker));
                 }
@@ -311,6 +324,16 @@ mod tests {
                 .windows(2)
                 .all(|w| w[0].range.start <= w[1].range.start)
         );
+    }
+
+    #[test]
+    fn strikethrough_with_its_tildes() {
+        assert_eq!(
+            found("a ~~gone~~ b"),
+            [(ElementKind::Strikethrough, "~~gone~~")]
+        );
+        assert_eq!(markers("~~gone~~"), ["~~", "~~"]);
+        assert_eq!(markers("~one~"), ["~", "~"]);
     }
 
     #[test]
