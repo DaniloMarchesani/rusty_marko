@@ -48,7 +48,7 @@ fn escape_before(text: &str, start: usize) -> Option<Range<usize>> {
 }
 
 /// The Markdown extensions understood on top of CommonMark (GitHub Flavored Markdown).
-fn options() -> Options {
+pub(crate) fn options() -> Options {
     Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS
 }
 

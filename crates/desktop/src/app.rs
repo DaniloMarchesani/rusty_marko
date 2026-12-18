@@ -5,7 +5,7 @@ use std::{borrow::Cow, path::PathBuf};
 use eframe::egui;
 use rusty_marko_core::{
     models::Settings,
-    services::{self as core_services, OutlineItem},
+    services::{self as core_services, LinkTarget, OutlineItem},
 };
 
 use crate::{
@@ -188,6 +188,37 @@ impl App {
         }
     }
 
+    /// Opens what a link points to: a web page in the browser, a heading of this document, or
+    /// another document. Returns where the cursor should go, if it moves.
+    fn follow_link(&mut self, ctx: &egui::Context, target: LinkTarget) -> Option<usize> {
+        match target {
+            LinkTarget::Url(url) => {
+                ctx.open_url(egui::OpenUrl::new_tab(url));
+                None
+            }
+            LinkTarget::Heading(anchor) => self.heading_cursor(&anchor),
+            LinkTarget::File { path, heading } => {
+                let base = self
+                    .document
+                    .path
+                    .as_deref()
+                    .and_then(std::path::Path::parent)
+                    .or(self.explorer.root());
+                let cursor = self.apply(Action::OpenPath(linked_file(base, &path)))?;
+                heading
+                    .and_then(|anchor| self.heading_cursor(&anchor))
+                    .or(Some(cursor))
+            }
+        }
+    }
+
+    /// Character index of the heading with this anchor in the open document.
+    fn heading_cursor(&self, anchor: &str) -> Option<usize> {
+        let text = self.document.buffer.text();
+        let byte = core_services::find_heading(text, anchor)?;
+        Some(text[..byte].chars().count())
+    }
+
     /// Applies changed settings at once, and writes them to disk once the user has let go
     /// of the control being dragged (a slider changes them on every frame).
     fn sync_settings(&mut self, ctx: &egui::Context) {
@@ -298,6 +329,22 @@ fn complete_heading(
 }
 
 /// Opens `path`, showing an error dialog if that fails.
+/// The file a link's `path` names, relative to `base` (the document's folder). A path without
+/// an extension may mean a Markdown file (`[notes](notes)` for `notes.md`).
+fn linked_file(base: Option<&std::path::Path>, path: &str) -> PathBuf {
+    let path = PathBuf::from(path);
+    let full = match base {
+        Some(base) if path.is_relative() => base.join(&path),
+        _ => path,
+    };
+    let markdown = full.with_extension("md");
+    if full.extension().is_none() && !full.exists() && markdown.exists() {
+        markdown
+    } else {
+        full
+    }
+}
+
 fn open_or_report(path: PathBuf) -> Option<DocumentState> {
     DocumentState::open(path)
         .inspect_err(|error| dialogs::show_error("Could not open the file", error))
@@ -389,6 +436,15 @@ impl eframe::App for App {
         let length_before = buffer.text().len();
         let output = views::editor::show(ui, buffer, &mut self.editor_cache, request);
         self.focus_editor = false;
+        if let Some(byte) = output.open_link {
+            let target = core_services::link_at(self.document.buffer.text(), byte);
+            if let Some(cursor) = target.and_then(|target| self.follow_link(ui.ctx(), target)) {
+                self.pending_cursor = Some(cursor);
+                self.focus_editor = true;
+            }
+            ui.ctx().request_repaint();
+        }
+        let buffer = &mut self.document.buffer;
 
         if output.changed {
             let mut cursor = output
@@ -432,6 +488,27 @@ mod tests {
     use rusty_marko_core::models::Buffer;
 
     use super::*;
+
+    #[test]
+    fn linked_files_resolve_from_the_document_folder() {
+        let dir = std::env::temp_dir().join("rusty_marko_links");
+        std::fs::create_dir_all(dir.join("sub")).expect("create dir");
+        std::fs::write(dir.join("sub/notes.md"), "# Notes\n").expect("write");
+        assert_eq!(
+            linked_file(Some(&dir), "sub/notes.md"),
+            dir.join("sub/notes.md")
+        );
+        assert_eq!(
+            linked_file(Some(&dir), "sub/notes"),
+            dir.join("sub/notes.md"),
+            "the extension may be left out"
+        );
+        assert_eq!(
+            linked_file(Some(&dir), "/abs/a.md"),
+            PathBuf::from("/abs/a.md")
+        );
+        assert_eq!(linked_file(None, "a.md"), PathBuf::from("a.md"));
+    }
 
     fn typed(before: &str, character: char) -> (Option<usize>, String) {
         let mut buffer = Buffer::new();
