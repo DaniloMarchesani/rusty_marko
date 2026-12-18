@@ -5,13 +5,12 @@
 
 use std::sync::Arc;
 
+use rusty_marko_core::models::{AlertKind, Settings};
+
 use eframe::egui::{
     self, Color32, Context, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Margin,
     Shadow, Stroke, Style, TextStyle, Theme, ThemePreference, Visuals,
 };
-
-/// Font size of the document text in the editor.
-pub const EDITOR_FONT_SIZE: f32 = 16.0;
 
 /// Font family name of the semibold UI font, used for headings.
 pub const SEMIBOLD: &str = "Inter-SemiBold";
@@ -49,9 +48,9 @@ pub struct Palette {
     pub text: Color32,
     /// Secondary text: status bar, hints, Markdown markers.
     pub text_muted: Color32,
-    /// Brand color, frozen azure: cursor, links, list bullets, active buttons.
+    /// Brand color, frozen mint: cursor, links, list bullets, active buttons.
     pub accent: Color32,
-    /// Second brand color, frozen mint: quote bars and the text selection. Decorative only,
+    /// Second brand color, frozen azure: quote bars and the text selection. Decorative only,
     /// never used for text.
     pub accent_soft: Color32,
     /// Background behind inline code and code blocks.
@@ -60,9 +59,27 @@ pub struct Palette {
     pub marker: Color32,
     /// Shadow under floating panels.
     pub shadow: Color32,
+    /// GitHub alerts: note, tip, important, warning, caution.
+    pub alerts: [Color32; 5],
+    /// Behind `==highlighted==` text: a highlighter's soft yellow.
+    pub highlight: Color32,
 }
 
-/// Light theme: white page, soft gray side panels, azure and mint accents.
+impl Palette {
+    /// The color of an alert of `kind`: its bar and its title.
+    pub fn alert(&self, kind: AlertKind) -> Color32 {
+        let index = match kind {
+            AlertKind::Note => 0,
+            AlertKind::Tip => 1,
+            AlertKind::Important => 2,
+            AlertKind::Warning => 3,
+            AlertKind::Caution => 4,
+        };
+        self.alerts[index]
+    }
+}
+
+/// Light theme: white page, soft gray side panels, mint and azure accents.
 pub const LIGHT: Palette = Palette {
     background: Color32::from_rgb(0xFF, 0xFF, 0xFF),
     sidebar: Color32::from_rgb(0xF6, 0xF6, 0xF6),
@@ -72,14 +89,23 @@ pub const LIGHT: Palette = Palette {
     pressed: Color32::from_rgb(0xE1, 0xE1, 0xE1),
     text: Color32::from_rgb(0x22, 0x22, 0x22),
     text_muted: Color32::from_rgb(0x6A, 0x6A, 0x6A),
-    accent: Color32::from_rgb(0x1C, 0x72, 0xAE),
-    accent_soft: Color32::from_rgb(0x5C, 0xCB, 0x9F),
+    accent: Color32::from_rgb(0x0F, 0x7B, 0x5C),
+    accent_soft: Color32::from_rgb(0x6C, 0xB4, 0xE4),
     code_background: Color32::from_rgb(0xF5, 0xF5, 0xF5),
     marker: Color32::from_rgb(0xB0, 0xB0, 0xB0),
     shadow: Color32::from_black_alpha(22),
+    // The note takes our azure; the others follow GitHub's meaning of each color.
+    alerts: [
+        Color32::from_rgb(0x1C, 0x72, 0xAE),
+        Color32::from_rgb(0x1A, 0x7F, 0x37),
+        Color32::from_rgb(0x82, 0x50, 0xDF),
+        Color32::from_rgb(0x9A, 0x67, 0x00),
+        Color32::from_rgb(0xCF, 0x22, 0x2E),
+    ],
+    highlight: Color32::from_rgb(0xFC, 0xEE, 0x9E),
 };
 
-/// Dark theme: neutral charcoal page, slightly lighter side panels, azure and mint accents.
+/// Dark theme: neutral charcoal page, slightly lighter side panels, mint and azure accents.
 pub const DARK: Palette = Palette {
     background: Color32::from_rgb(0x1E, 0x1E, 0x1E),
     sidebar: Color32::from_rgb(0x26, 0x26, 0x26),
@@ -89,11 +115,19 @@ pub const DARK: Palette = Palette {
     pressed: Color32::from_rgb(0x3D, 0x3D, 0x3D),
     text: Color32::from_rgb(0xDC, 0xDD, 0xDE),
     text_muted: Color32::from_rgb(0x99, 0x99, 0x99),
-    accent: Color32::from_rgb(0x6C, 0xC4, 0xF2),
-    accent_soft: Color32::from_rgb(0x7F, 0xE0, 0xBE),
+    accent: Color32::from_rgb(0x8E, 0xE6, 0xCB),
+    accent_soft: Color32::from_rgb(0x6C, 0xC4, 0xF2),
     code_background: Color32::from_rgb(0x27, 0x27, 0x27),
     marker: Color32::from_rgb(0x5C, 0x5C, 0x5C),
     shadow: Color32::from_black_alpha(90),
+    alerts: [
+        Color32::from_rgb(0x6C, 0xC4, 0xF2),
+        Color32::from_rgb(0x3F, 0xB9, 0x50),
+        Color32::from_rgb(0xAB, 0x7D, 0xF8),
+        Color32::from_rgb(0xD2, 0x99, 0x22),
+        Color32::from_rgb(0xF8, 0x51, 0x49),
+    ],
+    highlight: Color32::from_rgb(0x5A, 0x4D, 0x1C),
 };
 
 /// Returns the palette of a theme.
@@ -110,6 +144,11 @@ pub fn install(ctx: &Context) {
     ctx.set_style_of(Theme::Light, style(&LIGHT, Visuals::light()));
     ctx.set_style_of(Theme::Dark, style(&DARK, Visuals::dark()));
     ctx.set_theme(ThemePreference::System);
+}
+
+/// Sets the width of the text cursor, in both themes.
+pub fn set_cursor_width(ctx: &Context, width: f32) {
+    ctx.all_styles_mut(|style| style.visuals.text_cursor.stroke.width = width);
 }
 
 /// Inter for the interface, JetBrains Mono for code, Phosphor for icons. egui's default fonts
@@ -204,7 +243,7 @@ fn visuals(p: &Palette, mut v: Visuals) -> Visuals {
 
     v.selection.bg_fill = p.accent_soft.gamma_multiply(0.35);
     v.selection.stroke = Stroke::new(1.0, p.accent);
-    v.text_cursor.stroke = Stroke::new(2.0, p.accent);
+    v.text_cursor.stroke = Stroke::new(Settings::DEFAULT_CURSOR_WIDTH, p.accent);
 
     v.window_corner_radius = CornerRadius::same(WINDOW_RADIUS);
     v.menu_corner_radius = CornerRadius::same(MENU_RADIUS);
@@ -251,29 +290,41 @@ fn visuals(p: &Palette, mut v: Visuals) -> Visuals {
     v
 }
 
+/// Relative luminance (WCAG), from 0 (black) to 1 (white).
+fn luminance(c: Color32) -> f32 {
+    let channel = |v: u8| {
+        let v = f32::from(v) / 255.0;
+        if v <= 0.040_45 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * channel(c.r()) + 0.7152 * channel(c.g()) + 0.0722 * channel(c.b())
+}
+
+/// WCAG contrast ratio, from 1 (none) to 21 (black on white).
+pub fn contrast(a: Color32, b: Color32) -> f32 {
+    let (la, lb) = (luminance(a), luminance(b));
+    (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
+}
+
+/// `color`, moved toward `text` just enough to reach `min` contrast on `background`.
+pub fn readable(color: Color32, background: Color32, text: Color32, min: f32) -> Color32 {
+    let mut t = 0.0;
+    let mut result = color;
+    while contrast(result, background) < min && t < 1.0 {
+        t += 0.05;
+        result = color.lerp_to_gamma(text, t);
+    }
+    result
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     /// WCAG relative luminance of an sRGB color.
-    fn luminance(c: Color32) -> f32 {
-        let channel = |v: u8| {
-            let v = f32::from(v) / 255.0;
-            if v <= 0.040_45 {
-                v / 12.92
-            } else {
-                ((v + 0.055) / 1.055).powf(2.4)
-            }
-        };
-        0.2126 * channel(c.r()) + 0.7152 * channel(c.g()) + 0.0722 * channel(c.b())
-    }
-
-    /// WCAG contrast ratio, from 1 (none) to 21 (black on white).
-    fn contrast(a: Color32, b: Color32) -> f32 {
-        let (la, lb) = (luminance(a), luminance(b));
-        (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
-    }
-
     #[test]
     fn main_text_is_highly_readable() {
         for p in [&LIGHT, &DARK] {

@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.1.2"
+version = "0.2.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/DaniloMarchesani/rusty_marko"
@@ -12,11 +12,21 @@ repository = "https://github.com/DaniloMarchesani/rusty_marko"
 [workspace.dependencies]
 eframe = "0.38.1"
 egui-phosphor = "0.15.0"
+emojis = "0.9.1"
+# Only to turn on emoji in color (eframe does not expose the feature): the system emoji font
+# (Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji) is found by eframe's `system_fonts`.
+epaint = { version = "0.38.1", features = ["color_fonts"] }
 pulldown-cmark = { version = "0.13.6", default-features = false }
 rfd = "0.18.0"
+serde = { version = "1.0.230", features = ["derive"] }
+# Pure Rust: no Oniguruma (C), regexes by fancy-regex; syntaxes and themes built in.
+syntect = { version = "5.3.0", default-features = false, features = ["default-syntaxes", "default-themes", "regex-fancy", "parsing"] }
+toml = "1.2.3"
 
 # Testing.
 egui_kittest = { version = "0.38.1", features = ["eframe", "snapshot", "wgpu"] }
+# The test harness skips eframe's window setup: screenshots add the system fonts themselves.
+egui_system_font_provider = "0.38.1"
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 thiserror = "2.0.21"
 

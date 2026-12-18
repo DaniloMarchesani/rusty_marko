@@ -1,0 +1,15 @@
+#!/bin/sh
+# Runs before every push: the same checks as CI (.github/workflows/ci.yml), so a push
+# that would turn CI red is stopped here.
+# Skip once, in an emergency: git push --no-verify
+set -e
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+    echo "pre-push: note: uncommitted changes are checked too, not only what is pushed." >&2
+fi
+echo "pre-push: formatting..." >&2
+cargo fmt --all --check
+echo "pre-push: clippy..." >&2
+cargo clippy --all-targets --locked --quiet -- -D warnings
+echo "pre-push: tests..." >&2
+cargo test --locked --quiet
+echo "pre-push: all checks passed." >&2

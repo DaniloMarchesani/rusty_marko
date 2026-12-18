@@ -22,7 +22,7 @@ Finished features merge into `develop`. Details in [git-workflow.md](git-workflo
 |---|---|---|---|
 | M0 | `v0.0.1` | Foundations: project, documentation, empty window | ✅ |
 | M1 | `v0.1.0` | MVP: type, see Markdown rendered live, open and save files | ✅ released 2026-12-17 |
-| M2 | `v0.2.0` | GFM, code highlighting, settings | ⬜ |
+| M2 | `v0.2.0` | GFM, Markdown extras, code highlighting, settings | ✅ |
 | M3 | `v0.3.0` | Writing tools: search, outline, images, export | ⬜ |
 | M4 | `v1.0.0` | Polish, performance, installers | ⬜ |
 
@@ -30,36 +30,33 @@ Finished features merge into `develop`. Details in [git-workflow.md](git-workflo
 
 ## Where we are
 
-*Last updated: 2026-12-17. Read this first when starting a new session; update it at the end of each one.*
+*Last updated: 2026-12-18 (v0.2.0). Read this first when starting a new session; update it at the end of each one.*
 
 ### Released
 
-- **`v0.1.0`** (M1 · MVP) and **`v0.1.1`** (first downloadable release) are on `main`, tagged.
-- [GitHub Release v0.1.1](https://github.com/DaniloMarchesani/rusty_marko/releases/tag/v0.1.1) has the
-  macOS universal `.dmg`, the Windows `.zip` and the Linux `.tar.gz`, built by `release.yml`. The `.dmg` was
-  downloaded and checked on a Mac (universal binary, launches); Windows and Linux were never tried on a
-  real machine.
+- **`v0.1.0`** (M1 · MVP), **`v0.1.1`** (first downloads), **`v0.1.2`** (app icon) and **`v0.2.0`**
+  (M2 · GFM and customization) are on `main`, tagged; `develop` contains `main`.
+- `v0.2.0`: Settings window (font size, cursor style and width), GitHub Flavored Markdown (F06), Markdown
+  extras (F26), code highlighting (F07), frozen mint as the main color, the document name centered in
+  the top strip, Typora-like `---` (a rule, never an accidental heading), git hooks for development.
+- GitHub Releases carry a macOS universal `.dmg`, a Windows `.zip` and a Linux `.tar.gz`, built by
+  `release.yml`. The Windows and Linux builds were never run on a real machine.
 
-### Done on `develop`, not released yet
+### In progress
 
-Listed under `Unreleased` in [CHANGELOG.md](../CHANGELOG.md):
-
-- **F25 · App icon** (the "hash" concept), on macOS, Windows, the window and the Linux archive. The
-  Windows part (`build.rs` + `winresource`) only builds on GitHub's Windows runner: it has not run yet.
-- README: correct first-launch steps for the unsigned builds (`fix/readme-install`).
-
-`develop` may be ahead of `origin/develop`: check with `git status -sb` and push only with the owner's OK.
+Nothing.
 
 ### Next steps, in order
 
-1. **Push `develop`** to GitHub (CI runs `fmt`, `clippy`, `test`).
-2. **Release `v0.1.2`** with the icon, following [releasing.md](releasing.md): push `release/0.1.2` first
-   and wait for the dry run, which is the first real build of the Windows icon. If GitHub has no macOS
-   runner free, the macOS job stays queued: re-run it from the Actions page.
-3. **Choose an easier install method** for unsigned builds (decision pending, see F15 below). Proposed
-   first: install scripts (`curl … | sh` for macOS/Linux, `irm … | iex` for Windows), which avoid the
+1. **M3 · Writing tools**, starting with table editing (a new feature: insert a table, Tab between
+   cells, Enter for a new row, add/remove rows and columns, realign the pipes), then F13 formatting
+   shortcuts, F10 find and replace, F09 images, F12 export.
+2. **Choose an easier install method** for unsigned builds (decision pending, F15). Proposed first:
+   install scripts (`curl … | sh` for macOS/Linux, `irm … | iex` for Windows, task 15.1), which avoid the
    Gatekeeper and SmartScreen warnings because the files are not downloaded by a browser.
-4. **Start M2** with F06 (GFM extensions), then F07 and F08.
+3. F08 later rounds: 08.5 (theme, text width, font in Settings) and 08.6 (recent files).
+4. Optional: a social preview image (1280×640, icon and name) for the repository, uploaded by the owner in
+   GitHub → Settings → General → Social preview.
 
 ### Decisions taken
 
@@ -68,6 +65,11 @@ Listed under `Unreleased` in [CHANGELOG.md](../CHANGELOG.md):
   reconsider when the app is meant for people other than the owner (F15).
 - App icon: the "hash" concept (azure and mint `#` on a dark rounded square). Concepts compared on a
   private design canvas.
+- Local git hooks (`.githooks/`, turned on with `./scripts/install-hooks.sh`): fmt before each commit,
+  the CI checks before each push. Turned on in the owner's clone.
+- Main color: frozen mint (`#0F7B5C` light, `#8EE6CB` dark, at least 4.5:1); azure is decorative
+  (quote bars, selection) and stays in the icon and NOTE alerts. The document's name is small and
+  centered in the top strip, instead of a large title above the text.
 - After a release, `main` is merged back into `develop` (not the release branch), so GitHub does not show
   `develop` behind `main`.
 
@@ -79,6 +81,14 @@ Listed under `Unreleased` in [CHANGELOG.md](../CHANGELOG.md):
   Runner").
 - `qlmanage` hangs when asked for an app's thumbnail: to see an app's Finder icon, render it with
   `NSWorkspace.icon(forFile:)` in a Swift script instead.
+- Tables wider than the text column wrap their rows and lose their alignment: a horizontal scroll or
+  narrower cells would be needed.
+- To look at how any Markdown renders without opening a window:
+  `MARKDOWN_FILE=file.md SCREENSHOT_DIR=dir cargo test -p rusty-marko-desktop markdown_file -- --ignored`
+  (`MARKDOWN_UP=n` moves the cursor up n lines first).
+- Emoji come from the system's emoji font (Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji on most
+  Linux desktops): without one they show as boxes. A few symbols (❤, ⚠) are found first in a text font
+  and drawn in one color. Only checked on macOS.
 
 ---
 
@@ -257,26 +267,58 @@ Branch: `feat/icon` — the "hash" concept: a `#` in the app's azure and mint on
 
 ## M2 — GFM and customization (`v0.2.0`)
 
-### F06 · GFM extensions — ⬜
+### F06 · GFM extensions — ✅
 Branch: `feat/gfm`
 
-- [ ] **06.1** `gfm/strikethrough` — Strikethrough
-- [ ] **06.2** `gfm/task-lists` — Task lists with clickable checkboxes
-- [ ] **06.3** `gfm/tables` — Aligned tables
-- [ ] **06.4** `gfm/autolinks` — Links without `<>`, opened in the browser with `Cmd/Ctrl+click`
+Found missing by rendering a document with every GitHub Flavored Markdown feature (2026-12-18).
 
-### F07 · Code highlighting — ⬜
+- [x] **06.1** `gfm/strikethrough` — `~~text~~` crossed out, the tildes hidden like other markers
+- [x] **06.2** `gfm/task-lists` — `- [ ]` and `- [x]` drawn as checkboxes, toggled with a click
+- [x] **06.3** `gfm/autolinks` — Bare `https://…`, `www.…` and e-mail addresses recognized as links
+- [x] **06.4** `gfm/open-links` — `Cmd/Ctrl+click` opens a link: web addresses in the browser, `#heading`
+  anchors scroll to the heading, relative `.md` paths open in the editor
+- [x] **06.5** `gfm/references` — Reference definitions (`[id]: url`) and footnotes (`[^1]`) styled as
+  syntax; `Cmd/Ctrl+click` on a footnote jumps to its text
+- [x] **06.6** `gfm/tables` — Aligned tables: columns lined up, pipes and the separator row hidden away
+  from the cursor, header in bold, grid lines drawn by the editor
+- [x] **06.7** `gfm/alerts` — GitHub alerts (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`,
+  `[!CAUTION]`) as colored quotes with a title
+- [x] **06.8** `gfm/front-matter` — YAML front matter (`---` block at the top) shown as muted metadata
+
+Not GitHub Flavored Markdown, planned in F26: `==highlight==`, `H~2~O` and `x^2^`, `:emoji:`
+shortcodes, definition lists. Images are F09, math formulas are in the Backlog.
+
+### F07 · Code highlighting — ✅
 Branch: `feat/highlight`
 
-- [ ] **07.1** `highlight/syntect` — Integrate `syntect` in code blocks that declare a language
-- [ ] **07.2** `highlight/themes` — Highlighting theme consistent with the light or dark theme
+- [x] **07.1** `highlight/syntect` — Integrate `syntect` in code blocks that declare a language
+- [x] **07.2** `highlight/themes` — Highlighting theme consistent with the light or dark theme
 
-### F08 · Settings — ⬜
-Branch: `feat/settings`
+### F08 · Settings — 🟨
+Branch: `feat/settings` — first round: the editor's font size (14 px by default) and cursor width
 
-- [ ] **08.1** `settings/config-file` — TOML config file in the user's config folder
-- [ ] **08.2** `settings/window` — Settings window: font, size, theme, text width
-- [ ] **08.3** `settings/recent-files` — Recent files list and reopening the last file
+- [x] **08.1** `settings/model` — `Settings` in core (font size, cursor width, limits, defaults); the editor and the cursor follow them; body text 14 px by default
+- [x] **08.2** `settings/config-file` — `settings.toml` in the user's config folder, read at startup and written when a setting changes
+- [x] **08.3** `settings/window` — Settings window (ribbon button, menu, `Cmd/Ctrl+,`) with live sliders and "Reset to defaults"
+- [x] **08.4** `settings/docs` — Documentation
+- [x] **08.7** `settings/cursor-style` — Cursor shape in the settings: bar `|`, underline `_` or block, drawn by the editor with the usual blinking
+- ⏸️ **08.5** `settings/more` — Later: theme, text width and the editor font in the settings window
+- ⏸️ **08.6** `settings/recent-files` — Later: recent files list and reopening the last file
+
+**Done when:** the font size and cursor width chosen in the settings window apply at once and are still there after a restart.
+
+### F26 · Markdown extras — ✅
+Branch: `feat/extras` — syntax beyond GitHub Flavored Markdown, common in other editors (Obsidian,
+Typora, Pandoc). Files using it still open anywhere; other apps show the syntax as plain text.
+
+- [x] **26.1** `extras/sub-superscript` — `H~2~O` and `x^2^`, small and lowered or raised (`~~text~~`
+  stays strikethrough; a single `~` now means subscript)
+- [x] **26.2** `extras/definition-lists` — `Term` then `: definition`: term in bold, definition indented
+- [x] **26.3** `extras/highlight` — `==text==` on a colored background
+- [x] **26.4** `extras/emoji` — `:smile:` shortcodes shown as the emoji (egui draws emoji in one color)
+
+**Done when:** each of these renders live like the rest of the syntax, its markers hidden away from the
+cursor.
 
 ---
 
@@ -421,3 +463,41 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `fix/roadmap-status` | "Where we are" section (released, unreleased, next steps, decisions, caveats); F11 marked done by 18.4; F15 split into tasks |
 | 2026-12-17 | `fix/readme-icon` | App icon at the top of the README |
 | 2026-12-18 | `release/0.1.2` | **v0.1.2**: app icon on every platform, clearer first-launch steps |
+| 2026-12-18 | `fix/roadmap-status-0.1.2` | "Where we are" updated after v0.1.2: released, verified downloads, next steps |
+| 2026-12-17 | `settings/model` | core::models::Settings (font size 10–28, default 14; cursor width 1–6, default 2; clamped; serde with defaults); RenderOptions.font_size scales text, headings, code, title and bullets; cursor width via theme::set_cursor_width |
+| 2026-12-17 | `settings/config-file` | storage::settings: default_path per OS (own code, no MPL dependency), load (missing → defaults, clamped, InvalidSettings error), save (folder created, atomic, commented header); app loads at startup and saves when a change is done |
+| 2026-12-17 | `settings/window` | views::settings window (gear in the ribbon, ⋯ menu item, Cmd/Ctrl+,; Escape or × closes): font size and cursor width sliders labelled for screen readers, live sample, Reset to Defaults; settings and settings-dark screenshots |
+| 2026-12-17 | `settings/docs` | Tech stack (serde + toml done, directories dropped for its MPL dependency), project structure (three settings.rs), roadmap status |
+| 2026-12-18 | `feat/settings` | F08 first round merged: Settings window, font size 14 px by default, cursor width, settings.toml; 08.5 and 08.6 parked for later |
+| 2026-12-18 | `fix/cursor-after-heading` | Line breaks are laid out in the body format, so the empty line after a heading (or a hidden fence) gets a body-sized cursor; tested on egui's real layout |
+| 2026-12-17 | `settings/cursor-style` | CursorStyle (bar, underline, block) in Settings and settings.toml; views::cursor places the cursor on the text's height and paints underline/block over egui's hidden bar, blinking like egui; picker and shaped sample in the window (width disabled for block); editor refocused when settings close; tests never touch the real settings file; cursor screenshots |
+| 2026-12-18 | `feat/settings` | Cursor style merged into `develop` |
+| 2026-12-18 | `fix/cursor-while-typing` | Underline/block cursor was clipped to the text area while typing (painted with the scroll area's clip now); the bar is drawn by the editor too, on the letters' height; empty-document fallback; ignored GPU regression test checks the cursor after every typed character |
+| 2026-12-18 | `gfm/strikethrough` | Strikethrough parsed with `ENABLE_STRIKETHROUGH`, tildes as markers, crossed out in the text color |
+| 2026-12-18 | `fix/hidden-marker-gap` | Hidden syntax drawn at 0.05 pt instead of 1 pt: each hidden character still took half a point, so long link addresses left a gap |
+| 2026-12-18 | `gfm/task-lists` | `ENABLE_TASKLISTS`: `[ ]`/`[x]` as task markers, the bullet becomes syntax, done text muted and crossed out; the editor draws checkboxes and toggles them on click (a widget added after the text, so the click does not move the cursor) |
+| 2026-12-18 | `gfm/autolinks` | Own scanner for GFM extended autolinks (`https://`, `http://`, `www.`, e-mail) over runs of plain text outside code and links; trailing punctuation, unbalanced `)` and entities left out |
+| 2026-12-18 | `gfm/open-links` | `link_at` finds a link's destination (written, reference or bare) and sorts it into URL, heading anchor (GitHub slugs, `-1` for repeats) or file; Cmd/Ctrl+click opens URLs with `ctx.open_url`, jumps to headings, opens relative files (`.md` may be left out); pointing hand while Cmd is held over a link |
+| 2026-12-18 | `gfm/references` | `ENABLE_FOOTNOTES`: footnote references and definition labels as small raised accented labels with `[^`/`]` as markers; reference definitions (from `reference_definitions()`, no events) muted; Cmd/Ctrl+click goes from a reference to its note and back |
+| 2026-12-18 | `gfm/tables` | `ENABLE_TABLES`; `services::tables` gives rows, trimmed cells and alignments (delimiter line inferred); pipes and padding are markers; away from the cursor each cell gets leading space from measured column widths, the delimiter line collapses, the editor draws frame, header fill and lines; geometry cached by parse, options and palette |
+| 2026-12-18 | `gfm/alerts` | `ENABLE_GFM` gives the quote kind; `[!KIND]` is a semibold colored title with `[!`/`]` as markers; alert text not dimmed; the editor colors the bar and washes the background with the kind's color (five alert colors added to both palettes) |
+| 2026-12-18 | `gfm/front-matter` | Front matter detected only at the start (pulldown-cmark's metadata option finds it anywhere); blanked out before parsing so offsets stay; shown as a muted monospace box labelled yaml |
+| 2026-12-18 | `feat/gfm` | GitHub Flavored Markdown: strikethrough, task lists, bare links, opening links, footnotes and reference definitions, aligned tables, alerts, front matter; hidden syntax no longer leaves gaps |
+| 2026-12-18 | `extras/sub-superscript` | `ENABLE_SUBSCRIPT`/`ENABLE_SUPERSCRIPT` (single `~` no longer strikes) plus an own in-word scanner (Pandoc rule, no spaces) for `H~2~O`/`x^2^`, which the parser treats like `_`; drawn at 0.75 size in a short box aligned to the row's bottom or top; footnote labels raised the same way |
+| 2026-12-18 | `extras/definition-lists` | `ENABLE_DEFINITION_LIST`: terms semibold, each definition's `:` and spaces a marker that, once hidden, leaves leading space so the definition sits indented |
+| 2026-12-18 | `extras/highlight` | Own scanner for `==text==` on one line, outside code, HTML and front matter (so it may hold other styles); soft yellow background, a new palette color |
+| 2026-12-18 | `extras/emoji` | `emojis` crate (GitHub shortcodes; MIT OR Apache-2.0 and Unicode-3.0) finds `:name:` in plain text; away from the cursor the shortcode hides and leaves room where the editor draws the emoji; epaint `color_fonts` on, so eframe's system font fallback draws them in color (screenshots register the system fonts themselves) |
+| 2026-12-18 | `feat/extras` | Subscript and superscript, definition lists, `==highlight==`, emoji shortcodes in color |
+| 2026-12-18 | `highlight/syntect` | `syntect` 5.3 without C code (`regex-fancy`), built-in grammars and themes; each block's colors cached by language and code, so typing in one block does not highlight the others; 2000 distinct blocks: 0.3 s on open, 0.5 ms per keystroke; first block 24 ms (grammar load) |
+| 2026-12-18 | `highlight/themes` | InspiredGitHub (light) and base16-ocean.dark (dark); token colors under 4.5:1 on our code background move toward the text color (light comments were 2.66:1); contrast helpers moved out of the theme tests; test over 9 languages in both themes |
+| 2026-12-18 | `feat/highlight` | `syntect` colors fenced blocks that name their language, in both themes, every token at least 4.5:1 on the code background |
+| 2026-12-18 | `feat/frozen-mint` | Frozen mint becomes the accent (cursor, links, checkboxes, active buttons), darkened to `#0F7B5C` in the light theme for 5.2:1 contrast; azure becomes the decorative color |
+| 2026-12-18 | `feat/centered-title` | The large inline title gives way to the document's name, small and centered in the top strip; text scrolls under the strip |
+| 2026-12-18 | `fix/git-hooks` | `.githooks/` pre-commit (fmt) and pre-push (fmt, clippy, tests); `scripts/install-hooks.sh` |
+| 2026-12-18 | `fix/thematic-break` | `---` away from the cursor: dashes transparent (the line keeps its height), the editor draws a line across the column; text then `---` stays a setext heading, as CommonMark says |
+| 2026-12-18 | `fix/setext-typing` | Typora-like `---` under text: while the cursor is on a `-` underline the text stays a paragraph (`setext_in_progress`); Enter after 3+ typed dashes inserts an empty line above (`dashes_to_rule`), so they become a rule; the rule's line break no longer counts as the cursor being on it |
+| 2026-12-18 | `fix/dashes-between` | Text typed on the empty line right above a `---` rule (where the arrows land after the Typora-like conversion) gets an empty line put back below it (`keep_rule_apart`), so the rule does not become a setext underline; the front matter's closing `---` is not a rule and is left alone |
+| 2026-12-18 | `fix/rule-separator` | The empty line between text and a `---` rule (`rule_separators`) is collapsed (its line break cut out of the merged section, hidden size) and skipped by the cursor; typed dashes turn into a rule when the cursor leaves their line by any key, not only Enter, so deleting the empty line puts it back |
+| 2026-12-18 | `fix/rule-separator-enter` | The empty line right above a rule is hidden whatever is above it, so Enter after the text above a rule shows one empty line (the user's), not two |
+| 2026-12-18 | `fix/placeholder` | Empty-document hint drawn by the editor as body text (italic, muted at 60%) at the text's position; the cursor is measured on it, so they line up; egui's hint stays, transparent, as the accessible name |
+| 2026-12-18 | `release/0.2.0` | **v0.2.0** (M2): settings, GitHub Flavored Markdown, Markdown extras, code highlighting, frozen mint, centered document name, Typora-like `---` |

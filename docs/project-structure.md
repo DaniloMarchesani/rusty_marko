@@ -36,7 +36,8 @@ rusty_marko/
     │   │   │   ├── buffer.rs   # document text, "modified" state, undo/redo entry points
     │   │   │   ├── history.rs  # undo/redo snapshots grouped by typing pauses
     │   │   │   ├── document.rs # text + file format (line endings, BOM) as stored on disk
-    │   │   │   └── markdown.rs # Element, ElementKind, Style, StyledSpan
+    │   │   │   ├── markdown.rs # Element, ElementKind, Style, StyledSpan
+    │   │   │   └── settings.rs # the user's settings: font size, cursor width, limits, defaults
     │   │   ├── services.rs
     │   │   └── services/
     │   │       ├── parser.rs   # text → elements with byte ranges (pulldown-cmark)
@@ -54,7 +55,8 @@ rusty_marko/
     │   └── src/
     │       ├── lib.rs
     │       ├── files.rs        # read/write documents: atomic saves, line endings, BOM
-    │       └── folders.rs      # list a folder's documents for the file explorer
+    │       ├── folders.rs      # list a folder's documents for the file explorer
+    │       └── settings.rs     # settings.toml: where it lives on each system, load and save
     │
     └── desktop/                # rusty-marko-desktop: the `rusty_marko` binary
         ├── Cargo.toml
@@ -73,13 +75,15 @@ rusty_marko/
             │   ├── chrome.rs   # title-strip height, icon buttons, macOS title-bar integration
             │   ├── ribbon.rs   # thin icon column on the left edge: every control and the ⋯ menu
             │   ├── sidebar.rs  # file explorer panel
-            │   ├── editor.rs   # inline title + text column (TextEdit + layouter), code boxes,
+            │   ├── editor.rs   # centered document name + text column (TextEdit + layouter), code boxes,
             │   │               # quote bars, bullet dots
             │   ├── render.rs   # logical style → fonts, sizes, colors; hides the syntax the
             │   │               # cursor does not touch
             │   ├── outline.rs  # right panel listing the headings (hidden by default)
             │   ├── status_bar.rs # small status box in the bottom-right corner
             │   ├── menu.rs     # File/Edit/View menus, behind the ribbon's ⋯ button
+    │   ├── cursor.rs   # text cursor shapes (bar, underline, block): placement, painting, blink
+    │   ├── settings.rs # Settings window: font size, cursor style and width, live sample
             │   ├── icons.rs    # Phosphor icons and helpers to draw them
             │   └── theme.rs    # palettes, fonts, light/dark styles
             ├── screenshots.rs  # test only: renders the UI to PNG files (ignored by default)

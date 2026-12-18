@@ -6,6 +6,21 @@ A lightweight desktop Markdown editor, written in Rust, that renders Markdown **
 `## Title` becomes a heading and `**bold**` becomes bold right away, while the file on disk
 stays plain, standard Markdown.
 
+## What it renders
+
+[GitHub Flavored Markdown](https://github.github.com/gfm/): the syntax hides away from the cursor and
+comes back where you edit.
+
+- Headings, **bold**, *italic*, ~~strikethrough~~, `code`, code blocks (colored by language: ` ```rust `), quotes, lists and rules
+- Task lists, with checkboxes you can click
+- Tables, with their columns lined up
+- Links, including bare `https://…` and `www.…` addresses: **`Cmd/Ctrl+click`** opens them (web pages
+  in the browser, `#heading` links in the same document, other `.md` files in the editor)
+- Footnotes (`Cmd/Ctrl+click` goes to the note and back), GitHub alerts (`> [!NOTE]`…) and YAML front
+  matter
+- Extras from other editors: `==highlight==`, `H~2~O` and `x^2^`, definition lists (`Term` then
+  `: definition`) and emoji shortcodes like `:rocket:`. Other apps may show these as plain text.
+
 ## Download
 
 Ready-to-run builds for macOS, Windows and Linux are on the
@@ -63,6 +78,15 @@ cargo fmt
 cargo clippy --all-targets -- -D warnings
 cargo test
 ```
+
+Once per clone, turn on the git hooks, which run these checks for you:
+
+```sh
+./scripts/install-hooks.sh
+```
+
+Then formatting is checked before each commit, and formatting, clippy and tests (the same checks as CI)
+before each push. A failing check stops the commit or the push. In an emergency, `--no-verify` skips them.
 
 ## Workspace
 

@@ -30,6 +30,9 @@ pub enum Error {
         #[source]
         source: io::Error,
     },
+    /// The settings file is not valid TOML, or a value has the wrong type.
+    #[error("The settings file “{}” has a mistake", .path.display())]
+    InvalidSettings { path: PathBuf, reason: String },
     /// The file could not be written.
     #[error("Could not save “{}”", .path.display())]
     Save {
@@ -53,6 +56,9 @@ impl Error {
                 plain_reason(source.kind()).map_or_else(|| source.to_string(), str::to_owned)
             }
             Self::NotUtf8 { source, .. } => source.to_string(),
+            Self::InvalidSettings { reason, .. } => {
+                format!("{reason}\n\nThe default settings are used until it is fixed.")
+            }
         };
         format!("{self}.\n\n{detail}")
     }

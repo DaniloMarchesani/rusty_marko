@@ -5,7 +5,7 @@
 //! The editor lays out its text on every frame (many times per second); parsing only when
 //! the text actually changed keeps typing smooth in long documents.
 
-use super::{parse, styled_spans};
+use super::{Table, parse, styled_spans, tables};
 use crate::models::StyledSpan;
 
 /// Parses `text` and returns its styled spans: the whole pipeline in one call.
@@ -18,6 +18,7 @@ pub fn highlight(text: &str) -> Vec<StyledSpan> {
 pub struct HighlightCache {
     text: String,
     spans: Vec<StyledSpan>,
+    tables: Vec<Table>,
     filled: bool,
     /// How many times the text was actually parsed.
     parses: u64,
@@ -31,14 +32,20 @@ impl HighlightCache {
 
     /// Returns the styled spans of `text`, parsing it only if it differs from the last call.
     pub fn get(&mut self, text: &str) -> &[StyledSpan] {
+        self.get_with_tables(text).0
+    }
+
+    /// Like [`Self::get`], with the tables of `text` too.
+    pub fn get_with_tables(&mut self, text: &str) -> (&[StyledSpan], &[Table]) {
         if !self.filled || self.text != text {
             self.spans = highlight(text);
+            self.tables = tables(text);
             self.text.clear();
             self.text.push_str(text);
             self.filled = true;
             self.parses += 1;
         }
-        &self.spans
+        (&self.spans, &self.tables)
     }
 
     /// How many times the cache had to parse.
