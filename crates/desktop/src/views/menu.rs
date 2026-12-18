@@ -33,6 +33,15 @@ pub fn show_all(ui: &mut Ui, state: MenuState, action: &mut Option<Action>) {
     ui.menu_button(labeled(Some(icons::VIEW_MENU), "View"), |ui| {
         view_menu(ui, state, action)
     });
+    ui.separator();
+    if item(
+        ui,
+        labeled(Some(icons::SETTINGS), "Settings…"),
+        shortcuts::SETTINGS,
+        true,
+    ) {
+        *action = Some(Action::OpenSettings);
+    }
 }
 
 fn file_menu(ui: &mut Ui, action: &mut Option<Action>) {

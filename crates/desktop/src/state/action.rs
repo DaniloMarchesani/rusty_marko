@@ -28,4 +28,6 @@ pub enum Action {
     ToggleSidebar,
     /// Change how wide the text column may get.
     SetTextWidth(TextWidth),
+    /// Open the Settings window.
+    OpenSettings,
 }
