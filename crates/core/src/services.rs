@@ -7,6 +7,7 @@ mod links;
 mod markers;
 mod outline;
 mod parser;
+mod scripts;
 mod spans;
 pub mod stats;
 mod tables;

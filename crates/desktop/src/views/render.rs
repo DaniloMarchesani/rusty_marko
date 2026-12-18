@@ -23,6 +23,10 @@ const HEADING_LINE_SPACING: f32 = 1.3;
 const CODE_SCALE: f32 = 0.9;
 /// Size of a footnote's label, raised like a superscript, relative to the text around it.
 const FOOTNOTE_SCALE: f32 = 0.75;
+/// Size of subscript and superscript text, relative to the text around it.
+const SCRIPT_SCALE: f32 = 0.75;
+/// Height of the box a subscript or superscript is aligned in, relative to its size.
+const SCRIPT_LINE_HEIGHT: f32 = 1.15;
 /// Font size of each heading level (H1 to H6), relative to body text.
 const HEADING_SCALE: [f32; 6] = [2.0, 1.6, 1.35, 1.2, 1.05, 1.0];
 
@@ -430,6 +434,16 @@ fn text_format(style: Style, palette: &Palette, base: f32) -> TextFormat {
         ..TextFormat::default()
     };
 
+    if style.subscript || style.superscript {
+        format.font_id.size = size * SCRIPT_SCALE;
+        // A short box, pushed to the top or bottom of the row: the shift is the room left over.
+        format.line_height = Some(size * SCRIPT_SCALE * SCRIPT_LINE_HEIGHT);
+        format.valign = if style.subscript {
+            Align::BOTTOM
+        } else {
+            Align::TOP
+        };
+    }
     if style.strikethrough {
         format.strikethrough = Stroke::new(1.0, palette.text);
     }
@@ -482,6 +496,7 @@ fn text_format(style: Style, palette: &Palette, base: f32) -> TextFormat {
     }
     if style.footnote {
         format.font_id = FontId::new(size * FOOTNOTE_SCALE, semibold());
+        format.line_height = Some(size * FOOTNOTE_SCALE * SCRIPT_LINE_HEIGHT);
         format.valign = Align::TOP;
     }
     if style.definition {
@@ -929,6 +944,22 @@ mod tests {
         });
         assert_eq!(format.font_id.family, FontFamily::Monospace);
         assert_eq!(format.color, LIGHT.text_muted);
+    }
+
+    #[test]
+    fn subscripts_sit_low_and_superscripts_high() {
+        let body = styled(Style::default()).font_id.size;
+        let sub = styled(Style {
+            subscript: true,
+            ..Style::default()
+        });
+        let sup = styled(Style {
+            superscript: true,
+            ..Style::default()
+        });
+        assert!(sub.font_id.size < body && sup.font_id.size < body);
+        assert_eq!(sub.valign, Align::BOTTOM);
+        assert_eq!(sup.valign, Align::TOP);
     }
 
     #[test]
