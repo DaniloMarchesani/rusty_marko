@@ -48,9 +48,9 @@ pub struct Palette {
     pub text: Color32,
     /// Secondary text: status bar, hints, Markdown markers.
     pub text_muted: Color32,
-    /// Brand color, frozen azure: cursor, links, list bullets, active buttons.
+    /// Brand color, frozen mint: cursor, links, list bullets, active buttons.
     pub accent: Color32,
-    /// Second brand color, frozen mint: quote bars and the text selection. Decorative only,
+    /// Second brand color, frozen azure: quote bars and the text selection. Decorative only,
     /// never used for text.
     pub accent_soft: Color32,
     /// Background behind inline code and code blocks.
@@ -79,7 +79,7 @@ impl Palette {
     }
 }
 
-/// Light theme: white page, soft gray side panels, azure and mint accents.
+/// Light theme: white page, soft gray side panels, mint and azure accents.
 pub const LIGHT: Palette = Palette {
     background: Color32::from_rgb(0xFF, 0xFF, 0xFF),
     sidebar: Color32::from_rgb(0xF6, 0xF6, 0xF6),
@@ -89,8 +89,8 @@ pub const LIGHT: Palette = Palette {
     pressed: Color32::from_rgb(0xE1, 0xE1, 0xE1),
     text: Color32::from_rgb(0x22, 0x22, 0x22),
     text_muted: Color32::from_rgb(0x6A, 0x6A, 0x6A),
-    accent: Color32::from_rgb(0x1C, 0x72, 0xAE),
-    accent_soft: Color32::from_rgb(0x5C, 0xCB, 0x9F),
+    accent: Color32::from_rgb(0x0F, 0x7B, 0x5C),
+    accent_soft: Color32::from_rgb(0x6C, 0xB4, 0xE4),
     code_background: Color32::from_rgb(0xF5, 0xF5, 0xF5),
     marker: Color32::from_rgb(0xB0, 0xB0, 0xB0),
     shadow: Color32::from_black_alpha(22),
@@ -105,7 +105,7 @@ pub const LIGHT: Palette = Palette {
     highlight: Color32::from_rgb(0xFC, 0xEE, 0x9E),
 };
 
-/// Dark theme: neutral charcoal page, slightly lighter side panels, azure and mint accents.
+/// Dark theme: neutral charcoal page, slightly lighter side panels, mint and azure accents.
 pub const DARK: Palette = Palette {
     background: Color32::from_rgb(0x1E, 0x1E, 0x1E),
     sidebar: Color32::from_rgb(0x26, 0x26, 0x26),
@@ -115,8 +115,8 @@ pub const DARK: Palette = Palette {
     pressed: Color32::from_rgb(0x3D, 0x3D, 0x3D),
     text: Color32::from_rgb(0xDC, 0xDD, 0xDE),
     text_muted: Color32::from_rgb(0x99, 0x99, 0x99),
-    accent: Color32::from_rgb(0x6C, 0xC4, 0xF2),
-    accent_soft: Color32::from_rgb(0x7F, 0xE0, 0xBE),
+    accent: Color32::from_rgb(0x8E, 0xE6, 0xCB),
+    accent_soft: Color32::from_rgb(0x6C, 0xC4, 0xF2),
     code_background: Color32::from_rgb(0x27, 0x27, 0x27),
     marker: Color32::from_rgb(0x5C, 0x5C, 0x5C),
     shadow: Color32::from_black_alpha(90),
