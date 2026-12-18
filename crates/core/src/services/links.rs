@@ -31,7 +31,8 @@ pub fn link_at(text: &str, byte: usize) -> Option<LinkTarget> {
     if let Some(footnote) = footnote_at(text, byte) {
         return Some(footnote);
     }
-    let written = Parser::new_ext(text, parser::options())
+    let source = parser::parsable(text);
+    let written = Parser::new_ext(&source, parser::options())
         .into_offset_iter()
         .find_map(|(event, range)| match event {
             Event::Start(Tag::Link { dest_url, .. }) if contains(&range) => {
@@ -54,7 +55,8 @@ fn footnote_at(text: &str, byte: usize) -> Option<LinkTarget> {
     let contains = |range: &Range<usize>| range.start <= byte && byte < range.end;
     let mut references: Vec<(String, usize)> = Vec::new();
     let mut definitions: Vec<(String, Range<usize>)> = Vec::new();
-    for (event, range) in Parser::new_ext(text, parser::options()).into_offset_iter() {
+    let source = parser::parsable(text);
+    for (event, range) in Parser::new_ext(&source, parser::options()).into_offset_iter() {
         match event {
             Event::FootnoteReference(label) => references.push((label.into_string(), range.start)),
             Event::Start(Tag::FootnoteDefinition(label)) => {

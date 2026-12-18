@@ -338,7 +338,7 @@ pub enum BlockKind {
 pub fn blocks<'a>(text: &'a str, spans: &[StyledSpan]) -> Vec<Block<'a>> {
     let mut blocks: Vec<Block<'a>> = Vec::new();
     for span in spans {
-        let kind = if span.style.code_block {
+        let kind = if span.style.code_block || span.style.front_matter {
             BlockKind::Code
         } else if span.style.quote {
             BlockKind::Quote
@@ -366,7 +366,12 @@ pub fn blocks<'a>(text: &'a str, spans: &[StyledSpan]) -> Vec<Block<'a>> {
         let source = text[block.range.clone()].trim_end_matches(['\n', '\r']);
         block.range = start..block.range.start + source.len();
         if block.kind == BlockKind::Code {
-            block.language = fence_language(&text[block.range.clone()]);
+            block.language = if block.range.start == 0 && text.starts_with("---") {
+                // Front matter: only ever at the very start, and always YAML.
+                Some("yaml")
+            } else {
+                fence_language(&text[block.range.clone()])
+            };
         }
     }
     blocks
@@ -436,6 +441,10 @@ fn text_format(style: Style, palette: &Palette, base: f32) -> TextFormat {
     if style.code_block {
         // No glyph background: the editor draws one box behind the whole block.
         format.font_id = FontId::monospace(size * CODE_SCALE);
+    }
+    if style.front_matter {
+        format.font_id = FontId::monospace(size * CODE_SCALE);
+        format.color = palette.text_muted;
     }
     if style.html {
         format.font_id = FontId::monospace(size * CODE_SCALE);
@@ -904,6 +913,22 @@ mod tests {
             ..Style::default()
         });
         assert_eq!(body.color, LIGHT.text);
+    }
+
+    #[test]
+    fn front_matter_is_a_muted_yaml_box() {
+        let text = "---\ntitle: A\n---\n\nBody\n";
+        let blocks = blocks(text, &highlight(text));
+        assert_eq!(blocks.len(), 1);
+        assert_eq!(blocks[0].kind, BlockKind::Code);
+        assert_eq!(blocks[0].language, Some("yaml"));
+        assert_eq!(&text[blocks[0].range.clone()], "---\ntitle: A\n---");
+        let format = styled(Style {
+            front_matter: true,
+            ..Style::default()
+        });
+        assert_eq!(format.font_id.family, FontFamily::Monospace);
+        assert_eq!(format.color, LIGHT.text_muted);
     }
 
     #[test]
