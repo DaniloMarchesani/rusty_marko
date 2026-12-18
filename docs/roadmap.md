@@ -275,8 +275,8 @@ Branch: `feat/settings` — first round: the editor's font size (14 px by defaul
 - [x] **08.2** `settings/config-file` — `settings.toml` in the user's config folder, read at startup and written when a setting changes
 - [x] **08.3** `settings/window` — Settings window (ribbon button, menu, `Cmd/Ctrl+,`) with live sliders and "Reset to defaults"
 - [x] **08.4** `settings/docs` — Documentation
-- [ ] **08.5** `settings/more` — Later: theme, text width and the editor font in the settings window
-- [ ] **08.6** `settings/recent-files` — Later: recent files list and reopening the last file
+- ⏸️ **08.5** `settings/more` — Later: theme, text width and the editor font in the settings window
+- ⏸️ **08.6** `settings/recent-files` — Later: recent files list and reopening the last file
 
 **Done when:** the font size and cursor width chosen in the settings window apply at once and are still there after a restart.
 
