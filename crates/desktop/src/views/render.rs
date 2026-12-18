@@ -242,8 +242,25 @@ pub fn layout_job_with(
     let editing_table = table_ranges(spans)
         .into_iter()
         .find(|table| touches(options.cursor, table));
+    // Dashes being typed under a paragraph: it stays a paragraph until they are done.
+    let setext = options
+        .cursor
+        .and_then(|cursor| setext_in_progress(text, spans, cursor));
     let mut job = LayoutJob::default();
     for span in spans {
+        let plain;
+        let span = match &setext {
+            Some(heading) if heading.contains(&span.range.start) => {
+                let mut style = span.style;
+                style.heading = None;
+                plain = StyledSpan {
+                    range: span.range.clone(),
+                    style,
+                };
+                &plain
+            }
+            _ => span,
+        };
         let source = &text[span.range.clone()];
         let in_table = tables.iter().any(|table| {
             table.range.start <= span.range.start && span.range.start < table.range.end
@@ -257,7 +274,8 @@ pub fn layout_job_with(
         let editing = editing_table
             .as_ref()
             .is_some_and(|table| span.style.table && table.contains(&span.range.start));
-        let concealed = options.hide_markers && !editing && !touches(options.cursor, &span.range);
+        let concealed =
+            options.hide_markers && !editing && !touches(options.cursor, &visible(text, span));
         if concealed && span.style.definition_detail && span.style.marker && source.starts_with(':')
         {
             // The hidden `:` leaves the definition indented under its term.
@@ -440,15 +458,27 @@ pub fn concealed_emoji(
 
 /// Start of each thematic break (`---`) that [`layout_job`] makes invisible, for the editor to
 /// draw as a line across the text column.
-pub fn concealed_rules(spans: &[StyledSpan], options: RenderOptions) -> Vec<usize> {
+pub fn concealed_rules(text: &str, spans: &[StyledSpan], options: RenderOptions) -> Vec<usize> {
     if !options.hide_markers {
         return Vec::new();
     }
     spans
         .iter()
-        .filter(|span| span.style.thematic_break && !touches(options.cursor, &span.range))
+        .filter(|span| span.style.thematic_break)
+        .filter(|span| !touches(options.cursor, &visible(text, span)))
         .map(|span| span.range.start)
         .collect()
+}
+
+/// The part of `span` the cursor must touch to reveal its syntax. A horizontal rule's line
+/// ends with its line break: the cursor on the next line must not count as on the rule.
+fn visible(text: &str, span: &StyledSpan) -> Range<usize> {
+    if span.style.thematic_break {
+        let body = text[span.range.clone()].trim_end_matches(['\n', '\r']);
+        span.range.start..span.range.start + body.len()
+    } else {
+        span.range.clone()
+    }
 }
 
 /// A task's checkbox that [`layout_job`] makes invisible, for the editor to draw.
@@ -478,6 +508,40 @@ pub fn concealed_checkboxes(spans: &[StyledSpan], options: RenderOptions) -> Vec
 
 /// Whether the cursor is inside `range` or right at one of its ends: the syntax it touches
 /// stays visible so it can be edited, everything else disappears as soon as it is typed.
+/// The setext heading whose `-` underline holds the cursor, from the start of its text to the
+/// end of the underline: the dashes are being written, so [`layout_job`] keeps the text
+/// a paragraph (Typora-like) instead of turning it into a heading at the first `-`.
+pub fn setext_in_progress(text: &str, spans: &[StyledSpan], cursor: usize) -> Option<Range<usize>> {
+    let line = dash_line(text, cursor)?;
+    let underline = spans.iter().position(|span| {
+        span.range.contains(&line.start) && span.style.heading == Some(2) && span.style.marker
+    })?;
+    // The heading's text: the spans right before the underline that belong to it.
+    let mut start = spans[underline].range.start;
+    for span in spans[..underline].iter().rev() {
+        if span.style.heading != Some(2) || span.range.end != start {
+            break;
+        }
+        start = span.range.start;
+    }
+    Some(start..line.end)
+}
+
+/// The line holding `cursor`, if it is only dashes (up to three spaces before, any after) and
+/// not the first line: the range from its first dash to the end of its dashes.
+pub fn dash_line(text: &str, cursor: usize) -> Option<Range<usize>> {
+    let cursor = cursor.min(text.len());
+    let line_start = text[..cursor].rfind('\n')? + 1;
+    let line_end = text[cursor..]
+        .find('\n')
+        .map_or(text.len(), |at| cursor + at);
+    let line = &text[line_start..line_end];
+    let indent = line.len() - line.trim_start_matches(' ').len();
+    let dashes = line[indent..].trim_end_matches([' ', '\t']);
+    let only_dashes = !dashes.is_empty() && dashes.bytes().all(|byte| byte == b'-');
+    (indent <= 3 && only_dashes).then(|| line_start + indent..line_start + indent + dashes.len())
+}
+
 fn touches(cursor: Option<usize>, range: &Range<usize>) -> bool {
     cursor.is_some_and(|cursor| range.start <= cursor && cursor <= range.end)
 }
@@ -1258,6 +1322,45 @@ mod tests {
     }
 
     #[test]
+    fn dashes_being_typed_keep_the_text_a_paragraph() {
+        for text in ["Ciao\n-", "Ciao\n---", "Two words\nhere\n--  "] {
+            let spans = highlight(text);
+            let on_dashes = RenderOptions {
+                hide_markers: true,
+                cursor: Some(text.trim_end().len()),
+                ..RenderOptions::default()
+            };
+            let heading = setext_in_progress(text, &spans, text.trim_end().len());
+            assert_eq!(heading.map(|r| r.start), Some(0), "{text:?}");
+            let job = layout_job(text, &spans, &LIGHT, on_dashes);
+            let first = &job.sections[0].format;
+            assert_eq!(
+                first.font_id.size, on_dashes.font_size,
+                "{text:?}: not a heading yet"
+            );
+            let dashes = job.sections.last().expect("dashes");
+            assert!(
+                dashes.format.font_id.size > 1.0,
+                "{text:?}: the dashes show"
+            );
+
+            let away = RenderOptions {
+                cursor: Some(0),
+                ..on_dashes
+            };
+            let job = layout_job(text, &spans, &LIGHT, away);
+            assert!(
+                job.sections[0].format.font_id.size > away.font_size,
+                "{text:?}: a heading once the cursor leaves"
+            );
+        }
+        assert!(setext_in_progress("# Title\n", &highlight("# Title\n"), 8).is_none());
+        assert!(dash_line("- item", 3).is_none(), "first line");
+        assert!(dash_line("a\n- item", 4).is_none(), "a list item");
+        assert_eq!(dash_line("a\n   ---  ", 6), Some(5..8));
+    }
+
+    #[test]
     fn rules_away_from_the_cursor_are_left_to_the_editor() {
         let text = "Intro\n\n---\n\nEnd";
         let spans = highlight(text);
@@ -1267,7 +1370,16 @@ mod tests {
             cursor: Some(0),
             ..RenderOptions::default()
         };
-        assert_eq!(concealed_rules(&spans, away), [rule]);
+        assert_eq!(concealed_rules(text, &spans, away), [rule]);
+        let next_line = RenderOptions {
+            cursor: Some(rule + 4),
+            ..away
+        };
+        assert_eq!(
+            concealed_rules(text, &spans, next_line),
+            [rule],
+            "cursor on the next line"
+        );
         let job = layout_job(text, &spans, &LIGHT, away);
         let dashes = job
             .sections
@@ -1286,7 +1398,7 @@ mod tests {
             ..away
         };
         assert!(
-            concealed_rules(&spans, on_it).is_empty(),
+            concealed_rules(text, &spans, on_it).is_empty(),
             "editable on its line"
         );
     }

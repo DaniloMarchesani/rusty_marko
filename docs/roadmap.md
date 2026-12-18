@@ -503,3 +503,4 @@ One row per merged task or feature, and per release.
 | 2026-12-18 | `feat/centered-title` | The large inline title gives way to the document's name, small and centered in the top strip; text scrolls under the strip |
 | 2026-12-18 | `fix/git-hooks` | `.githooks/` pre-commit (fmt) and pre-push (fmt, clippy, tests); `scripts/install-hooks.sh` |
 | 2026-12-18 | `fix/thematic-break` | `---` away from the cursor: dashes transparent (the line keeps its height), the editor draws a line across the column; text then `---` stays a setext heading, as CommonMark says |
+| 2026-12-18 | `fix/setext-typing` | Typora-like `---` under text: while the cursor is on a `-` underline the text stays a paragraph (`setext_in_progress`); Enter after 3+ typed dashes inserts an empty line above (`dashes_to_rule`), so they become a rule; the rule's line break no longer counts as the cursor being on it |

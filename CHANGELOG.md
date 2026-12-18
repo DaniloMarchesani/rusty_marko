@@ -38,6 +38,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The underline and block cursors no longer disappear while typing.
 - Hidden Markdown syntax no longer leaves a gap: a link with a long address showed extra space after its text.
 - A horizontal rule (`---`) is drawn as a line across the text column, instead of three short dashes; on the cursor's line the dashes show so they can be edited.
+- Typing `---` under a line of text no longer turns the text into a heading while you type: the text stays a paragraph, and Enter after three or more dashes adds an empty line above them so they become a horizontal rule (as in Typora). Setext headings already in a file stay headings.
+- A horizontal rule shows as a line again as soon as the cursor moves to the next line.
 
 ## [0.1.2] - 2026-12-18
 
