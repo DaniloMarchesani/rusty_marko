@@ -30,7 +30,7 @@ Finished features merge into `develop`. Details in [git-workflow.md](git-workflo
 
 ## Where we are
 
-*Last updated: 2026-12-18 (code highlighting). Read this first when starting a new session; update it at the end of each one.*
+*Last updated: 2026-12-18 (frozen mint, centered name). Read this first when starting a new session; update it at the end of each one.*
 
 ### Released
 
@@ -75,6 +75,9 @@ Nothing: the last features are done on `develop`, not released yet.
   private design canvas.
 - Local git hooks (`.githooks/`, turned on with `./scripts/install-hooks.sh`): fmt before each commit,
   the CI checks before each push. Turned on in the owner's clone.
+- Main color: frozen mint (`#0F7B5C` light, `#8EE6CB` dark, at least 4.5:1); azure is decorative
+  (quote bars, selection) and stays in the icon and NOTE alerts. The document's name is small and
+  centered in the top strip, instead of a large title above the text.
 - After a release, `main` is merged back into `develop` (not the release branch), so GitHub does not show
   `develop` behind `main`.
 
@@ -496,3 +499,6 @@ One row per merged task or feature, and per release.
 | 2026-12-18 | `highlight/syntect` | `syntect` 5.3 without C code (`regex-fancy`), built-in grammars and themes; each block's colors cached by language and code, so typing in one block does not highlight the others; 2000 distinct blocks: 0.3 s on open, 0.5 ms per keystroke; first block 24 ms (grammar load) |
 | 2026-12-18 | `highlight/themes` | InspiredGitHub (light) and base16-ocean.dark (dark); token colors under 4.5:1 on our code background move toward the text color (light comments were 2.66:1); contrast helpers moved out of the theme tests; test over 9 languages in both themes |
 | 2026-12-18 | `feat/highlight` | `syntect` colors fenced blocks that name their language, in both themes, every token at least 4.5:1 on the code background |
+| 2026-12-18 | `feat/frozen-mint` | Frozen mint becomes the accent (cursor, links, checkboxes, active buttons), darkened to `#0F7B5C` in the light theme for 5.2:1 contrast; azure becomes the decorative color |
+| 2026-12-18 | `feat/centered-title` | The large inline title gives way to the document's name, small and centered in the top strip; text scrolls under the strip |
+| 2026-12-18 | `fix/git-hooks` | `.githooks/` pre-commit (fmt) and pre-push (fmt, clippy, tests); `scripts/install-hooks.sh` |
