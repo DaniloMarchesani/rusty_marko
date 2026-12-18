@@ -1,6 +1,6 @@
 //! The main writing area: a centered text column that fills the window.
 
-use std::sync::Arc;
+use std::{ops::Range, sync::Arc};
 
 use eframe::egui::{
     self, Align2, CornerRadius, CursorIcon, FontId, Frame, Galley, Id, Margin, Pos2, Rect,
@@ -18,7 +18,9 @@ use rusty_marko_core::{
 use crate::{
     state::view::ViewOptions,
     views::{
-        chrome, cursor,
+        chrome,
+        code_colors::CodeColors,
+        cursor,
         render::{self, BlockKind, RenderOptions},
         theme::{self, Palette},
     },
@@ -87,6 +89,11 @@ pub struct EditorCache {
     /// computed for: the parse, the options and the palette.
     tables: Vec<render::TableGeometry>,
     tables_key: Option<(u64, RenderOptions, *const Palette)>,
+    /// Syntax highlighting of code blocks, and the token colors of the last text, with the
+    /// parse and palette they were computed for.
+    code_colors: CodeColors,
+    code_tokens: Vec<(Range<usize>, egui::Color32)>,
+    code_key: Option<(u64, bool)>,
     decorations: Option<CachedDecorations>,
     /// The cursor last frame, and when it last moved or the text changed: a cursor the
     /// editor draws itself blinks from that moment, like egui's own.
@@ -139,11 +146,47 @@ impl EditorCache {
             };
             self.tables_key = Some(key);
         }
+        // `DARK` is a const: compare a color, not the address.
+        let dark = palette.background == theme::DARK.background;
+        let code_key = (self.highlight.parse_count(), dark);
+        if self.code_key != Some(code_key) {
+            let spans = self.highlight.get(text);
+            self.code_tokens = code_tokens(&mut self.code_colors, text, spans, dark);
+            self.code_key = Some(code_key);
+        }
         let (spans, _) = self.highlight.get_with_tables(text);
-        let mut job = render::layout_job_with_tables(text, spans, palette, options, &self.tables);
+        let extras = render::LayoutExtras {
+            tables: &self.tables,
+            code_colors: &self.code_tokens,
+        };
+        let mut job = render::layout_job_with(text, spans, palette, options, extras);
         job.wrap.max_width = wrap_width;
         ui.fonts_mut(|fonts| fonts.layout_job(job))
     }
+}
+
+/// The colors of every token in the code blocks of `text` that name a known language, by byte
+/// range of the text, in order.
+fn code_tokens(
+    colors: &mut CodeColors,
+    text: &str,
+    spans: &[StyledSpan],
+    dark: bool,
+) -> Vec<(Range<usize>, egui::Color32)> {
+    let bodies = render::code_bodies(text, spans);
+    let mut tokens = Vec::new();
+    for (language, body) in &bodies {
+        if let Some(block) = colors.colors(language, &text[body.clone()], dark) {
+            let shift = |range: &Range<usize>| body.start + range.start..body.start + range.end;
+            tokens.extend(block.iter().map(|(range, color)| (shift(range), *color)));
+        }
+    }
+    let current: Vec<(&str, &str)> = bodies
+        .iter()
+        .map(|(language, body)| (*language, &text[body.clone()]))
+        .collect();
+    colors.retain(&current);
+    tokens
 }
 
 /// Shows the editor in the central panel, rendering Markdown live.
