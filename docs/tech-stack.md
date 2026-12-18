@@ -26,7 +26,7 @@ Each one is added when the matching [roadmap](roadmap.md) feature is developed.
 | `emojis` 0.9 | GitHub emoji shortcodes (`:rocket:` → 🚀). MIT OR Apache-2.0, data under Unicode-3.0 | F26 ✅ |
 | `epaint` 0.38 (`color_fonts`) | Not used directly: turns on color glyphs, so emoji from the system font (found by eframe's default `system_fonts`) are drawn in color | F26 ✅ |
 | `egui_system_font_provider` 0.38 (tests) | Screenshots install the system font fallback themselves, as eframe does for a real window | F26 ✅ |
-| `syntect` | Syntax highlighting in code blocks | F07 |
+| `syntect` 5.3 | Syntax highlighting in code blocks. No default features: pure Rust regexes (`regex-fancy`, no Oniguruma C code), built-in grammars and themes | F07 ✅ |
 | `ropey` | Efficient buffer for very large files (if needed) | F14 |
 | `notify` | Reload the file when it changes outside the app | F14 |
 | `cargo-packager` (tool) | Installers for macOS, Windows and Linux | F15 |

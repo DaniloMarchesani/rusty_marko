@@ -268,7 +268,12 @@ fn markdown_file() {
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1200.0, 1100.0))
         .with_pixels_per_point(2.0)
-        .with_theme(Theme::Light)
+        // `MARKDOWN_THEME=dark` for the dark theme.
+        .with_theme(if std::env::var("MARKDOWN_THEME").is_ok_and(|t| t == "dark") {
+            Theme::Dark
+        } else {
+            Theme::Light
+        })
         .wgpu()
         .build_eframe(|cc| {
             add_system_fonts(&cc.egui_ctx);

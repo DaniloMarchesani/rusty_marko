@@ -30,7 +30,7 @@ Finished features merge into `develop`. Details in [git-workflow.md](git-workflo
 
 ## Where we are
 
-*Last updated: 2026-12-18 (Markdown extras). Read this first when starting a new session; update it at the end of each one.*
+*Last updated: 2026-12-18 (code highlighting). Read this first when starting a new session; update it at the end of each one.*
 
 ### Released
 
@@ -53,15 +53,17 @@ Nothing: the last features are done on `develop`, not released yet.
   aligned tables, GitHub alerts, YAML front matter.
 - **F26 · Markdown extras**: subscript and superscript, definition lists, `==highlight==`, emoji
   shortcodes in color.
+- **F07 · Code highlighting**: fenced blocks that name their language are colored by `syntect`, in both
+  themes, every color at least 4.5:1 on the code background. With F07 every M2 feature is done.
 
 ### Next steps, in order
 
-1. **F07 · Code highlighting** (`syntect`), the last feature of M2.
-2. **Release `v0.2.0`** with settings, GFM, extras and highlighting.
-3. **Choose an easier install method** for unsigned builds (decision pending, F15). Proposed first:
+1. **Release `v0.2.0`** with settings, GFM, extras and highlighting: `release/0.2.0`, dry run, PR or
+   merge to `main`, tag (see `docs/releasing.md`).
+2. **Choose an easier install method** for unsigned builds (decision pending, F15). Proposed first:
    install scripts (`curl … | sh` for macOS/Linux, `irm … | iex` for Windows, task 15.1), which avoid the
    Gatekeeper and SmartScreen warnings because the files are not downloaded by a browser.
-4. Optional: a social preview image (1280×640, icon and name) for the repository, uploaded by the owner in
+3. Optional: a social preview image (1280×640, icon and name) for the repository, uploaded by the owner in
    GitHub → Settings → General → Social preview.
 
 ### Decisions taken
@@ -289,11 +291,11 @@ Found missing by rendering a document with every GitHub Flavored Markdown featur
 Not GitHub Flavored Markdown, planned in F26: `==highlight==`, `H~2~O` and `x^2^`, `:emoji:`
 shortcodes, definition lists. Images are F09, math formulas are in the Backlog.
 
-### F07 · Code highlighting — ⬜
+### F07 · Code highlighting — ✅
 Branch: `feat/highlight`
 
-- [ ] **07.1** `highlight/syntect` — Integrate `syntect` in code blocks that declare a language
-- [ ] **07.2** `highlight/themes` — Highlighting theme consistent with the light or dark theme
+- [x] **07.1** `highlight/syntect` — Integrate `syntect` in code blocks that declare a language
+- [x] **07.2** `highlight/themes` — Highlighting theme consistent with the light or dark theme
 
 ### F08 · Settings — 🟨
 Branch: `feat/settings` — first round: the editor's font size (14 px by default) and cursor width
@@ -489,3 +491,6 @@ One row per merged task or feature, and per release.
 | 2026-12-18 | `extras/highlight` | Own scanner for `==text==` on one line, outside code, HTML and front matter (so it may hold other styles); soft yellow background, a new palette color |
 | 2026-12-18 | `extras/emoji` | `emojis` crate (GitHub shortcodes; MIT OR Apache-2.0 and Unicode-3.0) finds `:name:` in plain text; away from the cursor the shortcode hides and leaves room where the editor draws the emoji; epaint `color_fonts` on, so eframe's system font fallback draws them in color (screenshots register the system fonts themselves) |
 | 2026-12-18 | `feat/extras` | Subscript and superscript, definition lists, `==highlight==`, emoji shortcodes in color |
+| 2026-12-18 | `highlight/syntect` | `syntect` 5.3 without C code (`regex-fancy`), built-in grammars and themes; each block's colors cached by language and code, so typing in one block does not highlight the others; 2000 distinct blocks: 0.3 s on open, 0.5 ms per keystroke; first block 24 ms (grammar load) |
+| 2026-12-18 | `highlight/themes` | InspiredGitHub (light) and base16-ocean.dark (dark); token colors under 4.5:1 on our code background move toward the text color (light comments were 2.66:1); contrast helpers moved out of the theme tests; test over 9 languages in both themes |
+| 2026-12-18 | `feat/highlight` | `syntect` colors fenced blocks that name their language, in both themes, every token at least 4.5:1 on the code background |
