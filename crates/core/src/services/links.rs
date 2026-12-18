@@ -1,8 +1,10 @@
 //! Where the links of a document point, for opening them.
 
+use std::ops::Range;
+
 use pulldown_cmark::{Event, Parser, Tag};
 
-use super::{autolink_target, outline, parse, parser};
+use super::{autolink_target, markers, outline, parse, parser};
 use crate::models::ElementKind;
 
 /// What a link points to.
@@ -17,11 +19,18 @@ pub enum LinkTarget {
         path: String,
         heading: Option<String>,
     },
+    /// A footnote's text, from its reference (`[^1]`): where the definition starts.
+    FootnoteDefinition(usize),
+    /// Back from a footnote's text (its `[^1]:`) to the first place that cites it.
+    FootnoteReference(usize),
 }
 
 /// The target of the link covering byte offset `byte` of `text`, if there is one.
 pub fn link_at(text: &str, byte: usize) -> Option<LinkTarget> {
-    let contains = |range: &std::ops::Range<usize>| range.start <= byte && byte < range.end;
+    let contains = |range: &Range<usize>| range.start <= byte && byte < range.end;
+    if let Some(footnote) = footnote_at(text, byte) {
+        return Some(footnote);
+    }
     let written = Parser::new_ext(text, parser::options())
         .into_offset_iter()
         .find_map(|(event, range)| match event {
@@ -38,6 +47,39 @@ pub fn link_at(text: &str, byte: usize) -> Option<LinkTarget> {
             .map(|element| autolink_target(&text[element.range]))
     })?;
     Some(classify(&destination))
+}
+
+/// The other end of the footnote whose reference or definition label covers `byte`.
+fn footnote_at(text: &str, byte: usize) -> Option<LinkTarget> {
+    let contains = |range: &Range<usize>| range.start <= byte && byte < range.end;
+    let mut references: Vec<(String, usize)> = Vec::new();
+    let mut definitions: Vec<(String, Range<usize>)> = Vec::new();
+    for (event, range) in Parser::new_ext(text, parser::options()).into_offset_iter() {
+        match event {
+            Event::FootnoteReference(label) => references.push((label.into_string(), range.start)),
+            Event::Start(Tag::FootnoteDefinition(label)) => {
+                if let Some(head) = markers::footnote_label(text, range.start) {
+                    definitions.push((label.into_string(), head));
+                }
+            }
+            _ => {}
+        }
+    }
+    let same = |a: &str, b: &str| a.to_lowercase() == b.to_lowercase();
+    for (label, start) in &references {
+        // `[^label]`: three bytes more than the label.
+        if contains(&(*start..start + label.len() + 3)) {
+            return definitions
+                .iter()
+                .find(|(defined, _)| same(defined, label))
+                .map(|(_, head)| LinkTarget::FootnoteDefinition(head.start));
+        }
+    }
+    let (label, _) = definitions.iter().find(|(_, head)| contains(head))?;
+    references
+        .iter()
+        .find(|(cited, _)| same(cited, label))
+        .map(|(_, start)| LinkTarget::FootnoteReference(*start))
 }
 
 /// Sorts a link destination into a web address, a heading here, or another file.
@@ -177,6 +219,21 @@ mod tests {
             at(text, "www"),
             Some(LinkTarget::Url("https://www.c.com".into()))
         );
+    }
+
+    #[test]
+    fn footnotes_lead_to_their_text_and_back() {
+        let text = "Said[^n] here.\n\n[^n]: The note.\n";
+        let definition = text.find("[^n]:").expect("definition");
+        assert_eq!(
+            at(text, "^n]"),
+            Some(LinkTarget::FootnoteDefinition(definition))
+        );
+        assert_eq!(
+            link_at(text, definition + 1),
+            Some(LinkTarget::FootnoteReference(4))
+        );
+        assert_eq!(at(text, "The note"), None, "the note's text is not a link");
     }
 
     #[test]

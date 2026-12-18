@@ -6,7 +6,7 @@
 use std::ops::Range;
 
 use eframe::egui::{
-    Color32, CornerRadius, FontFamily, FontId, Stroke, TextFormat, text::LayoutJob,
+    Align, Color32, CornerRadius, FontFamily, FontId, Stroke, TextFormat, text::LayoutJob,
 };
 
 use super::theme::{self, Palette};
@@ -18,6 +18,8 @@ pub const LINE_SPACING: f32 = 1.5;
 const HEADING_LINE_SPACING: f32 = 1.3;
 /// Code font size relative to the surrounding text: monospace looks larger at equal size.
 const CODE_SCALE: f32 = 0.9;
+/// Size of a footnote's label, raised like a superscript, relative to the text around it.
+const FOOTNOTE_SCALE: f32 = 0.75;
 /// Font size of each heading level (H1 to H6), relative to body text.
 const HEADING_SCALE: [f32; 6] = [2.0, 1.6, 1.35, 1.2, 1.05, 1.0];
 
@@ -282,8 +284,16 @@ fn text_format(style: Style, palette: &Palette, base: f32) -> TextFormat {
         format.color = palette.text_muted;
         format.strikethrough = Stroke::new(1.5, palette.border);
     }
-    if style.link || style.image {
+    if style.link || style.image || style.footnote {
         format.color = palette.accent;
+    }
+    if style.footnote {
+        format.font_id = FontId::new(size * FOOTNOTE_SCALE, semibold());
+        format.valign = Align::TOP;
+    }
+    if style.definition {
+        // Bookkeeping for links elsewhere: present, but out of the way.
+        format.color = palette.text_muted;
     }
     if style.link {
         format.underline = Stroke::new(1.0, palette.accent.gamma_multiply(0.5));
@@ -607,6 +617,22 @@ mod tests {
         });
         assert_eq!(format.color, LIGHT.text_muted);
         assert!(format.strikethrough.width > 0.0);
+    }
+
+    #[test]
+    fn footnote_labels_are_small_raised_and_accented() {
+        let format = styled(Style {
+            footnote: true,
+            ..Style::default()
+        });
+        assert_eq!(format.color, LIGHT.accent);
+        assert_eq!(format.valign, Align::TOP);
+        assert!(format.font_id.size < styled(Style::default()).font_id.size);
+        let definition = styled(Style {
+            definition: true,
+            ..Style::default()
+        });
+        assert_eq!(definition.color, LIGHT.text_muted);
     }
 
     #[test]
