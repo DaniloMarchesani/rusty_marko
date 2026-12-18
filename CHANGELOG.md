@@ -20,6 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - GitHub alerts: `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` and `[!CAUTION]` quotes get a colored bar, title and background.
 - YAML front matter (a `---` block at the very top of a file) shows as a muted box labelled "yaml", and no longer reads as a rule and a heading.
 - Subscript and superscript: `H~2~O` and `x^2^` are drawn small, lowered or raised. A single `~` now means subscript; strikethrough is `~~text~~`.
+- Definition lists: a term followed by `: definition` lines shows the term in bold and the definitions indented under it.
 
 ### Changed
 

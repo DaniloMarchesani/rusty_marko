@@ -51,6 +51,8 @@ impl Default for RenderOptions {
     }
 }
 
+/// How far a definition (`: text`) is indented once its `:` is hidden, relative to the text size.
+const DEFINITION_INDENT_SCALE: f32 = 1.6;
 /// Space between a table cell's content and the column's edges, relative to the text size.
 const CELL_PADDING_SCALE: f32 = 0.8;
 
@@ -199,11 +201,16 @@ pub fn layout_job_with_tables(
             job.append(source, 0.0, hidden_format());
             continue;
         }
-        let leading = leadings.get(&span.range.start).copied().unwrap_or(0.0);
+        let mut leading = leadings.get(&span.range.start).copied().unwrap_or(0.0);
         let editing = editing_table
             .as_ref()
             .is_some_and(|table| span.style.table && table.contains(&span.range.start));
         let concealed = options.hide_markers && !editing && !touches(options.cursor, &span.range);
+        if concealed && span.style.definition_detail && span.style.marker && source.starts_with(':')
+        {
+            // The hidden `:` leaves the definition indented under its term.
+            leading += options.font_size * DEFINITION_INDENT_SCALE;
+        }
         let format = if concealed && is_hideable(span.style) {
             hidden_format()
         } else if concealed && (is_bullet(span.style, source) || span.style.task.is_some()) {
@@ -419,12 +426,16 @@ fn text_format(style: Style, palette: &Palette, base: f32) -> TextFormat {
         Some(level) => (base * heading_scale(level), HEADING_LINE_SPACING),
         None => (base, LINE_SPACING),
     };
-    let family =
-        if style.heading.is_some() || style.strong || style.list_marker || style.table_header {
-            semibold()
-        } else {
-            FontFamily::Proportional
-        };
+    let family = if style.heading.is_some()
+        || style.strong
+        || style.list_marker
+        || style.table_header
+        || style.definition_term
+    {
+        semibold()
+    } else {
+        FontFamily::Proportional
+    };
     let mut format = TextFormat {
         font_id: FontId::new(size, family),
         // Computed from the surrounding size so code or markers never change the row height.
@@ -960,6 +971,23 @@ mod tests {
         assert!(sub.font_id.size < body && sup.font_id.size < body);
         assert_eq!(sub.valign, Align::BOTTOM);
         assert_eq!(sup.valign, Align::TOP);
+    }
+
+    #[test]
+    fn definitions_are_indented_under_a_bold_term() {
+        let text = "Term\n: Meaning\n";
+        let job = hiding(text, None);
+        let marker = job
+            .sections
+            .iter()
+            .find(|s| s.byte_range.start.0 == 5)
+            .expect("the definition's marker");
+        assert!(marker.leading_space > 0.0);
+        assert!(hidden_at(&job, 5));
+        assert_eq!(job.sections[0].format.font_id.family, semibold());
+        // With the cursor on the definition, its `:` shows and nothing is indented.
+        let editing = hiding(text, Some(6));
+        assert!(editing.sections.iter().all(|s| s.leading_space == 0.0));
     }
 
     #[test]

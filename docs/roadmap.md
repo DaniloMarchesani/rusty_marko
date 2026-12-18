@@ -310,7 +310,7 @@ Typora, Pandoc). Files using it still open anywhere; other apps show the syntax 
 
 - [x] **26.1** `extras/sub-superscript` — `H~2~O` and `x^2^`, small and lowered or raised (`~~text~~`
   stays strikethrough; a single `~` now means subscript)
-- [ ] **26.2** `extras/definition-lists` — `Term` then `: definition`: term in bold, definition indented
+- [x] **26.2** `extras/definition-lists` — `Term` then `: definition`: term in bold, definition indented
 - [ ] **26.3** `extras/highlight` — `==text==` on a colored background
 - [ ] **26.4** `extras/emoji` — `:smile:` shortcodes shown as the emoji (egui draws emoji in one color)
 
@@ -481,3 +481,4 @@ One row per merged task or feature, and per release.
 | 2026-12-18 | `gfm/front-matter` | Front matter detected only at the start (pulldown-cmark's metadata option finds it anywhere); blanked out before parsing so offsets stay; shown as a muted monospace box labelled yaml |
 | 2026-12-18 | `feat/gfm` | GitHub Flavored Markdown: strikethrough, task lists, bare links, opening links, footnotes and reference definitions, aligned tables, alerts, front matter; hidden syntax no longer leaves gaps |
 | 2026-12-18 | `extras/sub-superscript` | `ENABLE_SUBSCRIPT`/`ENABLE_SUPERSCRIPT` (single `~` no longer strikes) plus an own in-word scanner (Pandoc rule, no spaces) for `H~2~O`/`x^2^`, which the parser treats like `_`; drawn at 0.75 size in a short box aligned to the row's bottom or top; footnote labels raised the same way |
+| 2026-12-18 | `extras/definition-lists` | `ENABLE_DEFINITION_LIST`: terms semibold, each definition's `:` and spaces a marker that, once hidden, leaves leading space so the definition sits indented |
