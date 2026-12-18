@@ -4,7 +4,11 @@ use std::{borrow::Cow, ops::Range};
 
 use pulldown_cmark::{BlockQuoteKind, Event, Options, Parser, Tag, TagEnd};
 
-use super::{autolink, markers, tables};
+use super::{
+    autolink, markers,
+    scripts::{self, Script},
+    tables,
+};
 use crate::models::{AlertKind, Element, ElementKind};
 
 /// A link or image whose closing event has not been seen yet.
@@ -87,6 +91,9 @@ pub(crate) fn options() -> Options {
         | Options::ENABLE_FOOTNOTES
         | Options::ENABLE_TABLES
         | Options::ENABLE_GFM
+        // A single `~` is a subscript, not strikethrough (which stays `~~`).
+        | Options::ENABLE_SUBSCRIPT
+        | Options::ENABLE_SUPERSCRIPT
 }
 
 /// Parses CommonMark `text` and returns its elements, ordered by where they start.
@@ -160,6 +167,17 @@ pub fn parse(text: &str) -> Vec<Element> {
                     let source = &text[range.clone()];
                     let tildes = source.len() - source.trim_start_matches('~').len();
                     markers::delimiters(range, tildes.max(1))
+                        .into_iter()
+                        .for_each(|m| push(m, ElementKind::Marker));
+                }
+                Tag::Subscript | Tag::Superscript => {
+                    let kind = if matches!(tag, Tag::Subscript) {
+                        ElementKind::Subscript
+                    } else {
+                        ElementKind::Superscript
+                    };
+                    push(range.clone(), kind);
+                    markers::delimiters(range, 1)
                         .into_iter()
                         .for_each(|m| push(m, ElementKind::Marker));
                 }
@@ -265,7 +283,28 @@ pub fn parse(text: &str) -> Vec<Element> {
     }
 
     for run in text_runs.into_iter().filter(|run| !run.is_empty()) {
-        for link in autolink::autolinks(&text[run.clone()]) {
+        let links = autolink::autolinks(&text[run.clone()]);
+        for (script, kind) in scripts::scripts(&text[run.clone()]) {
+            let inside_link = links
+                .iter()
+                .any(|link| link.start < script.end && script.start < link.end);
+            if inside_link {
+                continue;
+            }
+            let range = run.start + script.start..run.start + script.end;
+            let kind = match kind {
+                Script::Sub => ElementKind::Subscript,
+                Script::Super => ElementKind::Superscript,
+            };
+            for marker in markers::delimiters(range.clone(), 1) {
+                elements.push(Element {
+                    range: marker,
+                    kind: ElementKind::Marker,
+                });
+            }
+            elements.push(Element { range, kind });
+        }
+        for link in links {
             elements.push(Element {
                 range: run.start + link.start..run.start + link.end,
                 kind: ElementKind::Link,
@@ -641,6 +680,27 @@ mod tests {
             ]
         );
         assert!(front_matter("---\nnever closed\n").is_none());
+    }
+
+    #[test]
+    fn subscript_and_superscript() {
+        let text = "H~2~O, x^2^, a ~b~ c and ~~gone~~";
+        assert_eq!(
+            found(text),
+            [
+                (ElementKind::Subscript, "~2~"),
+                (ElementKind::Superscript, "^2^"),
+                (ElementKind::Subscript, "~b~"),
+                (ElementKind::Strikethrough, "~~gone~~"),
+            ]
+        );
+        assert_eq!(markers(text), ["~", "~", "^", "^", "~", "~", "~~", "~~"]);
+    }
+
+    #[test]
+    fn a_tilde_in_an_address_is_not_a_subscript() {
+        let text = "see https://a.com/~me/x~y";
+        assert_eq!(found(text), [(ElementKind::Link, "https://a.com/~me/x~y")]);
     }
 
     #[test]
