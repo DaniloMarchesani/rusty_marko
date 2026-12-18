@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use rusty_marko_core::models::Settings;
+use rusty_marko_core::models::{AlertKind, Settings};
 
 use eframe::egui::{
     self, Color32, Context, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Margin,
@@ -59,6 +59,22 @@ pub struct Palette {
     pub marker: Color32,
     /// Shadow under floating panels.
     pub shadow: Color32,
+    /// GitHub alerts: note, tip, important, warning, caution.
+    pub alerts: [Color32; 5],
+}
+
+impl Palette {
+    /// The color of an alert of `kind`: its bar and its title.
+    pub fn alert(&self, kind: AlertKind) -> Color32 {
+        let index = match kind {
+            AlertKind::Note => 0,
+            AlertKind::Tip => 1,
+            AlertKind::Important => 2,
+            AlertKind::Warning => 3,
+            AlertKind::Caution => 4,
+        };
+        self.alerts[index]
+    }
 }
 
 /// Light theme: white page, soft gray side panels, azure and mint accents.
@@ -76,6 +92,14 @@ pub const LIGHT: Palette = Palette {
     code_background: Color32::from_rgb(0xF5, 0xF5, 0xF5),
     marker: Color32::from_rgb(0xB0, 0xB0, 0xB0),
     shadow: Color32::from_black_alpha(22),
+    // The note takes our azure; the others follow GitHub's meaning of each color.
+    alerts: [
+        Color32::from_rgb(0x1C, 0x72, 0xAE),
+        Color32::from_rgb(0x1A, 0x7F, 0x37),
+        Color32::from_rgb(0x82, 0x50, 0xDF),
+        Color32::from_rgb(0x9A, 0x67, 0x00),
+        Color32::from_rgb(0xCF, 0x22, 0x2E),
+    ],
 };
 
 /// Dark theme: neutral charcoal page, slightly lighter side panels, azure and mint accents.
@@ -93,6 +117,13 @@ pub const DARK: Palette = Palette {
     code_background: Color32::from_rgb(0x27, 0x27, 0x27),
     marker: Color32::from_rgb(0x5C, 0x5C, 0x5C),
     shadow: Color32::from_black_alpha(90),
+    alerts: [
+        Color32::from_rgb(0x6C, 0xC4, 0xF2),
+        Color32::from_rgb(0x3F, 0xB9, 0x50),
+        Color32::from_rgb(0xAB, 0x7D, 0xF8),
+        Color32::from_rgb(0xD2, 0x99, 0x22),
+        Color32::from_rgb(0xF8, 0x51, 0x49),
+    ],
 };
 
 /// Returns the palette of a theme.

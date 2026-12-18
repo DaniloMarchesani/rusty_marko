@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `Cmd/Ctrl+click` on a link opens it: web and e-mail addresses in the browser or mail app, `#heading` links jump to that heading, links to other `.md` files open them in the editor.
 - Footnotes: `[^1]` shows as a small raised number; `Cmd/Ctrl+click` it to reach the note's text, and on the note's label to go back. Link reference definitions (`[id]: url`) are muted.
 - Tables: away from the cursor, columns are lined up (left, center or right, as the `:---:` line says), the header is bold, and a grid is drawn; the pipes and the `---` line are hidden. With the cursor in the table, its Markdown shows for editing.
+- GitHub alerts: `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` and `[!CAUTION]` quotes get a colored bar, title and background.
 
 ### Changed
 

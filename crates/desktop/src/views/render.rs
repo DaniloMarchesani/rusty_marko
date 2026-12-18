@@ -11,7 +11,7 @@ use eframe::egui::{
 
 use super::theme::{self, Palette};
 use rusty_marko_core::{
-    models::{Settings, Style, StyledSpan},
+    models::{AlertKind, Settings, Style, StyledSpan},
     services::{ColumnAlign, Table},
 };
 
@@ -321,6 +321,8 @@ pub struct Block<'a> {
     pub range: Range<usize>,
     /// Language of a fenced code block (` ```rust ` gives `rust`).
     pub language: Option<&'a str>,
+    /// For a quote that is a GitHub alert, its kind.
+    pub alert: Option<AlertKind>,
 }
 
 /// How a [`Block`] is decorated.
@@ -344,13 +346,18 @@ pub fn blocks<'a>(text: &'a str, spans: &[StyledSpan]) -> Vec<Block<'a>> {
             continue;
         };
         match blocks.last_mut() {
-            Some(last) if last.kind == kind && last.range.end == span.range.start => {
+            Some(last)
+                if last.kind == kind
+                    && last.alert == span.style.alert
+                    && last.range.end == span.range.start =>
+            {
                 last.range.end = span.range.end;
             }
             _ => blocks.push(Block {
                 kind,
                 range: span.range.clone(),
                 language: None,
+                alert: span.style.alert,
             }),
         }
     }
@@ -436,6 +443,14 @@ fn text_format(style: Style, palette: &Palette, base: f32) -> TextFormat {
     }
     if style.quote {
         format.color = palette.text_muted;
+    }
+    if let Some(kind) = style.alert {
+        // An alert is meant to be read: its text is not dimmed like a quote's.
+        format.color = palette.text;
+        if style.alert_title {
+            format.font_id = FontId::new(size, semibold());
+            format.color = palette.alert(kind);
+        }
     }
     if style.list_marker {
         format.color = palette.accent;
@@ -868,6 +883,27 @@ mod tests {
             ..Style::default()
         });
         assert_eq!(format.font_id.family, semibold());
+    }
+
+    #[test]
+    fn alerts_are_readable_with_a_colored_title() {
+        let text = "> [!TIP]\n> Do this.\n";
+        let blocks = blocks(text, &highlight(text));
+        assert_eq!(blocks.len(), 1);
+        assert_eq!(blocks[0].alert, Some(AlertKind::Tip));
+        let title = styled(Style {
+            quote: true,
+            alert: Some(AlertKind::Tip),
+            alert_title: true,
+            ..Style::default()
+        });
+        assert_eq!(title.color, LIGHT.alert(AlertKind::Tip));
+        let body = styled(Style {
+            quote: true,
+            alert: Some(AlertKind::Tip),
+            ..Style::default()
+        });
+        assert_eq!(body.color, LIGHT.text);
     }
 
     #[test]

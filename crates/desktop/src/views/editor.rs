@@ -593,12 +593,34 @@ fn block_decorations(
             }
             BlockKind::Quote => {
                 let x = origin.x - QUOTE_BAR_GAP;
-                let rect = Rect::from_min_max(pos2(x - QUOTE_BAR_WIDTH, top), pos2(x, bottom));
-                shapes.push(Shape::rect_filled(
-                    rect,
-                    CornerRadius::same(2),
-                    palette.accent_soft.gamma_multiply(0.7),
-                ));
+                // An alert's bar spans its colored background, a little taller than the text.
+                let reach = if block.alert.is_some() { 4.0 } else { 0.0 };
+                let rect = Rect::from_min_max(
+                    pos2(x - QUOTE_BAR_WIDTH, top - reach),
+                    pos2(x, bottom + reach),
+                );
+                let color = block.alert.map_or_else(
+                    || palette.accent_soft.gamma_multiply(0.7),
+                    |kind| palette.alert(kind),
+                );
+                shapes.push(Shape::rect_filled(rect, CornerRadius::same(2), color));
+                if let Some(kind) = block.alert {
+                    // A faint wash of the alert's color behind its text.
+                    let wash = Rect::from_min_max(
+                        pos2(x, top - reach),
+                        pos2(origin.x + width, bottom + reach),
+                    );
+                    shapes.push(Shape::rect_filled(
+                        wash,
+                        CornerRadius {
+                            nw: 0,
+                            sw: 0,
+                            ne: 6,
+                            se: 6,
+                        },
+                        palette.alert(kind).gamma_multiply(0.08),
+                    ));
+                }
             }
         }
     }

@@ -19,6 +19,10 @@ pub enum ElementKind {
     CodeBlock,
     /// `> quote`.
     BlockQuote,
+    /// A quote that is a GitHub alert (`> [!NOTE]`), over the whole quote.
+    Alert(AlertKind),
+    /// The `[!NOTE]` that makes a quote an alert.
+    AlertTitle,
     /// `[text](url)`, `<url>` and reference links.
     Link,
     /// `![alt](src)`.
@@ -48,6 +52,16 @@ pub enum ElementKind {
     Marker,
 }
 
+/// The kind of a GitHub alert, a quote starting with `[!NOTE]`, `[!TIP]`…
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum AlertKind {
+    Note,
+    Tip,
+    Important,
+    Warning,
+    Caution,
+}
+
 /// A Markdown element and the byte range it covers in the source, syntax included.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Element {
@@ -68,6 +82,9 @@ pub struct Style {
     pub inline_code: bool,
     pub code_block: bool,
     pub quote: bool,
+    /// Inside a GitHub alert of this kind.
+    pub alert: Option<AlertKind>,
+    pub alert_title: bool,
     pub link: bool,
     pub image: bool,
     pub footnote: bool,
@@ -98,6 +115,8 @@ impl Style {
             ElementKind::InlineCode => self.inline_code = true,
             ElementKind::CodeBlock => self.code_block = true,
             ElementKind::BlockQuote => self.quote = true,
+            ElementKind::Alert(kind) => self.alert = Some(kind),
+            ElementKind::AlertTitle => self.alert_title = true,
             ElementKind::Link => self.link = true,
             ElementKind::Image => self.image = true,
             ElementKind::Footnote => self.footnote = true,
