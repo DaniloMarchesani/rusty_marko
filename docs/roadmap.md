@@ -451,3 +451,4 @@ One row per merged task or feature, and per release.
 | 2026-12-18 | `feat/settings` | Cursor style merged into `develop` |
 | 2026-12-18 | `fix/cursor-while-typing` | Underline/block cursor was clipped to the text area while typing (painted with the scroll area's clip now); the bar is drawn by the editor too, on the letters' height; empty-document fallback; ignored GPU regression test checks the cursor after every typed character |
 | 2026-12-18 | `gfm/strikethrough` | Strikethrough parsed with `ENABLE_STRIKETHROUGH`, tildes as markers, crossed out in the text color |
+| 2026-12-18 | `fix/hidden-marker-gap` | Hidden syntax drawn at 0.05 pt instead of 1 pt: each hidden character still took half a point, so long link addresses left a gap |
