@@ -87,6 +87,9 @@ pub struct EditorOutput {
 #[derive(Debug, Default)]
 pub struct EditorCache {
     highlight: HighlightCache,
+    /// Start of the line of dashes the user is typing under a paragraph (a setext underline,
+    /// for now): Enter at its end turns it into a horizontal rule, see [`dashes_to_rule`].
+    typed_dashes: Option<usize>,
     /// The tables of the last layout whose syntax is hidden, lined up, and what they were
     /// computed for: the parse, the options and the palette.
     tables: Vec<render::TableGeometry>,
@@ -291,7 +294,7 @@ fn text_column(
                             request.settings.font_size,
                             palette,
                         ));
-                        let rules = render::concealed_rules(spans, options);
+                        let rules = render::concealed_rules(text, spans, options);
                         shapes.extend(rule_lines(galley, text, &rules, width, palette));
                         let emoji = render::concealed_emoji(text, spans, options);
                         shapes.extend(emoji_shapes(
@@ -316,6 +319,8 @@ fn text_column(
                         });
                     }
                     let mut toggled = false;
+                    // Characters added before the cursor by the editor itself, after the edit.
+                    let mut cursor_shift = 0;
                     #[cfg(test)]
                     {
                         cache.origin = output.galley_pos;
@@ -338,6 +343,27 @@ fn text_column(
                             if response.clicked() {
                                 toggled |= toggle_task(buffer.text_mut(), byte);
                             }
+                        }
+                    }
+
+                    if output.response.changed() {
+                        let cursor = output.cursor_range.map(|range| range.primary.index.0);
+                        let cursor = cursor.map(|index| byte_offset(buffer.text(), index));
+                        let dashes = cache.typed_dashes.take();
+                        if let (Some(start), Some(cursor)) = (dashes, cursor)
+                            && dashes_to_rule(buffer.text_mut(), start, cursor)
+                        {
+                            // The text moved one character down: so does the cursor.
+                            let index = output.cursor_range.map_or(0, |r| r.primary.index.0);
+                            move_cursor(ui.ctx(), id, index + 1);
+                            cursor_shift = 1;
+                            toggled = true;
+                        } else if let Some(cursor) = cursor {
+                            let text = buffer.text();
+                            let spans = cache.highlight.get(text);
+                            cache.typed_dashes = render::setext_in_progress(text, spans, cursor)
+                                .and_then(|_| render::dash_line(text, cursor))
+                                .map(|line| line.start);
                         }
                     }
 
@@ -390,7 +416,9 @@ fn text_column(
                         .filter(|_| output.response.clicked());
                     EditorOutput {
                         changed: output.response.changed() || toggled,
-                        cursor: output.cursor_range.map(|range| range.primary.index.0),
+                        cursor: output
+                            .cursor_range
+                            .map(|range| range.primary.index.0 + cursor_shift),
                         open_link,
                     }
                 })
@@ -652,6 +680,26 @@ fn checkbox_shapes(rect: Rect, checked: bool, palette: &Palette) -> Vec<Shape> {
         Shape::rect_filled(rect, radius, palette.accent),
         Shape::line(mark, Stroke::new(1.8, palette.background)),
     ]
+}
+
+/// After Enter at the end of the dashes the user typed under a paragraph (starting at `start`,
+/// cursor now at `cursor`, the start of the new line), adds an empty line above the dashes:
+/// three or more become a horizontal rule and the paragraph stays one, as in Typora. Fewer are
+/// left alone. Returns whether the text changed.
+fn dashes_to_rule(text: &mut String, start: usize, cursor: usize) -> bool {
+    let Some(line) = render::dash_line(text, start) else {
+        return false;
+    };
+    let line_start = text[..line.start].rfind('\n').map_or(0, |at| at + 1);
+    let line_end = text[line.start..]
+        .find('\n')
+        .map_or(text.len(), |at| line.start + at);
+    let just_entered = cursor == line_end + 1;
+    if !just_entered || line.len() < 3 || line_start == 0 {
+        return false;
+    }
+    text.insert(line_start, '\n');
+    true
 }
 
 /// Checks or unchecks the task whose box holds the character at `byte`. Returns whether the
@@ -987,6 +1035,49 @@ mod tests {
         click(&mut harness, egui::Modifiers::COMMAND);
         let byte = harness.state().2.expect("the link is opened");
         assert!((4..9).contains(&byte), "inside the link text, got {byte}");
+    }
+
+    #[test]
+    fn enter_after_typed_dashes_makes_a_rule() {
+        let mut text = String::from("Ciao\n---\n");
+        assert!(dashes_to_rule(&mut text, 5, 9));
+        assert_eq!(text, "Ciao\n\n---\n");
+
+        let mut text = String::from("Ciao\n--\n");
+        assert!(!dashes_to_rule(&mut text, 5, 8), "two dashes stay");
+        let mut text = String::from("Ciao\n---\nmore");
+        assert!(!dashes_to_rule(&mut text, 5, 12), "not right after Enter");
+    }
+
+    #[test]
+    fn typing_dashes_under_text_then_enter_gives_a_rule() {
+        let mut harness = Harness::new_ui_state(
+            |ui, (buffer, cache): &mut (Buffer, EditorCache)| {
+                if ui.ctx().cumulative_frame_nr() == 0 {
+                    // Headings use the app's semibold font.
+                    theme::install(ui.ctx());
+                }
+                let request = EditorRequest {
+                    focus: true,
+                    ..EditorRequest::default()
+                };
+                show(ui, buffer, cache, request);
+            },
+            (Buffer::default(), EditorCache::new()),
+        );
+        harness.run();
+        for character in "Ciao\n---\nx".chars() {
+            if character == '\n' {
+                harness.key_press(egui::Key::Enter);
+            } else {
+                harness
+                    .input_mut()
+                    .events
+                    .push(egui::Event::Text(character.to_string()));
+            }
+            harness.run();
+        }
+        assert_eq!(harness.state().0.text(), "Ciao\n\n---\nx");
     }
 
     #[test]
