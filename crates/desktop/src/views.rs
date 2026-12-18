@@ -1,6 +1,7 @@
 //! Screens and widgets: what the user sees.
 
 pub mod chrome;
+pub mod code_colors;
 pub mod cursor;
 pub mod editor;
 pub mod icons;

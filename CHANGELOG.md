@@ -23,6 +23,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Definition lists: a term followed by `: definition` lines shows the term in bold and the definitions indented under it.
 - Highlights: `==text==` gets a soft yellow background, like a highlighter.
 - Emoji: GitHub shortcodes like `:rocket:` or `:+1:` show as the emoji, in color, using the system's emoji font.
+- Code highlighting: fenced code blocks that name their language (`rust`, `py`, `js`…) are colored by syntax, in the light and the dark theme.
 
 ### Changed
 

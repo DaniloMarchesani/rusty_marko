@@ -175,6 +175,40 @@ pub fn layout_job(
     layout_job_with_tables(text, spans, palette, options, &[])
 }
 
+/// The code of each fenced block that names its language: the language, and the byte range of
+/// the lines between the fences.
+pub fn code_bodies<'a>(text: &'a str, spans: &[StyledSpan]) -> Vec<(&'a str, Range<usize>)> {
+    blocks(text, spans)
+        .into_iter()
+        .filter(|block| block.kind == BlockKind::Code && block.range.start < text.len())
+        .filter(|block| !(block.range.start == 0 && text.starts_with("---")))
+        .filter_map(|block| {
+            let language = block.language?;
+            let source = &text[block.range.clone()];
+            let start = block.range.start + source.find('\n')? + 1;
+            let last_line_start = block.range.start + source.rfind('\n')? + 1;
+            let last_line = text[last_line_start..block.range.end].trim();
+            let closed = last_line.len() >= 3
+                && (last_line.chars().all(|c| c == '`') || last_line.chars().all(|c| c == '~'));
+            let end = if closed {
+                last_line_start
+            } else {
+                block.range.end
+            };
+            (start <= end).then_some((language, start..end))
+        })
+        .collect()
+}
+
+/// What [`layout_job_with`] adds to a plain layout.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct LayoutExtras<'a> {
+    /// Tables to line up (from [`table_geometry`]), their delimiter lines hidden.
+    pub tables: &'a [TableGeometry],
+    /// Colors of code tokens, by byte range of the text, in order.
+    pub code_colors: &'a [(Range<usize>, Color32)],
+}
+
 /// Like [`layout_job`], lining up the columns of the tables in `tables` (from
 /// [`table_geometry`]) and hiding their delimiter lines.
 pub fn layout_job_with_tables(
@@ -184,6 +218,22 @@ pub fn layout_job_with_tables(
     options: RenderOptions,
     tables: &[TableGeometry],
 ) -> LayoutJob {
+    let extras = LayoutExtras {
+        tables,
+        ..LayoutExtras::default()
+    };
+    layout_job_with(text, spans, palette, options, extras)
+}
+
+/// Like [`layout_job`], with tables lined up and code colored (see [`LayoutExtras`]).
+pub fn layout_job_with(
+    text: &str,
+    spans: &[StyledSpan],
+    palette: &Palette,
+    options: RenderOptions,
+    extras: LayoutExtras<'_>,
+) -> LayoutJob {
+    let tables = extras.tables;
     let leadings: std::collections::HashMap<usize, f32> = tables
         .iter()
         .flat_map(|table| table.leadings.iter().copied())
@@ -231,6 +281,18 @@ pub fn layout_job_with_tables(
         } else {
             text_format(span.style, palette, options.font_size)
         };
+        if span.style.code_block && !span.style.marker && !extras.code_colors.is_empty() {
+            append_colored(
+                &mut job,
+                text,
+                span.range.clone(),
+                &format,
+                extras,
+                palette,
+                options,
+            );
+            continue;
+        }
         append_with_plain_newlines(
             &mut job,
             source,
@@ -241,6 +303,49 @@ pub fn layout_job_with_tables(
         );
     }
     job
+}
+
+/// Appends the code in `range`, each token in its color (text not covered keeps `format`).
+fn append_colored(
+    job: &mut LayoutJob,
+    text: &str,
+    range: Range<usize>,
+    format: &TextFormat,
+    extras: LayoutExtras<'_>,
+    palette: &Palette,
+    options: RenderOptions,
+) {
+    let colors = extras.code_colors;
+    let size = options.font_size;
+    // The first token that ends after the span starts.
+    let first = colors.partition_point(|(token, _)| token.end <= range.start);
+    let mut at = range.start;
+    for (token, color) in &colors[first..] {
+        if token.start >= range.end {
+            break;
+        }
+        let start = token.start.max(at);
+        if start > at {
+            append_with_plain_newlines(job, &text[at..start], 0.0, format.clone(), palette, size);
+        }
+        let end = token.end.min(range.end);
+        let colored = TextFormat {
+            color: *color,
+            ..format.clone()
+        };
+        append_with_plain_newlines(job, &text[start..end], 0.0, colored, palette, size);
+        at = end;
+    }
+    if at < range.end {
+        append_with_plain_newlines(
+            job,
+            &text[at..range.end],
+            0.0,
+            format.clone(),
+            palette,
+            size,
+        );
+    }
 }
 
 /// The byte ranges of the tables, from the spans: runs of spans in a table.
@@ -1048,6 +1153,44 @@ mod tests {
         // The cursor on it shows the shortcode, to edit it.
         assert!(concealed_emoji(text, &spans, options(Some(5))).is_empty());
         assert!(!hidden_at(&hiding(text, Some(5)), 3));
+    }
+
+    #[test]
+    fn code_bodies_are_between_the_fences() {
+        let text = "```rust\nfn a() {}\n```\n\n```\nplain\n```\n\n~~~py\nx = 1";
+        let bodies: Vec<_> = code_bodies(text, &highlight(text))
+            .into_iter()
+            .map(|(language, range)| (language, &text[range]))
+            .collect();
+        assert_eq!(bodies, [("rust", "fn a() {}\n"), ("py", "x = 1")]);
+    }
+
+    #[test]
+    fn code_tokens_take_their_colors() {
+        let text = "```rust\nfn a\n```\n";
+        let red = Color32::from_rgb(200, 0, 0);
+        let body = text.find("fn").expect("code");
+        let colors = [(body..body + 2, red)];
+        let extras = LayoutExtras {
+            code_colors: &colors,
+            ..LayoutExtras::default()
+        };
+        let job = layout_job_with(
+            text,
+            &highlight(text),
+            &LIGHT,
+            RenderOptions::default(),
+            extras,
+        );
+        assert_eq!(job.text, text, "the text is unchanged");
+        let color_at = |at: usize| {
+            job.sections
+                .iter()
+                .find(|s| s.byte_range.start.0 <= at && at < s.byte_range.end.0)
+                .map(|s| s.format.color)
+        };
+        assert_eq!(color_at(body), Some(red));
+        assert_eq!(color_at(body + 3), Some(LIGHT.text), "not covered: plain");
     }
 
     #[test]

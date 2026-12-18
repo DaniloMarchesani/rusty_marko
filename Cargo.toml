@@ -19,6 +19,8 @@ epaint = { version = "0.38.1", features = ["color_fonts"] }
 pulldown-cmark = { version = "0.13.6", default-features = false }
 rfd = "0.18.0"
 serde = { version = "1.0.230", features = ["derive"] }
+# Pure Rust: no Oniguruma (C), regexes by fancy-regex; syntaxes and themes built in.
+syntect = { version = "5.3.0", default-features = false, features = ["default-syntaxes", "default-themes", "regex-fancy", "parsing"] }
 toml = "1.2.3"
 
 # Testing.

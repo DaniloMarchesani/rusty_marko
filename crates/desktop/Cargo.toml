@@ -17,6 +17,7 @@ epaint.workspace = true
 rusty-marko-core.workspace = true
 rusty-marko-storage.workspace = true
 rfd.workspace = true
+syntect.workspace = true
 
 [dev-dependencies]
 egui_kittest.workspace = true

@@ -292,7 +292,7 @@ shortcodes, definition lists. Images are F09, math formulas are in the Backlog.
 ### F07 · Code highlighting — ⬜
 Branch: `feat/highlight`
 
-- [ ] **07.1** `highlight/syntect` — Integrate `syntect` in code blocks that declare a language
+- [x] **07.1** `highlight/syntect` — Integrate `syntect` in code blocks that declare a language
 - [ ] **07.2** `highlight/themes` — Highlighting theme consistent with the light or dark theme
 
 ### F08 · Settings — 🟨
@@ -489,3 +489,4 @@ One row per merged task or feature, and per release.
 | 2026-12-18 | `extras/highlight` | Own scanner for `==text==` on one line, outside code, HTML and front matter (so it may hold other styles); soft yellow background, a new palette color |
 | 2026-12-18 | `extras/emoji` | `emojis` crate (GitHub shortcodes; MIT OR Apache-2.0 and Unicode-3.0) finds `:name:` in plain text; away from the cursor the shortcode hides and leaves room where the editor draws the emoji; epaint `color_fonts` on, so eframe's system font fallback draws them in color (screenshots register the system fonts themselves) |
 | 2026-12-18 | `feat/extras` | Subscript and superscript, definition lists, `==highlight==`, emoji shortcodes in color |
+| 2026-12-18 | `highlight/syntect` | `syntect` 5.3 without C code (`regex-fancy`), built-in grammars and themes; each block's colors cached by language and code, so typing in one block does not highlight the others; 2000 distinct blocks: 0.3 s on open, 0.5 ms per keystroke; first block 24 ms (grammar load) |
