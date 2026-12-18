@@ -90,6 +90,9 @@ pub struct EditorCache {
     /// Start of the line of dashes the user is typing under a paragraph (a setext underline,
     /// for now): Enter at its end turns it into a horizontal rule, see [`dashes_to_rule`].
     typed_dashes: Option<usize>,
+    /// Start of the empty line the cursor is on, when a horizontal rule is right below it:
+    /// text typed there must not turn the rule into a heading underline, see [`keep_rule_apart`].
+    blank_above_rule: Option<usize>,
     /// The tables of the last layout whose syntax is hidden, lined up, and what they were
     /// computed for: the parse, the options and the palette.
     tables: Vec<render::TableGeometry>,
@@ -350,7 +353,13 @@ fn text_column(
                         let cursor = output.cursor_range.map(|range| range.primary.index.0);
                         let cursor = cursor.map(|index| byte_offset(buffer.text(), index));
                         let dashes = cache.typed_dashes.take();
-                        if let (Some(start), Some(cursor)) = (dashes, cursor)
+                        let blank = cache.blank_above_rule.take();
+                        if let Some(line) = blank
+                            && keep_rule_apart(buffer.text_mut(), line)
+                        {
+                            // Added after the cursor: it stays where it is.
+                            toggled = true;
+                        } else if let (Some(start), Some(cursor)) = (dashes, cursor)
                             && dashes_to_rule(buffer.text_mut(), start, cursor)
                         {
                             // The text moved one character down: so does the cursor.
@@ -366,6 +375,12 @@ fn text_column(
                                 .map(|line| line.start);
                         }
                     }
+
+                    cache.blank_above_rule = output.cursor_range.and_then(|range| {
+                        let text = buffer.text();
+                        let cursor = byte_offset(text, range.primary.index.0 + cursor_shift);
+                        blank_line_above_rule(text, cache.highlight.get(text), cursor)
+                    });
 
                     let now = ui.input(|input| input.time);
                     if output.cursor_range != cache.cursor_seen || output.response.changed() {
@@ -680,6 +695,36 @@ fn checkbox_shapes(rect: Rect, checked: bool, palette: &Palette) -> Vec<Shape> {
         Shape::rect_filled(rect, radius, palette.accent),
         Shape::line(mark, Stroke::new(1.8, palette.background)),
     ]
+}
+
+/// The start of the line holding `cursor`, if it is empty and a horizontal rule of dashes is on
+/// the next line (not the `---` closing front matter).
+fn blank_line_above_rule(text: &str, spans: &[StyledSpan], cursor: usize) -> Option<usize> {
+    let cursor = cursor.min(text.len());
+    let start = text[..cursor].rfind('\n').map_or(0, |at| at + 1);
+    let end = start + text[start..].find('\n')?;
+    let next = render::dash_line(text, end + 1)?;
+    let is_rule = spans
+        .iter()
+        .any(|span| span.style.thematic_break && span.range.contains(&next.start));
+    (text[start..end].trim().is_empty() && is_rule).then_some(start)
+}
+
+/// After the user typed on the empty line starting at `line`, which sat above a horizontal
+/// rule: puts an empty line back between their text and the rule, so the rule stays a rule
+/// instead of underlining the text into a heading (as in Typora). Returns whether the text
+/// changed.
+fn keep_rule_apart(text: &mut String, line: usize) -> bool {
+    let Some(end) = text[line..].find('\n').map(|at| line + at) else {
+        return false;
+    };
+    let typed = !text[line..end].trim().is_empty();
+    let rule_below = render::dash_line(text, end + 1).is_some_and(|dashes| dashes.len() >= 3);
+    if !typed || !rule_below {
+        return false;
+    }
+    text.insert(end, '\n');
+    true
 }
 
 /// After Enter at the end of the dashes the user typed under a paragraph (starting at `start`,
@@ -1035,6 +1080,68 @@ mod tests {
         click(&mut harness, egui::Modifiers::COMMAND);
         let byte = harness.state().2.expect("the link is opened");
         assert!((4..9).contains(&byte), "inside the link text, got {byte}");
+    }
+
+    #[test]
+    fn text_typed_above_a_rule_keeps_it_a_rule() {
+        let found = |text: &str, cursor| {
+            blank_line_above_rule(text, &rusty_marko_core::services::highlight(text), cursor)
+        };
+        assert_eq!(found("test\n\n---\n", 5), Some(5));
+        assert_eq!(found("test\n\n---\n", 0), None, "not empty");
+        assert_eq!(found("a\n\n--\n", 2), None, "not a rule");
+        assert_eq!(found("---\ntest\n\n---\n", 9), None, "closes front matter");
+
+        let mut text = String::from("test\nm\n---\n");
+        assert!(keep_rule_apart(&mut text, 5));
+        assert_eq!(text, "test\nm\n\n---\n");
+        let mut text = String::from("test\n\n---\n");
+        assert!(!keep_rule_apart(&mut text, 5), "nothing typed");
+    }
+
+    #[test]
+    fn typing_between_two_rules_keeps_both() {
+        let mut harness = Harness::new_ui_state(
+            |ui, (buffer, cache): &mut (Buffer, EditorCache)| {
+                if ui.ctx().cumulative_frame_nr() == 0 {
+                    theme::install(ui.ctx());
+                }
+                let request = EditorRequest {
+                    focus: true,
+                    ..EditorRequest::default()
+                };
+                show(ui, buffer, cache, request);
+            },
+            (Buffer::default(), EditorCache::new()),
+        );
+        harness.run();
+        let keys = "Intro\n\n---\ntest\n---\n";
+        for character in keys.chars() {
+            if character == '\n' {
+                harness.key_press(egui::Key::Enter);
+            } else {
+                harness
+                    .input_mut()
+                    .events
+                    .push(egui::Event::Text(character.to_string()));
+            }
+            harness.run();
+        }
+        assert_eq!(harness.state().0.text(), "Intro\n\n---\ntest\n\n---\n");
+        // Back up to the empty line above the second rule, and write there.
+        harness.key_press(egui::Key::ArrowUp);
+        harness.run();
+        harness.key_press(egui::Key::ArrowUp);
+        harness.run();
+        harness
+            .input_mut()
+            .events
+            .push(egui::Event::Text("more".into()));
+        harness.run();
+        assert_eq!(
+            harness.state().0.text(),
+            "Intro\n\n---\ntest\nmore\n\n---\n"
+        );
     }
 
     #[test]
