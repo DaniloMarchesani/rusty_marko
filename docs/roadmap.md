@@ -312,7 +312,7 @@ Typora, Pandoc). Files using it still open anywhere; other apps show the syntax 
   stays strikethrough; a single `~` now means subscript)
 - [x] **26.2** `extras/definition-lists` — `Term` then `: definition`: term in bold, definition indented
 - [x] **26.3** `extras/highlight` — `==text==` on a colored background
-- [ ] **26.4** `extras/emoji` — `:smile:` shortcodes shown as the emoji (egui draws emoji in one color)
+- [x] **26.4** `extras/emoji` — `:smile:` shortcodes shown as the emoji (egui draws emoji in one color)
 
 **Done when:** each of these renders live like the rest of the syntax, its markers hidden away from the
 cursor.
@@ -483,3 +483,4 @@ One row per merged task or feature, and per release.
 | 2026-12-18 | `extras/sub-superscript` | `ENABLE_SUBSCRIPT`/`ENABLE_SUPERSCRIPT` (single `~` no longer strikes) plus an own in-word scanner (Pandoc rule, no spaces) for `H~2~O`/`x^2^`, which the parser treats like `_`; drawn at 0.75 size in a short box aligned to the row's bottom or top; footnote labels raised the same way |
 | 2026-12-18 | `extras/definition-lists` | `ENABLE_DEFINITION_LIST`: terms semibold, each definition's `:` and spaces a marker that, once hidden, leaves leading space so the definition sits indented |
 | 2026-12-18 | `extras/highlight` | Own scanner for `==text==` on one line, outside code, HTML and front matter (so it may hold other styles); soft yellow background, a new palette color |
+| 2026-12-18 | `extras/emoji` | `emojis` crate (GitHub shortcodes; MIT OR Apache-2.0 and Unicode-3.0) finds `:name:` in plain text; away from the cursor the shortcode hides and leaves room where the editor draws the emoji; epaint `color_fonts` on, so eframe's system font fallback draws them in color (screenshots register the system fonts themselves) |

@@ -247,6 +247,15 @@ fn text_column(
                             request.settings.font_size,
                             palette,
                         ));
+                        let emoji = render::concealed_emoji(text, spans, options);
+                        shapes.extend(emoji_shapes(
+                            ui,
+                            galley,
+                            text,
+                            &emoji,
+                            request.settings.font_size,
+                            palette,
+                        ));
                         let boxes = render::concealed_checkboxes(spans, options);
                         let side = request.settings.font_size * CHECKBOX_SCALE;
                         let checkboxes = checkbox_rects(galley, text, &boxes, side);
@@ -494,6 +503,34 @@ fn table_grids(
         ));
     }
     shapes
+}
+
+/// Each concealed shortcode's emoji, drawn in the room left before it, relative to the galley.
+fn emoji_shapes(
+    ui: &Ui,
+    galley: &Galley,
+    text: &str,
+    emoji: &[(usize, &str)],
+    font_size: f32,
+    palette: &Palette,
+) -> Vec<Shape> {
+    let mut locate = Locator::new(galley, text);
+    let room = font_size * render::EMOJI_WIDTH_SCALE;
+    emoji
+        .iter()
+        .map(|&(start, emoji)| {
+            let index = locate.char_index(start);
+            let after = locate.rect(index);
+            let center = pos2(after.left() - room / 2.0, after.center().y);
+            let glyph = ui.painter().layout_no_wrap(
+                emoji.to_owned(),
+                FontId::proportional(font_size),
+                palette.text,
+            );
+            let position = Align2::CENTER_CENTER.anchor_size(center, glyph.size()).min;
+            Shape::galley(position, glyph, palette.text)
+        })
+        .collect()
 }
 
 /// Where each concealed checkbox goes, relative to the galley, with the byte of the
