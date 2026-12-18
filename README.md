@@ -18,6 +18,8 @@ comes back where you edit.
   in the browser, `#heading` links in the same document, other `.md` files in the editor)
 - Footnotes (`Cmd/Ctrl+click` goes to the note and back), GitHub alerts (`> [!NOTE]`…) and YAML front
   matter
+- Extras from other editors: `==highlight==`, `H~2~O` and `x^2^`, definition lists (`Term` then
+  `: definition`) and emoji shortcodes like `:rocket:`. Other apps may show these as plain text.
 
 ## Download
 
