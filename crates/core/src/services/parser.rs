@@ -49,7 +49,7 @@ fn escape_before(text: &str, start: usize) -> Option<Range<usize>> {
 
 /// The Markdown extensions understood on top of CommonMark (GitHub Flavored Markdown).
 fn options() -> Options {
-    Options::ENABLE_STRIKETHROUGH
+    Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS
 }
 
 /// Parses CommonMark `text` and returns its elements, ordered by where they start.
@@ -59,6 +59,9 @@ fn options() -> Options {
 pub fn parse(text: &str) -> Vec<Element> {
     let mut elements = Vec::new();
     let mut open_links: Vec<OpenLink> = Vec::new();
+    // Bullets of the list items being parsed (innermost last), and of the task items found.
+    let mut item_bullets: Vec<Option<Range<usize>>> = Vec::new();
+    let mut task_bullets: Vec<usize> = Vec::new();
     let mut push = |range: Range<usize>, kind: ElementKind| elements.push(Element { range, kind });
 
     for (event, range) in Parser::new_ext(text, options()).into_offset_iter() {
@@ -111,9 +114,11 @@ pub fn parse(text: &str) -> Vec<Element> {
                         .for_each(|m| push(m, ElementKind::Marker));
                 }
                 Tag::Item => {
-                    if let Some(marker) = markers::list_marker(text, range) {
-                        push(marker, ElementKind::ListMarker);
+                    let marker = markers::list_marker(text, range);
+                    if let Some(marker) = &marker {
+                        push(marker.clone(), ElementKind::ListMarker);
                     }
+                    item_bullets.push(marker);
                 }
                 Tag::Link { .. } | Tag::Image { .. } => {
                     let kind = if matches!(tag, Tag::Image { .. }) {
@@ -141,6 +146,23 @@ pub fn parse(text: &str) -> Vec<Element> {
                         .for_each(|m| push(m, ElementKind::Marker));
                 }
             }
+            Event::End(TagEnd::Item) => {
+                item_bullets.pop();
+            }
+            Event::TaskListMarker(checked) => {
+                let line_end = text[range.end..]
+                    .find(['\n', '\r'])
+                    .map_or(text.len(), |i| range.end + i);
+                let after = &text[range.end..line_end];
+                let done_start = range.end + after.len() - after.trim_start().len();
+                push(range.clone(), ElementKind::TaskMarker(checked));
+                if checked && line_end > done_start {
+                    push(done_start..line_end, ElementKind::TaskDone);
+                }
+                if let Some(Some(bullet)) = item_bullets.last() {
+                    task_bullets.push(bullet.start);
+                }
+            }
             Event::Code(_) => {
                 push(range.clone(), ElementKind::InlineCode);
                 markers::code_span(text, range)
@@ -155,6 +177,20 @@ pub fn parse(text: &str) -> Vec<Element> {
             Event::InlineHtml(_) => push(range, ElementKind::Html),
             Event::Rule => push(range, ElementKind::ThematicBreak),
             _ => {}
+        }
+    }
+
+    // A task's bullet (`- [ ]`) is syntax: the checkbox stands for it. Its space goes with it.
+    // Numbers (`1. [ ]`) stay.
+    for element in &mut elements {
+        let is_task_bullet = element.kind == ElementKind::ListMarker
+            && task_bullets.contains(&element.range.start)
+            && matches!(&text[element.range.clone()], "-" | "+" | "*");
+        if is_task_bullet {
+            element.kind = ElementKind::Marker;
+            if text[element.range.end..].starts_with(' ') {
+                element.range.end += 1;
+            }
         }
     }
 
@@ -334,6 +370,34 @@ mod tests {
         );
         assert_eq!(markers("~~gone~~"), ["~~", "~~"]);
         assert_eq!(markers("~one~"), ["~", "~"]);
+    }
+
+    #[test]
+    fn task_lists() {
+        let text = "- [ ] todo\n- [x] done\n1. [x] numbered\n";
+        assert_eq!(
+            found(text),
+            [
+                (ElementKind::TaskMarker(false), "[ ]"),
+                (ElementKind::TaskMarker(true), "[x]"),
+                (ElementKind::TaskDone, "done"),
+                (ElementKind::TaskMarker(true), "[x]"),
+                (ElementKind::TaskDone, "numbered"),
+            ]
+        );
+        // The bullets become syntax, the number stays a list marker.
+        assert_eq!(markers(text), ["- ", "- "]);
+        let numbers: Vec<_> = parse(text)
+            .into_iter()
+            .filter(|e| e.kind == ElementKind::ListMarker)
+            .map(|e| &text[e.range])
+            .collect();
+        assert_eq!(numbers, ["1."]);
+    }
+
+    #[test]
+    fn brackets_outside_a_list_are_not_a_task() {
+        assert!(found("[ ] not a task").is_empty());
     }
 
     #[test]

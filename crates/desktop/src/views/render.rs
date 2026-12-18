@@ -55,8 +55,9 @@ pub fn layout_job(
         let concealed = options.hide_markers && !touches(options.cursor, &span.range);
         let format = if concealed && is_hideable(span.style) {
             hidden_format()
-        } else if concealed && is_bullet(span.style, source) {
-            // Keeps its width so the text does not move; the editor draws a dot instead.
+        } else if concealed && (is_bullet(span.style, source) || span.style.task.is_some()) {
+            // Keeps its width so the text does not move; the editor draws a dot or a checkbox
+            // instead.
             TextFormat {
                 color: Color32::TRANSPARENT,
                 ..text_format(span.style, palette, options.font_size)
@@ -103,6 +104,31 @@ pub fn concealed_bullets(text: &str, spans: &[StyledSpan], options: RenderOption
         .filter(|span| is_bullet(span.style, &text[span.range.clone()]))
         .filter(|span| !touches(options.cursor, &span.range))
         .map(|span| span.range.start)
+        .collect()
+}
+
+/// A task's checkbox that [`layout_job`] makes invisible, for the editor to draw.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Checkbox {
+    /// Byte offset of the `[`; the box covers `[ ]`, three characters.
+    pub start: usize,
+    pub checked: bool,
+}
+
+/// The task checkboxes that [`layout_job`] makes invisible.
+pub fn concealed_checkboxes(spans: &[StyledSpan], options: RenderOptions) -> Vec<Checkbox> {
+    if !options.hide_markers {
+        return Vec::new();
+    }
+    spans
+        .iter()
+        .filter(|span| !touches(options.cursor, &span.range))
+        .filter_map(|span| {
+            span.style.task.map(|checked| Checkbox {
+                start: span.range.start,
+                checked,
+            })
+        })
         .collect()
 }
 
@@ -242,6 +268,14 @@ fn text_format(style: Style, palette: &Palette, base: f32) -> TextFormat {
     }
     if style.list_marker {
         format.color = palette.accent;
+    }
+    if style.task.is_some() {
+        format.font_id = FontId::monospace(size * CODE_SCALE);
+        format.color = palette.marker;
+    }
+    if style.task_done {
+        format.color = palette.text_muted;
+        format.strikethrough = Stroke::new(1.0, palette.text_muted);
     }
     if style.thematic_break {
         // The dashes become a line.
@@ -533,6 +567,46 @@ mod tests {
             ..struck
         };
         assert_eq!(styled(tildes).strikethrough, Stroke::NONE);
+    }
+
+    #[test]
+    fn checkboxes_hide_away_from_the_cursor() {
+        let text = "- [ ] todo\n- [x] done\n";
+        let options = |cursor| RenderOptions {
+            hide_markers: true,
+            cursor,
+            ..RenderOptions::default()
+        };
+        let spans = highlight(text);
+        assert_eq!(
+            concealed_checkboxes(&spans, options(None)),
+            [
+                Checkbox {
+                    start: 2,
+                    checked: false
+                },
+                Checkbox {
+                    start: 13,
+                    checked: true
+                },
+            ]
+        );
+        // The cursor on the first task shows its syntax instead.
+        assert_eq!(concealed_checkboxes(&spans, options(Some(4))).len(), 1);
+        let job = hiding(text, None);
+        assert!(hidden_at(&job, 0), "the bullet is hidden");
+        assert!(hidden_at(&job, 2), "the box is drawn by the editor");
+        assert!(!hidden_at(&job, 6), "the task text shows");
+    }
+
+    #[test]
+    fn done_tasks_are_muted_and_crossed_out() {
+        let format = styled(Style {
+            task_done: true,
+            ..Style::default()
+        });
+        assert_eq!(format.color, LIGHT.text_muted);
+        assert!(format.strikethrough.width > 0.0);
     }
 
     #[test]
