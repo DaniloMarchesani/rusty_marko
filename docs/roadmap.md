@@ -30,7 +30,7 @@ Finished features merge into `develop`. Details in [git-workflow.md](git-workflo
 
 ## Where we are
 
-*Last updated: 2026-12-18. Read this first when starting a new session; update it at the end of each one.*
+*Last updated: 2026-12-18 (settings). Read this first when starting a new session; update it at the end of each one.*
 
 ### Released
 
@@ -41,14 +41,22 @@ Finished features merge into `develop`. Details in [git-workflow.md](git-workflo
   `.app` holds `AppIcon.icns`, the `.exe` embeds all 7 icon sizes, the Linux archive has the PNG. The
   Windows and Linux builds were never run on a real machine.
 
+### In progress
+
+- **F08 · Settings**, first round done on `develop` (not released): Settings window with font size (14 px by
+  default) and cursor width, saved in `settings.toml`. Later rounds: 08.5 (theme, text width, font) and 08.6
+  (recent files).
+
 ### Next steps, in order
 
-1. **Choose an easier install method** for unsigned builds (decision pending, F15). Proposed first:
+1. **Release `v0.2.0`?** Settings are part of M2: either release now as `v0.1.3`/`v0.2.0-alpha`, or wait for
+   F06 and F07 and release M2 whole as `v0.2.0`. Owner's choice.
+2. **Choose an easier install method** for unsigned builds (decision pending, F15). Proposed first:
    install scripts (`curl … | sh` for macOS/Linux, `irm … | iex` for Windows, task 15.1), which avoid the
    Gatekeeper and SmartScreen warnings because the files are not downloaded by a browser.
-2. Optional: a social preview image (1280×640, icon and name) for the repository, uploaded by the owner in
+3. **Continue M2** with F06 (GFM extensions), then F07 (code highlighting).
+4. Optional: a social preview image (1280×640, icon and name) for the repository, uploaded by the owner in
    GitHub → Settings → General → Social preview.
-3. **Start M2** with F06 (GFM extensions), then F07 and F08.
 
 ### Decisions taken
 
@@ -266,7 +274,7 @@ Branch: `feat/settings` — first round: the editor's font size (14 px by defaul
 - [x] **08.1** `settings/model` — `Settings` in core (font size, cursor width, limits, defaults); the editor and the cursor follow them; body text 14 px by default
 - [x] **08.2** `settings/config-file` — `settings.toml` in the user's config folder, read at startup and written when a setting changes
 - [x] **08.3** `settings/window` — Settings window (ribbon button, menu, `Cmd/Ctrl+,`) with live sliders and "Reset to defaults"
-- [ ] **08.4** `settings/docs` — Documentation
+- [x] **08.4** `settings/docs` — Documentation
 - [ ] **08.5** `settings/more` — Later: theme, text width and the editor font in the settings window
 - [ ] **08.6** `settings/recent-files` — Later: recent files list and reopening the last file
 
@@ -419,3 +427,4 @@ One row per merged task or feature, and per release.
 | 2026-12-17 | `settings/model` | core::models::Settings (font size 10–28, default 14; cursor width 1–6, default 2; clamped; serde with defaults); RenderOptions.font_size scales text, headings, code, title and bullets; cursor width via theme::set_cursor_width |
 | 2026-12-17 | `settings/config-file` | storage::settings: default_path per OS (own code, no MPL dependency), load (missing → defaults, clamped, InvalidSettings error), save (folder created, atomic, commented header); app loads at startup and saves when a change is done |
 | 2026-12-17 | `settings/window` | views::settings window (gear in the ribbon, ⋯ menu item, Cmd/Ctrl+,; Escape or × closes): font size and cursor width sliders labelled for screen readers, live sample, Reset to Defaults; settings and settings-dark screenshots |
+| 2026-12-17 | `settings/docs` | Tech stack (serde + toml done, directories dropped for its MPL dependency), project structure (three settings.rs), roadmap status |
