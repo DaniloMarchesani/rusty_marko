@@ -13,6 +13,8 @@ pub enum ElementKind {
     Strong,
     /// `~~text~~` (GitHub Flavored Markdown).
     Strikethrough,
+    /// `==highlighted==`.
+    Highlight,
     /// `H~2~O`.
     Subscript,
     /// `x^2^`.
@@ -89,6 +91,7 @@ pub struct Style {
     pub emphasis: bool,
     pub strong: bool,
     pub strikethrough: bool,
+    pub highlight: bool,
     pub subscript: bool,
     pub superscript: bool,
     pub inline_code: bool,
@@ -127,6 +130,7 @@ impl Style {
             ElementKind::Emphasis => self.emphasis = true,
             ElementKind::Strong => self.strong = true,
             ElementKind::Strikethrough => self.strikethrough = true,
+            ElementKind::Highlight => self.highlight = true,
             ElementKind::Subscript => self.subscript = true,
             ElementKind::Superscript => self.superscript = true,
             ElementKind::InlineCode => self.inline_code = true,

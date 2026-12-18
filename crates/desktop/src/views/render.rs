@@ -445,6 +445,10 @@ fn text_format(style: Style, palette: &Palette, base: f32) -> TextFormat {
         ..TextFormat::default()
     };
 
+    if style.highlight {
+        format.background = palette.highlight;
+        format.background_corner_radius = CornerRadius::same(3);
+    }
     if style.subscript || style.superscript {
         format.font_id.size = size * SCRIPT_SCALE;
         // A short box, pushed to the top or bottom of the row: the shift is the room left over.
@@ -988,6 +992,15 @@ mod tests {
         // With the cursor on the definition, its `:` shows and nothing is indented.
         let editing = hiding(text, Some(6));
         assert!(editing.sections.iter().all(|s| s.leading_space == 0.0));
+    }
+
+    #[test]
+    fn highlights_have_a_background() {
+        let format = styled(Style {
+            highlight: true,
+            ..Style::default()
+        });
+        assert_eq!(format.background, LIGHT.highlight);
     }
 
     #[test]
