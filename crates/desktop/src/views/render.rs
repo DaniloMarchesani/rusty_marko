@@ -13,7 +13,7 @@ use super::theme::{self, Palette};
 use rusty_marko_core::models::{Settings, Style, StyledSpan};
 
 /// Line height as a multiple of the font size, for comfortable reading.
-const LINE_SPACING: f32 = 1.5;
+pub const LINE_SPACING: f32 = 1.5;
 /// Headings are large already: tighter lines look better.
 const HEADING_LINE_SPACING: f32 = 1.3;
 /// Code font size relative to the surrounding text: monospace looks larger at equal size.

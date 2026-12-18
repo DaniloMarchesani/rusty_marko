@@ -68,7 +68,12 @@ impl App {
     /// A `file` that does not exist yet starts an empty document that will be saved there.
     pub fn new(cc: &eframe::CreationContext<'_>, file: Option<PathBuf>) -> Self {
         views::theme::install(&cc.egui_ctx);
-        let settings_path = rusty_marko_storage::settings::default_path();
+        // Tests never read or overwrite the real settings of whoever runs them.
+        let settings_path = if cfg!(test) {
+            None
+        } else {
+            rusty_marko_storage::settings::default_path()
+        };
         let settings = settings_path
             .as_deref()
             .map_or_else(Settings::default, |path| {
@@ -410,7 +415,13 @@ impl eframe::App for App {
 
         // After the editor, so the title reflects this frame's edits.
         self.sync_window_title(ui.ctx());
+        let settings_were_open = self.show_settings;
         views::settings::show(ui.ctx(), &mut self.settings, &mut self.show_settings);
+        if settings_were_open && !self.show_settings {
+            // Back to writing: the text takes the keyboard again.
+            self.focus_editor = true;
+            ui.ctx().request_repaint();
+        }
         self.sync_settings(ui.ctx());
         self.theme_fade.show(ui.ctx());
     }
