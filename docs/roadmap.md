@@ -81,7 +81,6 @@ Nothing: the last features are done on `develop`, not released yet.
   Runner").
 - `qlmanage` hangs when asked for an app's thumbnail: to see an app's Finder icon, render it with
   `NSWorkspace.icon(forFile:)` in a Swift script instead.
-
 - Tables wider than the text column wrap their rows and lose their alignment: a horizontal scroll or
   narrower cells would be needed.
 - `==highlight==`, sub/superscript, `:emoji:` and definition lists are not GitHub Flavored Markdown and
@@ -89,6 +88,7 @@ Nothing: the last features are done on `develop`, not released yet.
 - To look at how any Markdown renders without opening a window:
   `MARKDOWN_FILE=file.md SCREENSHOT_DIR=dir cargo test -p rusty-marko-desktop markdown_file -- --ignored`
   (`MARKDOWN_UP=n` moves the cursor up n lines first).
+
 ---
 
 ## M0 — Foundations (`v0.0.1`)

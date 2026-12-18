@@ -6,6 +6,19 @@ A lightweight desktop Markdown editor, written in Rust, that renders Markdown **
 `## Title` becomes a heading and `**bold**` becomes bold right away, while the file on disk
 stays plain, standard Markdown.
 
+## What it renders
+
+[GitHub Flavored Markdown](https://github.github.com/gfm/): the syntax hides away from the cursor and
+comes back where you edit.
+
+- Headings, **bold**, *italic*, ~~strikethrough~~, `code`, code blocks, quotes, lists and rules
+- Task lists, with checkboxes you can click
+- Tables, with their columns lined up
+- Links, including bare `https://…` and `www.…` addresses: **`Cmd/Ctrl+click`** opens them (web pages
+  in the browser, `#heading` links in the same document, other `.md` files in the editor)
+- Footnotes (`Cmd/Ctrl+click` goes to the note and back), GitHub alerts (`> [!NOTE]`…) and YAML front
+  matter
+
 ## Download
 
 Ready-to-run builds for macOS, Windows and Linux are on the
